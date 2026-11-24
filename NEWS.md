@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Discussion restructured around this dataset; design argument moved out (#188, #174)
+
+`report/quarto/_abstract.qmd`, `report/quarto/_background.qmd`, `report/quarto/_discussion.qmd`
+
+Following review (#188), the argument about evaluation design moves to eval-by-design (`sources/eval-by-method-argument.qmd`), so the paper stays on analysis of the European Hub data: the Background sentence on observational methods and the approaches table (`tbl-approaches`), abstract sentences on the formality of design, and the Discussion's concluding paragraph. Sentence plans replace them. The Discussion is scaffolded in a classic structure (summary, comparison with other studies, strengths and limitations, implications, further work, conclusion), with existing paragraphs kept under each heading and review notes attached; no existing prose is cut beyond the moved text.
+
 ## Unreleased: Continuous epidemic growth by outcome replaces the categorical trend (#201)
 
 `R/process-data.R`, `R/analysis-model.R`, `R/utils-effects.R`, `R/plot-model-results.R`, `R/dag-check.R`, `output/`, `report/quarto/`, `report/quarto/supplement/_covariates.qmd`

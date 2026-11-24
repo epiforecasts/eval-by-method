@@ -63,24 +63,14 @@ Because forecasters choose which targets to predict, these factors can confound 
 
 Evaluation is particularly difficult where forecasts must be cross-classified by several of these sources at once.
 Even a large set of forecasts becomes sparse once stratified by several covariates, leaving too few forecasts in each stratum to estimate a stable and unbiased association ("sparse-data bias" [@greenland2016]).
-Traditional methods from observational research offer varying degrees of formality in controlling which units are compared [@heffner1996pseudoreplication; @mcnamee2005; @kahlert2017]; @tbl-approaches.
-
-  | Threat to validity            | Approach to control      | Example use in forecast evaluation                                                          | Limitation                                                                                             |
-  | ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-  | None                          | Unadjusted comparison    | Rank models, or compare summary scores, over all forecasts as submitted                     | Conflates the method used with the difficulty of the targets each model chose to forecast              |
-  | Confounding, selection        | Inclusion criteria       | Exclude forecasts without comparable reporting of probabilistic uncertainty [@sherratt2023] | Loses power; narrows the population the estimate applies to                                            |
-  | Confounding                   | Matching on covariates   | Compare forecasters only on targets both submitted for [@bracher2021]                       | Sparse overlap; the estimate holds only for the matched set                                            |
-  | Confounding                   | Stratification           | Report scores by horizon, location, or epidemic phase [@reich2019; @cramer2022]             | Cells sparse and uneven with several interacting factors; continuous covariates need arbitrary binning |
-  | Differential population sizes | Indirect standardisation | Relative skill against a naive baseline model available for all targets [@bracher2021]      | Interpretable only against the chosen reference, which materially changes rankings [@stapper]          |
-  | Confounding, clustering       | Regression adjustment    | Estimate the partial effect of model structure, adjusting for the covariates of the target  | Specification-dependent; the estimand is not formally defined                                          |
-
-  : Approaches to controlling variation in comparative forecast evaluation, compared with analogous tools of observational study design aiming to address threats to validity of comparison.
-    Rows run from no control at all through to full adjustment.
-    {#tbl-approaches}
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188, #174): the sentence on observational methods and @tbl-approaches -->
+<!-- S (#188 M3) framing: evaluating forecast scores across forecasters is a secondary analysis of observational data, so it can borrow that field's tools: a descriptive Table 1, adjustment for confounding, models for clustered data -->
+<!-- S current practice: hubs rank by unadjusted scores, by relative skill against a baseline (indirect standardisation), or stratify by horizon or location; each handles some but not all of the problems above (cite eval-by-design once out, plus @bracher2021; @cramer2022) -->
 
 Here we develop one approach to tracing specific influences on forecast performance, while accounting for variation across the forecast- and target-generating processes.
 We use a joint estimation regression approach that makes use of all observations to inform each estimate, rather than discarding those outside a stratum or matched set.
 We demonstrate this with forecasts from 48 models predicting short-term COVID-19 incidence across Europe, and focus on the effect of model structure on performance.
 We classified models into five categories of model structure, and adjusted for other features of the forecasting process and target.
 We found performance was more strongly associated with the forecast target than with model structure.
+<!-- S (#188) with the design argument moved out, this closing sentence points to analysis of this dataset; Sam also prefers no results in the last intro paragraph (line on 'performance more strongly associated with the target') -->
 We interpret this in the context of study designs for comparative forecast evaluation, and propose directions for more detailed comparative evaluations.

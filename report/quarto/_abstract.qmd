@@ -12,7 +12,6 @@ Instead, performance was driven by factors varying between forecast targets, suc
 We left substantial variation in individual model performance unexplained.
 When ranking individual models by their performance relative to others in the sample, we noted an individual model's ordinal position was only weakly persistent before-and-after adjustment (Spearman's rank correlation 0.37).
 
-Our model-based approach sits between informal and fully formal ways of handling bias in observational studies of forecast performance.
-Less formal designs such as stratification suffice with a single target or a structured sample of forecasters, while going further could include propensity weighting or a fully specified causal estimand.
-As infectious disease forecasting grows, we encourage evaluators to match the formality of the design to the question and the data available.
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188, #174): sentences on the formality of evaluation design -->
+<!-- S (#188, Sam) conclusion, direct: evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data (adjustment, models for clustering); these are not yet widely used in infectious disease forecast evaluation -->
 Evaluating across multiple forecast targets requires explicit accounting for the variation producing each target, before considering what varies within the forecasting process.
