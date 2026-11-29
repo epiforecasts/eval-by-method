@@ -6,22 +6,21 @@ This is an R-based research project analysing COVID-19 forecast accuracy across 
 
 Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that file changes.
 
-Forecasters predicting infectious disease outbreaks meet with varying success.
-When many forecasters each predict many different targets, it is difficult to identify why their performance varies.
-Considering this variation, we separate the process of creating a forecast from the process generating the target it predicts.
-Comparing across combinations of the two conflates the method a forecaster used with the difficulty of the targets they chose, while stratifying by these factors leaves too few comparable forecasts.
-We identify common strategies for this problem, and demonstrate a regression-based approach to evaluation with sparse data.
+Evaluations of infectious disease forecasts aim to learn which forecasting methods perform well.
+Most rank forecasters by scores aggregated over the targets each chose to predict, or stratify by a few features of those targets.
+Performance depends both on how a forecast was made and on how hard its target was to predict.
+When forecasters choose different targets, aggregate rankings conflate the two; however, stratifying by every relevant factor leaves too few forecasts to compare.
+This is a problem of high-dimensional observational data, so we propose a regression model that adjusts for features of the forecast and its target together.
 
 We evaluated 207,713 forecasts of weekly COVID-19 cases and deaths from 48 models over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
-We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and trend, the dominant pathogen variant, the country, the forecast horizon, whether a model forecast for one or many countries, and differences between individual models.
+We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, whether a model forecast for one or many countries, and differences between individual models.
 No model structure was clearly different from the overall average (ratios 0.96 to 1.08 of the average LWIS, all intervals spanning 1).
-Instead, performance was driven by factors varying between forecast targets, such as the epidemic trend.
-We left substantial variation in individual model performance unexplained.
+Instead, performance was driven by factors varying between forecast targets, such as recent epidemic growth.
+Substantial variation between individual models remained unexplained.
 When ranking individual models by their performance relative to others in the sample, we noted an individual model's ordinal position was only weakly persistent before-and-after adjustment (Spearman's rank correlation 0.37).
+Forecasters chose which targets to predict and when, and the characteristics of forecasting teams went unrecorded, so we call for forecast hubs designed to learn why models perform well, not only to rank them.
 
-Our model-based approach sits between informal and fully formal ways of handling bias in observational studies of forecast performance.
-Less formal designs such as stratification suffice with a single target or a structured sample of forecasters, while going further could include propensity weighting or a fully specified causal estimand.
-As infectious disease forecasting grows, we encourage evaluators to match the formality of the design to the question and the data available.
+Evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data, such as adjustment for confounding and models for clustering, which are not yet widely used in infectious disease forecast evaluation.
 Evaluating across multiple forecast targets requires explicit accounting for the variation producing each target, before considering what varies within the forecasting process.
 
 

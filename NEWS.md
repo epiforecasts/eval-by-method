@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Manuscript prose from the review copy (#188)
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `report/quarto/supplement/_model.qmd`
+
+Edits made in the review-copy Doc (24-25 Nov 2026) are carried back to the source, with inline R, cross-references and citations kept. The abstract follows Sam's order (aim, current practice, problem, high-dimensional data, model) and ends on a call for hubs designed to learn why models perform well; its numbers still predate the growth refit (source comment). The Background is restructured around three concerns: measurement, effective sample size, and selection bias. `fig-processes` moves to eval-by-design; the DAG moves from the Supplement into Methods as `fig-dag`. Methods gains Outcome and Sensitivity analysis headings and a plainer, reordered model description; the Tweedie power estimate moves to the Supplement. Results renames the target-process subsection and reports the covariate and link sensitivity. The Discussion is written in full in the scaffolded structure, moving the paragraph on human involvement to eval-by-design. Open review comments remain as source comments.
+
 ## Unreleased: Discussion restructured around this dataset; design argument moved out (#188, #174)
 
 `report/quarto/_abstract.qmd`, `report/quarto/_background.qmd`, `report/quarto/_discussion.qmd`
