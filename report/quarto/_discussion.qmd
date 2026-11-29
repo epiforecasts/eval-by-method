@@ -32,8 +32,7 @@ However, residuals were likely correlated among forecasts of the same target wee
 A model-based evaluation of this kind is flexible.
 We developed the specification here over several iterations (see Supplement) and do not consider it final.
 We also only partially accounted for variation among forecast targets.
-<!-- Open comment (review copy, Sam): data updating, why not adjust? Decision in #200: not modelled; say so as a limitation. Pending suggestion: end the next sentence with "; we did not model these revisions" -->
-For example, real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made.
+For example, real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made; we did not model these revisions.
 Nonetheless, varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (see Supplement).
 The error family mattered more: a Gaussian fit changed the size of every structure-by-outcome estimate and the direction of two, as it is dominated by the largest scores, which fall disproportionately among case forecasts.
 We prefer the Tweedie because LWIS is non-negative, right-skewed and includes exact zeros, none of which a Gaussian respects; we report both fits in the Supplement.

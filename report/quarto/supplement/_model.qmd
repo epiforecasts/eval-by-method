@@ -12,16 +12,8 @@ See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-fo
 ## Covariate selection
 
 We aimed to assess the direct relationship betwen Method (i.e. model structure), and LWIS.
-We show the assumptions underlying our strategy in a causal diagram.
+We show the assumptions underlying our strategy in the causal diagram in the main text (Figure 1).
 We emphasise that model specification is extremely flexible, and we approach this work is exploratory rather than fully inferential.
-
-```{r}
-#| label: fig-supp-dag
-#| fig-cap: "Directed acyclic graph of assumed causal relationships among forecast performance (wis), model structure (Method), and covariates."
-
-source(here::here("R", "dag-check.R"))
-p
-```
 
 The epidemiological outcome enters the diagram as a confounder rather than simply a covariate.
 Forecasters chose which outcomes to submit predictions for, and that choice is associated with model structure, opening a backdoor path from structure to the score through modeller strategy.
@@ -30,7 +22,7 @@ The outcome also changes the scale and reporting characteristics of the series b
 The joint model therefore adjusts for:
 
 -   Forecast target difficulty (which block backdoor paths from epidemic dynamics into the score), as:
-    -   `EpiTarget`, `Trend`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
+    -   `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
 -   Forecaster strategy, as:
     -   `CountryTargets`, `Model`
 
