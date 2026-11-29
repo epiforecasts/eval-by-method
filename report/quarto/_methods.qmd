@@ -54,6 +54,9 @@ We assessed the direct effect of model structure on LWIS, as set out in the dire
 
 ```{r}
 #| label: fig-dag
+#| echo: false
+#| message: false
+#| warning: false
 #| fig-cap: >-
 #|   Directed acyclic graph of the processes generating forecast performance.
 #|   The forecast-generating process (model structure, individual model, single or multiple countries, forecast horizon) and the target-generating process (epidemiological outcome, incidence, growth, variant phase, location) each affect the realised score (LWIS).
