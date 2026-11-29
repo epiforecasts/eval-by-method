@@ -82,10 +82,22 @@ m.data |>
   geom_density()
 ```
 
+```{r}
+#| label: supplement-tweedie-p
+#| include: false
+
+# Tweedie power parameter of the primary fit, so the text tracks the fit
+tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
+                      show_col_types = FALSE) |>
+  filter(spec_label == "primary", scale == "log") |>
+  pull(family) |>
+  (\(x) as.numeric(sub(".*p=([0-9.]+).*", "\\1", x)))()
+```
+
 We therefore compared three error families on this specification, holding the formula and data fixed and varying only the family.
 The Gaussian family leaves the skew in the residuals rather than modelling it.
 The Gamma and Tweedie families both accommodate a right-skewed positive outcome, and fit this data almost identically.
-`mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
+`mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
 The two fit this data almost identically, and both converge.
 We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the 553 forecasts that score exactly zero to a value set by the size of that constant.
 
