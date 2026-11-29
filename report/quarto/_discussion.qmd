@@ -30,6 +30,8 @@ Nonetheless, varying the inclusion of some covariates and the link function left
 The error family mattered more: a Gaussian fit changed the size of every structure-by-outcome estimate and the direction of two, as it is dominated by the largest scores, which fall disproportionately among case forecasts.
 Any single structure-by-outcome contrast should be read with this sensitivity in mind.
 Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
+<!-- S (#194, Discussion #200) independence: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual (share of residual variance, @tbl-supp-clustering); so intervals for target-level effects (growth, incidence, variant phase, outcome) understate uncertainty, while structure intervals are already wide; a target-week random effect would absorb the target-level effects the covariates are there to explain -->
+<!-- S zeros: perfect forecasts of zero (0.27%, mostly deaths in the smallest countries, mostly one model) are more frequent than the Tweedie expects (@tbl-supp-zeros); a local misfit, not affecting the structure result unless a sensitivity fit without them says otherwise -->
 
 Two further sources of bias follow from the observational design.
 We had no information on how forecasters chose which targets to predict and when to participate, so we could only adjust for the observed features of those targets.

@@ -11,17 +11,15 @@
 # to the production model; it is a diagnostic to justify (or qualify) the
 # independence assumption.
 #
-# Residuals come from the LOG-RESPONSE arm (gaussian(identity) on log(wis),
-# model-logresp.R), whose plain residuals() are link-scale and near-symmetric
-# (skew ~= -0.8) -- the clean substrate for an ACF. The primary
-# gaussian(link="log") fit's residuals (deviance = response = Pearson) live on
-# the raw, strongly right-skewed WIS scale, where heteroskedasticity would
-# masquerade as autocorrelation, so they are deliberately avoided. The raw
-# series (A) uses log(wis) so it sits on the same scale as the residuals (B).
+# Residuals are the randomised quantile residuals of the primary Tweedie fit,
+# saved by model_wis() in output/log/fit_obs.rds, so nothing is refitted. They
+# are standard normal if the model is right, the clean substrate for an ACF;
+# deviance residuals of the skewed LWIS would let heteroskedasticity masquerade
+# as autocorrelation. The raw series (A) uses log(LWIS) for the same reason.
 #
 # Three diagnostics:
-#   A. lag-1..4 ACF per (Model, Location, Horizon, epi_target) series on log(wis)
-#   B. the same ACF on the GAMM residuals (the key independence test)
+#   A. lag-1..4 ACF per (Model, Location, Horizon, epi_target) series on log(LWIS)
+#   B. the same ACF on the quantile residuals (the key independence test)
 #   C. cross-horizon (1:4) correlation at a fixed forecast origin
 #
 # Run: source(here::here("R", "sensitivity", "check-autocorrelation.R"))
@@ -31,8 +29,6 @@ library(dplyr)
 library(tidyr)
 library(purrr)
 library(ggplot2)
-library(mgcv)
-source(here("R", "sensitivity", "model-logresp.R")) # model_wis_logresp(), m.formula_joint
 
 # Minimum series length (weekly points) to estimate an ACF from.
 .min_series_n <- 10L
@@ -41,22 +37,13 @@ source(here("R", "sensitivity", "model-logresp.R")) # model_wis_logresp(), m.for
 # Number of forecast origins sampled for the spaghetti plot.
 .n_origins_plot <- 300L
 
-check_autocorrelation <- function() {
-  # --- Fit the log-response model and recover the aligned data ---
-  # Reconstruct m.data with the SAME filters/mutate as model-logresp.R:29-37 so
-  # rows align 1:1 with fit$y (verified by stopifnot below).
-  m.data <- process_data(scoring_scale = "log") |>
-    filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
-    filter(!is.na(wis)) |>
-    mutate(
-      Epi_target = as.factor(epi_target),
-      Incidence = log(Incidence + 1),
-      wis_log = log(pmax(wis, 1e-4))
-    )
-
-  fit <- model_wis_logresp()
-  stopifnot(nrow(m.data) == length(fit$y))
-  m.data$resid <- residuals(fit)
+check_autocorrelation <- function(
+    fit_obs_path = here("output", "log", "fit_obs.rds")) {
+  # --- Residuals and keys saved by model_wis() ---
+  m.data <- readRDS(fit_obs_path) |>
+    mutate(wis_log = log(pmax(observed, 1e-4)),
+           resid = resid_rq)
+  stopifnot(all(c("resid_rq", "forecast_date", "Model") %in% names(m.data)))
 
   # ---------------------------------------------------------------------------
   # A & B: per-series ACF on log(wis) and on residuals
@@ -101,8 +88,8 @@ check_autocorrelation <- function() {
   }
 
   acf_summary <- bind_rows(
-    summarise_acf("raw", "log(WIS)"),
-    summarise_acf("resid", "GAMM residual")
+    summarise_acf("raw", "log(LWIS)"),
+    summarise_acf("resid", "Quantile residual")
   ) |>
     arrange(series, lag)
 
@@ -150,7 +137,7 @@ check_autocorrelation <- function() {
     facet_wrap(~epi_target) +
     labs(
       x = "Forecast horizon (weeks ahead)",
-      y = "Model residual (log WIS scale)",
+      y = "Quantile residual",
       title = NULL
     ) +
     theme_minimal()
@@ -162,18 +149,18 @@ check_autocorrelation <- function() {
   message("\nA/B. Per-series ACF, median [IQR] across series, by lag (weeks):")
   print(as.data.frame(acf_summary), digits = 3, row.names = FALSE)
 
-  message("\nC. Cross-horizon correlation at fixed forecast origin -- log(WIS):")
+  message("\nC. Cross-horizon correlation at fixed forecast origin -- log(LWIS):")
   print(round(cor_raw, 3))
-  message("\nC. Cross-horizon correlation at fixed forecast origin -- GAMM residual:")
+  message("\nC. Cross-horizon correlation at fixed forecast origin -- quantile residual:")
   print(round(cor_resid, 3))
 
   # One-line verdict
   resid_lag1 <- acf_summary |>
-    filter(series == "GAMM residual", lag == 1) |> pull(median)
+    filter(series == "Quantile residual", lag == 1) |> pull(median)
   raw_lag1 <- acf_summary |>
-    filter(series == "log(WIS)", lag == 1) |> pull(median)
+    filter(series == "log(LWIS)", lag == 1) |> pull(median)
   resid_xh <- mean(cor_resid[upper.tri(cor_resid)])
-  message("\nVerdict: median lag-1 ACF ", round(raw_lag1, 2), " (log WIS) -> ",
+  message("\nVerdict: median lag-1 ACF ", round(raw_lag1, 2), " (log LWIS) -> ",
           round(resid_lag1, 2), " (residual); ",
           "mean cross-horizon residual r = ", round(resid_xh, 2), ".")
 
@@ -188,8 +175,7 @@ check_autocorrelation <- function() {
 }
 
 # Auto-run when sourced directly (CLI). Set CHECK_AUTOCORR_NORUN=1 to source the
-# function only -- e.g. from the supplement, which calls it once and renders the
-# returned tables, to avoid re-fitting the model twice.
+# function only.
 if (!nzchar(Sys.getenv("CHECK_AUTOCORR_NORUN"))) {
   check_autocorrelation()
 }
