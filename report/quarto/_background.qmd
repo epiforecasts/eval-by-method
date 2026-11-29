@@ -1,76 +1,49 @@
-Forecasters predicting infectious disease outbreaks meet with varying success.
+Forecasters predicting infectious disease outbreaks meet with varying success, and evaluation enables forecasters to learn which forecasting methods perform well.
 This variation is increasingly visible as the field adopts standardised methods for evaluating and comparing forecasts.
 This presents an opportunity to investigate the correlates and causes of variation in forecast performance.
-We suggest that two separate processes contribute to realised forecast performance: those that contribute to producing a forecast, and those that generate the observed target for prediction (@fig-processes).
-Distinguishing between these separates the room for improvement available to a forecasting method, from the accuracy that can be expected from any forecast in a given infectious disease setting.
 
-```{r}
-#| label: fig-processes
-#| fig-cap: >-
-#|   Key processes generating variation in predictive performance.
-#|   Factors that generate the forecast (e.g. model specification), and factors that generate the target (e.g. epidemic dynamics), each contribute to the realised performance of a specific forecast predicting a specific target.
-#|   As these factors combine, the variation they produce becomes difficult to attribute to either process.
+Each independent forecaster typically experiments with their own model or several alternatives.
+Capturing the full range of expertise expressed in forecasting models requires collaboration among forecasters predicting many differing targets.
+<!-- Open comment (review copy): cite Makridakis or something from the Hyndman review paper -->
+Their performance can then be scored consistently and compared.
+Collaborative infectious disease forecast hubs, alongside their aim of supporting decision-making, have made progress towards this by collating predictions for pre-specified targets in a standardised format [@pollett2020; @reich2022].
 
-DiagrammeR::grViz('
-digraph processes {
-  graph [rankdir = TB, fontname = "inherit", bgcolor = "white"]
-  node  [shape = box, style = filled, fillcolor = "white",
-         color = "black", fontcolor = "black", fontname = "inherit"]
-  edge  [color = "black"]
+In order to learn from evaluating these forecasts, we need to explain variation in a way that allows us to intervene in the processes that generate forecast performance.
+We consider that a causal framework of forecast performance should include two such data generating processes: the process of creating a forecast, such as choice of model structure; and the process that creates the observed predictive target, such as epidemic dynamics and observation.
+Distinguishing between these separates how far different features of the forecasting process could improve, from the expected constraints to predictability of a given infectious disease target.
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188): @fig-processes and the sentence citing it -->
 
-  subgraph cluster_FG {
-    label = "Forecast-generating process"; color = "black"; fontcolor = "black"
-    F1 [label = "Model specification"]
-    F2 [label = "Model implementation"]
-    F3 [label = "Forecaster participation"]
-  }
-  subgraph cluster_TG {
-    label = "Target-generating process"; color = "black"; fontcolor = "black"
-    T1 [label = "Epidemic dynamics"]
-    T2 [label = "Target observation"]
-    T3 [label = "Target specification"]
-  }
-  F [label = "Prediction"]
-  T [label = "Target"]
-  P [label = "Forecast performance"]
+So far, there is no clear evidence on which features of the forecasting process improve performance.
+Current practice in forecast hubs is to rank models by unadjusted scores or by relative skill against a baseline, or to stratify by horizon or location [@bracher2021; @cramer2022].
+This faces three problems when the aim is to learn about what works to improve forecast performance.
+We suggest these can be addressed by considering a traditional workflow for producing and analysing observational data.
 
-  F1 -> F; F2 -> F; F3 -> F
-  F -> P
-  T1 -> T; T2 -> T; T3 -> T
-  T -> P
-}
-')
-```
-
-Identifying the relative impact of these factors requires many independent forecasters predicting many differing targets, and comparably scored for resulting accuracy.
-Participatory forecast challenges aim to provide this by collating predictions for pre-specified targets in a standardised format, with forecasters free to choose which targets they predict [@pollett2020; @reich2022].
-Nonetheless, this creates two problems for evaluation.
-Repeated forecasts from the same model are not independent, so evaluating across them risks becoming overpowered by the number of forecasts, yet underpowered to detect differences between models (akin to pseudoreplication [@heffner1996pseudoreplication]).
-Further, comparisons that are aggregated across targets conflate the performance of model structure with the specific difficulty of different epidemiological targets for prediction.
-
-Evidence on factors within the forecasting process is unclear.
-As in many forecasting domains, the only reliably strong performance has come from ensemble combinations of many forecasters [@sherratt2023; @cramer2022; @reich2019accuracy].
+The first concern is insufficient measurement of factors contributing to forecast performance.
+Few features of the forecasting process are objectively recorded in a way suitable for robust comparative analysis at scale.
+Model structure is the most consistently recorded aspect of the forecasting process, and evidence is mixed.
 Individual forecasters use approaches ranging from purely data-driven statistical models, to mechanistic models embedding explicit hypotheses about transmission, and these structures suit different purposes, such as scenario projection, policy analysis, or nowcasting [@woolhouse2011; @dattner2018; @funk2020].
-Some evaluations find better performance from statistical over more mechanistic model structures [@delvalle2018; @mcgowan2019; @johansson2019], while others have repeatedly found little evidence that any structure performs better than another [@carlson2018; @viboud2018; @reich2019].
-Model structure is the most consistently recorded aspect of the forecasting process.
-Other factors in model specification and implementation are rarely or inconsistently documented in enough detail to support comparison.
+Some evaluations find better performance from statistical over more mechanistic model structures [@delvalle2018; @mcgowan2019; @johansson2019], while others have found little evidence that any structure performs better than another [@carlson2018; @viboud2018; @reich2019].
+As in many forecasting domains, the only consistently strong performance has come from ensemble combinations of many forecasters [@sherratt2023; @cramer2022; @reich2019accuracy].
+This mix of weak evidence suggests other factors in the process of forecasting from an individual model, such as model specification and implementation, may be influential.
+However, these are rarely or inconsistently documented in enough detail to support comparison.
 
-Factors producing variation among forecast targets are somewhat better understood.
-Performance is better under stable epidemic dynamics [@bracher2022], in larger populations [@lopez2024], where surveillance is timely and accurate [@reich2019; @holcomb2023], and where informative leading indicators exist [@delvalle2018].
+A second concern is effective sample size.
+While collaborative hubs provide much data, many forecasts from one model add little information about how that model's structure compares with alternatives.
+Evaluating across them risks becoming overpowered by the number of forecasts, yet underpowered to detect differences between models (akin to pseudoreplication [@heffner1996pseudoreplication]).
+Observational methods to address sample size include providing a descriptive summary of the sample (a "Table 1"), adjustment for confounding, and models for longitudinal and hierarchically clustered data [@mcnamee2005; @kahlert2017].
+
+A third concern is selection bias, leading to confounding among factors contributing to accurate performance.
+When forecasters select a different set of targets to predict, any feature that varies between targets can confound a comparison between forecasting models.
+Previous work demonstrates several factors producing variation among epidemiological forecast targets.
+Forecast performance is better under stable epidemic dynamics [@bracher2022], in larger populations [@lopez2024], where surveillance is timely and accurate [@reich2019; @holcomb2023], and where informative leading indicators exist [@delvalle2018].
 Predictive difficulty also varies systematically between pathogens and between seasons of the same pathogen [@metcalf2017].
 Performance is consistently better at shorter forecast horizons [@cramer2022], and for outcomes with longer delays from infection to report, such as for deaths compared to cases [@sherratt2023].
-Because forecasters choose which targets to predict, these factors can confound any comparison between models or model structures, making such comparisons hard to interpret.
 
-Evaluation is particularly difficult where forecasts must be cross-classified by several of these sources at once.
-Even a large set of forecasts becomes sparse once stratified by several covariates, leaving too few forecasts in each stratum to estimate a stable and unbiased association ("sparse-data bias" [@greenland2016]).
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188, #174): the sentence on observational methods and @tbl-approaches -->
-<!-- S (#188 M3) framing: evaluating forecast scores across forecasters is a secondary analysis of observational data, so it can borrow that field's tools: a descriptive Table 1, adjustment for confounding, models for clustered data -->
-<!-- S current practice: hubs rank by unadjusted scores, by relative skill against a baseline (indirect standardisation), or stratify by horizon or location; each handles some but not all of the problems above (cite eval-by-design once out, plus @bracher2021; @cramer2022) -->
+As a result, comparing aggregated performance across targets with differing features (locations, dates, horizons and outcomes) risks conflating forecasting-process factors with those that produce more or less difficult predictive targets.
+This is particularly difficult where forecasters must be cross-classified by several of these sources at once.
+Even a large sample of forecasters and dataset of predictions becomes sparse, once stratified by several covariates, leaving too few forecasts in each stratum to estimate a stable and unbiased association ("sparse-data bias" [@greenland2016]).
 
-Here we develop one approach to tracing specific influences on forecast performance, while accounting for variation across the forecast- and target-generating processes.
-We use a joint estimation regression approach that makes use of all observations to inform each estimate, rather than discarding those outside a stratum or matched set.
-We demonstrate this with forecasts from 48 models predicting short-term COVID-19 incidence across Europe, and focus on the effect of model structure on performance.
-We classified models into five categories of model structure, and adjusted for other features of the forecasting process and target.
-We found performance was more strongly associated with the forecast target than with model structure.
-<!-- S (#188) with the design argument moved out, this closing sentence points to analysis of this dataset; Sam also prefers no results in the last intro paragraph (line on 'performance more strongly associated with the target') -->
-We interpret this in the context of study designs for comparative forecast evaluation, and propose directions for more detailed comparative evaluations.
+Here, we develop one approach to tracing specific influences on forecast performance, while accounting for variation across the forecast- and target-generating processes.
+We use a joint estimation regression approach that makes use of all observations to inform each estimate.
+We demonstrate this with forecasts from 48 models predicting short-term COVID-19 incidence across Europe, and focus on the effect of model structure on performance, adjusted for other features of the forecasting process and target.
+We interpret this in the context of how this dataset was collected, and what it can and cannot show about the sources of variation in forecast performance.
