@@ -593,3 +593,171 @@ export_payloads <- function(inputs = read_llm_inputs()) {
   write_csv(manifest, file.path(dir, "manifest.csv"))
   invisible(manifest)
 }
+
+# 4. Read and validate outputs --------------------------------------------
+# Each raw/<model>_run<k>.json is the claude -p result object. The
+# classification is in structured_output (result holds the same JSON as
+# free text and is ignored).
+
+# Quote check. Strict: the quote is a substring of the payload after
+# collapsing whitespace (the planned check). Lenient: also ignores case,
+# markdown characters, curly quotes and dashes, and words hyphenated across
+# a line break (PDF text), and treats an ellipsis as a gap, so a miss that is
+# formatting only can be told from a paraphrase.
+normalise_ws <- function(x) str_squish(x)
+normalise_lenient <- function(x) {
+  x |>
+    str_replace_all("(?<=\\w)-[ \t]*\n\\s*(?=\\w)", "") |>
+    str_replace_all("[‘’‚′]", "'") |>
+    str_replace_all("[“”„″]", "\"") |>
+    str_replace_all("[‐-―−]", "-") |>
+    str_replace_all("[*_`#>|\\[\\]\\\\]", " ") |>
+    str_to_lower() |>
+    str_squish()
+}
+quote_status <- function(quote, payload) {
+  if (str_detect(normalise_ws(payload),
+                 fixed(normalise_ws(quote)))) return("found")
+  parts <- str_split_1(quote, "\\.\\.\\.|…") |>
+    normalise_lenient() |>
+    discard(\(p) nchar(p) == 0)
+  lenient <- normalise_lenient(payload)
+  if (length(parts) && all(map_lgl(parts, \(p) str_detect(lenient, fixed(p))))) {
+    return("formatting only")
+  }
+  "not found"
+}
+
+# Check one structured output against the schema
+validate_output <- function(so) {
+  problems <- character()
+  req <- llm_schema()$required
+  miss <- setdiff(req, names(so))
+  if (length(miss)) problems <- c(problems, paste("missing:", toString(miss)))
+  extra <- setdiff(names(so), req)
+  if (length(extra)) problems <- c(problems, paste("extra:", toString(extra)))
+  if (!isTRUE(so$classification %in% llm_categories)) {
+    problems <- c(problems, "classification not in enum")
+  }
+  if (!isTRUE(so$second_choice %in% c(llm_categories, "None"))) {
+    problems <- c(problems, "second_choice not in enum")
+  }
+  if (!isTRUE(so$confidence %in% c("low", "medium", "high"))) {
+    problems <- c(problems, "confidence not in enum")
+  }
+  feats <- so$features
+  if (!setequal(names(feats), llm_features) ||
+      !all(unlist(feats) %in% c("yes", "no", "unclear"))) {
+    problems <- c(problems, "features invalid")
+  }
+  for (b in c("information_sufficient", "used_outside_knowledge")) {
+    if (!is.logical(so[[b]]) || length(so[[b]]) != 1) {
+      problems <- c(problems, paste(b, "not boolean"))
+    }
+  }
+  if (!is.character(so$rationale %||% NULL)) {
+    problems <- c(problems, "rationale not a string")
+  }
+  if (length(problems)) paste(problems, collapse = "; ") else NA_character_
+}
+
+# Modal label across runs; "unstable" when no label has more than one run
+# and there is more than one run
+modal_label <- function(labels) {
+  counts <- sort(table(labels), decreasing = TRUE)
+  if (length(labels) > 1 && max(counts) == 1) return("unstable")
+  names(counts)[1]
+}
+
+# Parse raw/*.json. Returns one row per model x run with list-columns for
+# quotes and features, and writes llm-runs.csv and llm-classification.csv.
+read_llm_outputs <- function(write = TRUE) {
+  handoff <- file.path(llm_output_dir, "handoff")
+  manifest <- read_csv(file.path(handoff, "manifest.csv"),
+                       show_col_types = FALSE)
+  files <- list.files(file.path(llm_output_dir, "raw"), "_run\\d+\\.json$",
+                      full.names = TRUE)
+  payloads <- map_chr(set_names(manifest$model_abbr), \(m) {
+    paste(readLines(file.path(handoff, "payloads", paste0(m, ".txt")),
+                    warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  })
+  # Payloads on disk are the ones in the manifest
+  stopifnot(identical(unname(map_chr(payloads, sha256)),
+                      manifest$payload_sha256))
+
+  runs <- map(files, \(f) {
+    js <- jsonlite::fromJSON(f, simplifyVector = FALSE)
+    so <- js$structured_output
+    model <- str_remove(basename(f), "_run\\d+\\.json$")
+    quotes <- unlist(so$evidence_quotes) %||% character()
+    status <- map_chr(quotes, quote_status, payload = payloads[[model]])
+    tibble(
+      model_abbr = model,
+      run = as.integer(str_match(basename(f), "_run(\\d+)\\.json$")[, 2]),
+      llm_model = paste(names(js$modelUsage), collapse = ";"),
+      is_error = js$is_error,
+      duration_ms = js$duration_ms,
+      input_tokens = js$usage$input_tokens +
+        js$usage$cache_creation_input_tokens +
+        js$usage$cache_read_input_tokens,
+      output_tokens = js$usage$output_tokens,
+      thinking_tokens = js$usage$output_tokens_details$thinking_tokens %||%
+        NA_integer_,
+      abbr_matches = identical(so$model_abbr, model),
+      schema_problems = validate_output(so),
+      classification = so$classification,
+      second_choice = so$second_choice,
+      confidence = so$confidence,
+      information_sufficient = so$information_sufficient,
+      used_outside_knowledge = so$used_outside_knowledge,
+      rationale = so$rationale,
+      features = list(unlist(so$features)[llm_features]),
+      quotes = list(quotes),
+      quote_status = list(status),
+      n_quotes = length(status),
+      quotes_found = sum(status == "found"),
+      quotes_formatting_only = sum(status == "formatting only")
+    )
+  }) |>
+    list_rbind() |>
+    arrange(model_abbr, run)
+  stopifnot(all(runs$model_abbr %in% manifest$model_abbr))
+
+  models <- manifest |>
+    select(model_abbr, analysed, runs_planned = runs) |>
+    left_join(
+      runs |>
+        group_by(model_abbr) |>
+        summarise(
+          runs_done = n(),
+          llm_label = modal_label(classification),
+          runs_agreeing = if (llm_label[1] == "unstable") 1L else
+            sum(classification == llm_label[1]),
+          labels = paste(classification, collapse = " / "),
+          confidence = paste(confidence, collapse = " / "),
+          quote_hit_rate = sum(quotes_found) / sum(n_quotes),
+          flag_missing_quote = any(quotes_found < n_quotes),
+          flag_outside_knowledge = any(used_outside_knowledge),
+          flag_insufficient = any(!information_sufficient |
+                                    classification ==
+                                      "Insufficient information"),
+          flag_schema = any(!is.na(schema_problems) | !abbr_matches),
+          .groups = "drop"),
+      by = "model_abbr") |>
+    mutate(runs_done = coalesce(runs_done, 0L),
+           flag_missing_runs = runs_done < runs_planned)
+
+  if (write) {
+    runs |>
+      mutate(
+        features = map_chr(features, \(f) {
+          paste(names(f), f, sep = "=", collapse = ";")
+        }),
+        quotes = map_chr(quotes, \(q) jsonlite::toJSON(q)),
+        quote_status = map_chr(quote_status, \(q) jsonlite::toJSON(q))) |>
+      write_csv(file.path(llm_output_dir, "llm-runs.csv"), na = "")
+    write_csv(models, file.path(llm_output_dir, "llm-classification.csv"),
+              na = "")
+  }
+  list(runs = runs, models = models, payloads = payloads)
+}

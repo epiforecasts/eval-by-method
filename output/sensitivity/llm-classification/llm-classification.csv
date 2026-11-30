@@ -1,0 +1,61 @@
+model_abbr,analysed,runs_planned,runs_done,llm_label,runs_agreeing,labels,confidence,quote_hit_rate,flag_missing_quote,flag_outside_knowledge,flag_insufficient,flag_schema,flag_missing_runs
+AMM-EpiInvert,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,low / low / low,1,FALSE,FALSE,FALSE,FALSE,FALSE
+BIOCOMSC-Gompertz,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+CovidMetrics-epiBATS,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+DSMPG-bayes,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+DirkBeckmann-Gompertz,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+ECDC-hosp_model,FALSE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,low / low / low,1,FALSE,FALSE,FALSE,FALSE,FALSE
+EuroCOVIDhub-baseline,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / medium,1,FALSE,TRUE,FALSE,FALSE,FALSE
+EuroCOVIDhub-ensemble,FALSE,3,3,Ensemble,3,Ensemble / Ensemble / Ensemble,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+FIAS_FZJ-Epi1Ger,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+GoeWroc-BaseBayes,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+HZI-AgeExtendedSEIR,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+ICM-agentModel,TRUE,3,3,Agent-based,3,Agent-based / Agent-based / Agent-based,high / high / high,0.7777777777777778,TRUE,FALSE,FALSE,FALSE,FALSE
+IEM_Health-CovidProject,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+ILM-EKF,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+ITWW-county_repro,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Imperial-DeCa,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Imperial-RtI0,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Imperial-sbkp,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+JBUD-HMXK,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+KITmetricslab-bivar_branching,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Karlen-pypm,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+LANL-GrowthRate,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+LeipzigIMISE-SECIR,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MIMUW-StochSEIR,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MIT_CovidAnalytics-DELPHI,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MOCOS-agent1,TRUE,3,3,Agent-based,3,Agent-based / Agent-based / Agent-based,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MUNI-ARIMA,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MUNI-LaggedRegARIMA,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MUNI-VAR,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+MUNI_DMS-SEIAR,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+PL_GRedlarski-DistrictsSum,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,medium / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+RobertWalraven-ESG,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+SDSC_ISG-TrendModel,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Statgroup19-richards,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+Statgroup19-spatialrichards,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UB-BSLCoV,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,0.9090909090909091,TRUE,FALSE,FALSE,FALSE,FALSE
+UC3M-EpiGraph,TRUE,3,3,Agent-based,3,Agent-based / Agent-based / Agent-based,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+ULZF-SEIRC19SI,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UMass-MechBayes,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UMass-SemiMech,TRUE,3,3,Mechanistic,2,Mechanistic / Mechanistic / Semi-mechanistic,medium / medium / low,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UNED-PreCoV2,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UNIPV-BayesINGARCHX,TRUE,3,1,Statistical,1,Statistical,high,1,FALSE,FALSE,FALSE,FALSE,TRUE
+USC-SIkJalpha,TRUE,3,0,,,,,,,,,,TRUE
+USyd-OneModelMan,FALSE,3,0,,,,,,,,,,TRUE
+UVA-Ensemble,FALSE,3,0,,,,,,,,,,TRUE
+UpgUmibUsi-MultiBayes,TRUE,3,1,Semi-mechanistic,1,Semi-mechanistic,medium,1,FALSE,FALSE,FALSE,FALSE,TRUE
+bisop-seirfilter,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,medium / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+bisop-seirfilterlite,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiMOX-SUIHTER,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-EpiExpert,TRUE,3,3,Judgement,3,Judgement / Judgement / Judgement,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-EpiExpert_Rt,TRUE,3,3,Judgement,3,Judgement / Judgement / Judgement,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-EpiExpert_direct,TRUE,3,3,Judgement,3,Judgement / Judgement / Judgement,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-EpiNow2,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-arimareg,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-caseconv,FALSE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-tsensemble,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+epiforecasts-weeklygrowth,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+fohm-c19inbel,FALSE,3,3,Semi-mechanistic,2,Semi-mechanistic / Semi-mechanistic / Statistical,low / low / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+itwm-dSEIR,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,0.9285714285714286,TRUE,FALSE,FALSE,FALSE,FALSE
+prolix-euclidean,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE

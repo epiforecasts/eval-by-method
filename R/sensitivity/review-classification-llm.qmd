@@ -1,0 +1,272 @@
+---
+title: "Blinded LLM classification of model structure: reading copy"
+params:
+  show_human: true
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    code-fold: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(here)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(stringr)
+library(readr)
+library(knitr)
+library(htmltools)
+suppressMessages(source(here("R", "sensitivity", "llm-classify.R")))
+show_human <- isTRUE(as.logical(params$show_human))
+
+llm <- read_llm_outputs(write = FALSE)
+runs <- llm$runs
+models <- llm$models
+payloads <- llm$payloads
+n_runs <- max(models$runs_planned)
+slug <- \(x) paste0("m-", str_to_lower(str_replace_all(x, "[^A-Za-z0-9]+", "-")))
+```
+
+```{r humans}
+# Human votes as entered (KS, RB, SF, JM), and the majority as used in the
+# paper (classify_models(): EpiExpert as Judgement). EuroCOVIDhub-ensemble's
+# votes are "Other"; its majority is recoded to Ensemble, as in the plan.
+raters <- c("KS", "RB", "SF", "JM")
+if (show_human) {
+  source(here("R", "process-data.R"))
+  votes <- read_csv(here("data", "model-classification.csv"),
+                    show_col_types = FALSE, na = c("", "NA", "#N/A")) |>
+    rename(model_abbr = model) |>
+    filter(model_abbr %in% models$model_abbr)
+  vote_counts <- votes |>
+    pivot_longer(all_of(raters), values_to = "vote") |>
+    filter(!is.na(vote)) |>
+    count(model_abbr, vote) |>
+    group_by(model_abbr) |>
+    summarise(raters = sum(n), top = max(n), tie = sum(n == max(n)) > 1,
+              unanimous = n() == 1, .groups = "drop")
+  majority <- classify_models() |>
+    select(model_abbr = model, majority = classification) |>
+    mutate(majority = if_else(model_abbr == "EuroCOVIDhub-ensemble",
+                              "Ensemble", as.character(majority))) |>
+    filter(model_abbr %in% models$model_abbr)
+  stopifnot(!anyDuplicated(majority$model_abbr))
+  humans <- models |>
+    select(model_abbr) |>
+    left_join(votes, by = "model_abbr") |>
+    left_join(majority, by = "model_abbr") |>
+    left_join(vote_counts, by = "model_abbr") |>
+    mutate(unanimous = coalesce(unanimous, TRUE),
+           tie = coalesce(tie, FALSE))
+}
+```
+
+```{r order}
+# Reading order. With human labels: LLM disagrees with the majority, then the
+# humans split, then unanimous agreement; models without LLM runs last. Blind:
+# alphabetical, so the order carries no human information.
+ord <- models |>
+  mutate(has_runs = runs_done > 0)
+if (show_human) {
+  ord <- ord |>
+    left_join(select(humans, model_abbr, majority, unanimous, tie),
+              by = "model_abbr") |>
+    mutate(
+      agree = llm_label == majority,
+      group = case_when(
+        !has_runs ~ "4. No LLM runs yet",
+        !agree ~ "1. LLM differs from the human majority",
+        !unanimous ~ "2. Humans split, LLM agrees",
+        TRUE ~ "3. Humans unanimous, LLM agrees"))
+} else {
+  ord <- ord |>
+    mutate(group = if_else(has_runs, "Classified", "No LLM runs yet"))
+}
+ord <- ord |>
+  arrange(group, str_to_lower(model_abbr))
+```
+
+## Summary
+
+```{r summary}
+qs <- runs |>
+  summarise(quotes = sum(n_quotes), found = sum(quotes_found),
+            formatting = sum(quotes_formatting_only))
+tibble(
+  Item = c("LLM", "Calls returned", "Models with all runs",
+           "Models with no runs", "Schema problems",
+           "Evidence quotes found verbatim",
+           "Quotes differing in formatting only",
+           "Quotes not found",
+           "Runs using outside knowledge"),
+  Value = c(
+    paste(unique(runs$llm_model), collapse = ", "),
+    paste0(nrow(runs), " of ", nrow(models) * n_runs),
+    paste0(sum(models$runs_done == models$runs_planned), " of ", nrow(models)),
+    toString(models$model_abbr[models$runs_done == 0]),
+    sum(!is.na(runs$schema_problems) | !runs$abbr_matches),
+    paste0(qs$found, " of ", qs$quotes),
+    qs$formatting,
+    qs$quotes - qs$found - qs$formatting,
+    sum(runs$used_outside_knowledge))
+) |>
+  kable()
+```
+
+"Formatting only" means the quote matches once case, markdown characters,
+curly quotes, dashes, ellipses and words hyphenated across a PDF line break
+are ignored.
+
+```{r review-notes}
+# Notes template for the reader, in reading order. Written once; never
+# overwritten, so notes already entered are kept.
+notes_file <- file.path(llm_output_dir, "review-notes.csv")
+if (show_human && !file.exists(notes_file)) {
+  ord |>
+    transmute(model = model_abbr, verdict = NA_character_,
+              note = NA_character_) |>
+    write_csv(notes_file, na = "")
+}
+```
+
+## Overview
+
+```{r overview, results = "asis"}
+run_labels <- runs |>
+  select(model_abbr, run, classification) |>
+  pivot_wider(names_from = run, values_from = classification,
+              names_prefix = "Run ")
+for (k in seq_len(n_runs)) {
+  col <- paste("Run", k)
+  if (!col %in% names(run_labels)) run_labels[[col]] <- NA_character_
+}
+quote_flags <- runs |>
+  group_by(model_abbr) |>
+  summarise(
+    missing = sum(n_quotes - quotes_found - quotes_formatting_only),
+    formatting = sum(quotes_formatting_only))
+
+overview <- ord |>
+  left_join(run_labels, by = "model_abbr") |>
+  left_join(quote_flags, by = "model_abbr") |>
+  mutate(
+    Model = paste0('<a href="#', slug(model_abbr), '">', model_abbr, "</a>"),
+    Analysed = if_else(analysed, "yes", "no"),
+    Runs = if_else(runs_done > 0,
+                   paste0(runs_agreeing, "/", runs_done), "0"),
+    Confidence = confidence,
+    Flags = pmap_chr(
+      list(missing, formatting, flag_outside_knowledge, flag_insufficient,
+           flag_missing_runs, runs_done, runs_planned),
+      \(mi, fo, ok, ins, mr, rd, rp) {
+        f <- c(if (isTRUE(mi > 0)) "quote not found",
+               if (isTRUE(fo > 0)) "quote formatting",
+               if (isTRUE(ok)) "outside knowledge",
+               if (isTRUE(ins)) "insufficient information",
+               if (isTRUE(mr)) paste0("runs ", rd, "/", rp))
+        paste(f, collapse = "; ")
+      }))
+cols <- c("Model", "Analysed")
+if (show_human) {
+  overview <- overview |>
+    left_join(select(humans, model_abbr, all_of(raters)),
+              by = "model_abbr") |>
+    mutate(Majority = paste0(majority, if_else(tie, " (tie)", "")),
+           Agree = case_when(runs_done == 0 ~ "",
+                             agree ~ "yes", TRUE ~ "no"))
+  cols <- c(cols, raters, "Majority")
+}
+cols <- c(cols, paste("Run", seq_len(n_runs)), "Runs", "Confidence")
+if (show_human) cols <- c(cols, "Agree")
+cols <- c(cols, "Flags")
+
+walk(unique(overview$group), \(g) {
+  cat("\n\n### ", sub("^\\d\\. ", "", g), "\n\n", sep = "")
+  overview |>
+    filter(group == g) |>
+    select(all_of(cols)) |>
+    mutate(across(everything(), \(x) coalesce(as.character(x), ""))) |>
+    kable(escape = FALSE) |>
+    cat(sep = "\n")
+})
+```
+
+## Models
+
+```{r models, results = "asis"}
+esc <- \(x) htmlEscape(x %||% "")
+status_mark <- c("found" = "",
+                 "formatting only" = " <em>(matches except formatting)</em>",
+                 "not found" = " <strong>(NOT FOUND in payload)</strong>")
+
+for (m in ord$model_abbr) {
+  mr <- filter(runs, model_abbr == m)
+  mo <- filter(ord, model_abbr == m)
+  cat("\n\n## ", m, " {#", slug(m), "}\n\n", sep = "")
+  cat("Analysed: ", if (mo$analysed) "yes" else "no", ". ", sep = "")
+  if (nrow(mr) == 0) {
+    cat("No LLM runs yet.\n\n")
+  } else {
+    cat("LLM label: <strong>", esc(mo$llm_label), "</strong> (",
+        mo$runs_agreeing, "/", mo$runs_done, " runs).\n\n", sep = "")
+  }
+
+  # Header: human votes against LLM labels by run
+  head_tbl <- tibble(Rater = paste("LLM run", mr$run),
+                     Label = mr$classification)
+  if (show_human) {
+    h <- filter(humans, model_abbr == m)
+    head_tbl <- bind_rows(
+      tibble(Rater = raters,
+             Label = map_chr(raters, \(r) coalesce(h[[r]], "—"))),
+      tibble(Rater = "Human majority",
+             Label = paste0(h$majority, if (h$tie) " (tie)" else "")),
+      head_tbl)
+  }
+  if (nrow(head_tbl)) cat(kable(head_tbl, format = "html"), sep = "\n")
+
+  if (nrow(mr) > 0) {
+    # Feature checklist: features x runs
+    feats <- map(seq_len(nrow(mr)), \(i) mr$features[[i]]) |>
+      set_names(paste("Run", mr$run)) |>
+      as_tibble() |>
+      mutate(Feature = str_replace_all(llm_features, "_", " "),
+             .before = 1)
+    feats$Differs <- if (nrow(mr) > 1) {
+      if_else(apply(feats[-1], 1, \(r) length(unique(r)) > 1), "≠", "")
+    } else ""
+    cat("\n\n<strong>Feature checklist</strong>\n\n")
+    cat(kable(feats, format = "html"), sep = "\n")
+
+    for (i in seq_len(nrow(mr))) {
+      r <- mr[i, ]
+      cat("\n\n### Run ", r$run, "\n\n", sep = "")
+      cat("<p><strong>", esc(r$classification), "</strong>",
+          "; second choice: ", esc(r$second_choice),
+          "; confidence: ", esc(r$confidence),
+          "; information sufficient: ",
+          if (r$information_sufficient) "yes" else "no",
+          "; outside knowledge: ",
+          if (r$used_outside_knowledge) "<strong>yes</strong>" else "no",
+          "</p>\n\n", sep = "")
+      cat("<p>", esc(r$rationale), "</p>\n\n", sep = "")
+      walk2(r$quotes[[1]], r$quote_status[[1]], \(q, s) {
+        cat("<blockquote>", esc(q), status_mark[[s]], "</blockquote>\n",
+            sep = "")
+      })
+    }
+  }
+
+  cat("\n\n<details><summary>Payload the LLM saw (",
+      format(nchar(payloads[[m]]), big.mark = ","),
+      " characters)</summary>\n<pre style=\"white-space: pre-wrap;\">",
+      esc(payloads[[m]]), "</pre>\n</details>\n\n", sep = "")
+}
+```
