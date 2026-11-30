@@ -70,6 +70,10 @@ Those able to incorporate underlying epidemic mechanisms may be less responsive 
 We allowed each individual model its own deviation from a shared horizon curve, which may have absorbed these structural differences.
 Combining several collaborative efforts would increase the sample of independent models, enough to assess such interactions and finer components of the forecasting process, such as forecasters' resources, capacity, or motivation.
 
+The error distribution could also be modelled more closely.
+We assumed one relationship between the expected score and its variance for every forecast, while performance may follow different distributions where transmission is sporadic, with mostly zero counts and occasional outbreaks, and where it circulates continuously.
+A mixture model could let each forecast's error arise from one of several latent distributions, as in latent class analysis, with membership depending on the target, the model, or both.
+
 Simulation could then test whether a model-based evaluation recovers known differences between forecasters.
 Simulated forecasts with a known effect of method, made for targets of varying difficulty and with uneven participation, would show how far the approach separates the forecast-generating from the target-generating process.
 
