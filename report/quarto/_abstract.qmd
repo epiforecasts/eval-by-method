@@ -12,5 +12,5 @@ Substantial variation between individual models remained unexplained.
 When ranking individual models by their performance relative to others in the sample, we noted an individual model's ordinal position was only weakly persistent before-and-after adjustment (Spearman's rank correlation 0.39).
 Forecasters chose which targets to predict and when, and the characteristics of forecasting teams went unrecorded, so we call for forecast hubs designed to learn why models perform well, not only to rank them.
 
-Evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data, such as adjustment for confounding and models for clustering, which are not yet widely used in infectious disease forecast evaluation.
+Evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustering, which are not yet widely used in infectious disease forecast evaluation.
 Evaluating across multiple forecast targets requires explicit accounting for the variation producing each target, before considering what varies within the forecasting process.

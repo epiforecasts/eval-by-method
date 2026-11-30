@@ -3,7 +3,7 @@
 We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries.
 We evaluated weekly forecasts of COVID-19 outcomes of incident cases and deaths, for 32 European countries between 8 March 2021 and 10 March 2023, collected by the public European COVID-19 Forecast Hub [@euroHub2021].
 The Hub solicited real-time forecasts one to four weeks ahead.
-Any forecaster was eligible for inclusion, with no selection criteria.
+Any forecaster could participate, with no eligibility criteria.
 For this analysis, we excluded forecasts that did not report the full set of 23 quantiles or that were more than four weeks ahead.
 Models could forecast any subset of the four horizons, noting that 8 of 48 did not forecast all four.
 We also excluded the ensemble of all Hubs models.

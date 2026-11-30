@@ -32,8 +32,9 @@ While collaborative hubs provide much data, many forecasts from one model add li
 Evaluating across them risks becoming overpowered by the number of forecasts, yet underpowered to detect differences between models (akin to pseudoreplication [@heffner1996pseudoreplication]).
 Observational methods to address sample size include providing a descriptive summary of the sample (a "Table 1"), adjustment for confounding, and models for longitudinal and hierarchically clustered data [@mcnamee2005; @kahlert2017].
 
-A third concern is selection bias, leading to confounding among factors contributing to accurate performance.
-When forecasters select a different set of targets to predict, any feature that varies between targets can confound a comparison between forecasting models.
+A third concern is selection bias.
+Forecasters choose which targets to predict, so each model is evaluated on its own self-selected set of forecasts.
+Any feature that makes a target easier or harder to predict can then differ between forecasting models, and bias a comparison between them.
 Previous work demonstrates several factors producing variation among epidemiological forecast targets.
 Forecast performance is better under stable epidemic dynamics [@bracher2022], in larger populations [@lopez2024], where surveillance is timely and accurate [@reich2019; @holcomb2023], and where informative leading indicators exist [@delvalle2018].
 Predictive difficulty also varies systematically between pathogens and between seasons of the same pathogen [@metcalf2017].

@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Frame target choice as selection bias
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_discussion.qmd`
+
+Target choice is named as selection bias throughout, following the structure of the selection-bias discussion in the Gaza cohort report. Background states the mechanism (each model is evaluated on its own self-selected forecasts). The Discussion limitations paragraph names collider bias from analysing only submitted forecasts, gives the direction of bias for each way forecasters might join, pause or stop, and separates residual confounding by team characteristics; the "direct effect" claim is dropped. Removed: a Summary sentence duplicating the Conclusion, and a Comparison sentence flagged in review. Methods says "eligibility criteria" so "selection" keeps one meaning.
+
 ## Unreleased: Corrections after the review-copy port
 
 `report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/_references.qmd`, `report/quarto/supplement/_model.qmd`, `R/dag-check.R`, `CLAUDE.md`
