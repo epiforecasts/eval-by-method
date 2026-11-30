@@ -41,9 +41,9 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
   - Models WIS adjusting for: incidence and growth (one smooth per outcome, #201), variant phase, location, horizon, model-specific effects
-  - Isolates impact of Method (model structure) and CountryTargets (geographic specificity)
+  - Isolates the impact of Method (model structure); single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
-  - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`), `fit_obs.rds`, and diagnostic plots (`plots/check_joint.png`)
+  - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`; `checks` holds `k` and `concurvity`), `fit_obs.rds` (observed, fitted, deviance and randomised quantile residuals via `quantile_residuals()`, P(zero), and target-week/origin keys), and diagnostic plots (`plots/check_joint.png`)
   - Defines `model_wis(scoring_scale, family_link = "log", output_dir, spec_label, covariate_date = "forecast", covariate_lag_weeks = 1)`; sourcing alone fits nothing. Covariates are measured in the week ending 8 days before the forecast date (see `process_data()`, #187); `covariate_date = "target"` gives the earlier target-week version. Call it once per scale (`log`, `natural`) to write outputs. Must be run separately before rendering — it is **not** sourced by `report/quarto/_results.qmd`, which only reads `output/log/results.rds`
   - `spec_label` archives that fit's `appraise()` panel and residual/fit statistics under `output/diagnostics/`, upserting a row in `fit-summary.csv` keyed on (`spec_label`, `scale`) so successive model specifications stay comparable. Pass a new label whenever the specification changes.
   - `fit_wis(formula, data, family_link)` holds the shared `bam()` settings (Tweedie, fREML, discrete); used by `model_wis()` and the sensitivity notebooks
@@ -62,8 +62,10 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 
 ### Sensitivity Scripts (R/sensitivity/)
 
-- **check-autocorrelation.R**: Temporal autocorrelation diagnostic
-- **check-link-robustness.R**: Robustness of results to the model link function
+- **check-family.R**: Gamma and Tweedie error families compared on the primary specification (Gaussian dropped as misspecified)
+- **check-anomalies.R**: Primary refitted without forecasts around Hub-flagged data anomalies (`drop_anomalies()`, flags in `data/anomalies.csv`)
+- **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
+- **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week (#187). The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-trend-spec.qmd**: Covariate timing and epidemic growth (#187), exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary, #201); to be reworked with the sensitivity refits. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match
 - **check-horizon-spec.R** / **check-horizon-spec.qmd**: Sensitivity to the model-by-horizon specification (reduced model, six specifications; cached fits in `output/sensitivity/horizon-spec/`)

@@ -21,13 +21,7 @@ check_family_interaction <- function(
   label = "gaussian-log",
   out_file = here("output", "diagnostics", "method-by-target-gaussian.csv")
 ) {
-  m.data <- process_data(scoring_scale = "log") |>
-    filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
-    filter(!is.na(wis)) |>
-    mutate(
-      Epi_target = as.factor(epi_target),
-      Incidence = log(Incidence + 1)
-    )
+  m.data <- model_data(scoring_scale = "log")
 
   message("-------- fitting interaction under family: ", label)
   fit <- bam(

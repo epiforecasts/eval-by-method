@@ -3,6 +3,25 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Sensitivity code on the primary specification
+
+`R/analysis-model.R`, `R/utils-data.R`, `R/sensitivity/`, `data/anomalies.csv`, `attic/`, `CLAUDE.md`, `R/README.md`
+
+`model_data()` prepares the joint model's data for `model_wis()` and the sensitivity checks alike. The family checks had called `process_data()` with its default target-week covariates, so they had not refitted the primary specification. `model_wis()` gains `data_filter`, used by `check-anomalies.R` to refit without forecasts of Hub-flagged target weeks or made the week after one, the Hub's own evaluation rule (`download_anomalies()` writes the flags). `run-refits.R` runs the primary on both scales and every cited sensitivity fit as one resumable batch. `check-low-count.R` refits without forecasts whose covariate week had fewer than 10 counts, the regime holding almost all zero scores, to check that the Tweedie's misfit there does not drive the structure effects. The Gaussian family arm is dropped as misspecified, its structure-by-outcome check moves to `attic/`, and the link-function check is removed. No outputs change here: all fits are rerun once the model classification is settled.
+
+## Unreleased: Model checks for the primary fit (#194)
+
+`R/analysis-model.R`, `R/sensitivity/check-autocorrelation.R`, `output/`, `report/quarto/supplement/_model.qmd`, `report/quarto/_discussion.qmd`
+
+`model_wis()` now saves randomised quantile residuals (Dunn & Smyth 1996), the predicted probability of a zero score, the linear predictor, deviance residuals, and the keys to group forecasts by target week or origin in `fit_obs.rds`. `results$checks` becomes a list with the basis check (`k`) and pairwise concurvity (`concurvity`). `fit-summary.csv` gains `rq_skew` and `rq_kurtosis`. The residuals use `ptweedie_cp()`, the Tweedie distribution function written as a compound Poisson-gamma sum. It matches `tweedie::ptweedie()` to 1e-5, and `ptweedie()` was too slow on the natural-scale scores and failed there. The primary is refitted on both scales under `spec_label = "primary"`. AIC and deviance explained are unchanged.
+
+The band at the foot of the deviance-residual plot (#194) is the 555 forecasts scoring exactly zero, 544 of which forecast an observed zero. Most are deaths in Iceland (243) and Liechtenstein (190), and 365 come from one model (USC-SIkJalpha). The Tweedie fit expects 0.4 zero scores, so they remain in the far lower tail of the quantile residuals: a local misfit, not a plotting artefact. Away from zero, quantile residuals have skew 0.55 and kurtosis 10.7 on the log scale. The low k-index of the incidence and growth smooths (0.86–0.87) is shown with concurvity; death incidence and death growth have pairwise concurvity of 0.76. Quantile residuals share 34% of their variance within target weeks and 33% within forecast origins (3% by chance), with a median lag-1 autocorrelation of 0.37 within series. The supplement gains a figure of quantile residuals, tables of zero scores, basis check, concurvity and residual clustering, and a figure of the mean residual per target week. `check-autocorrelation.R` reads the saved residuals instead of refitting the deleted log-response model. The supplement and Discussion carry sentence plans for the text, not prose.
+
+## Unreleased: Single or multi-country no longer adjusted for
+
+`R/analysis-model.R`, `output/log/`, `output/natural/`, `output/diagnostics/`, `report/quarto/`, `report/quarto/supplement/_model.qmd`, `_estimates.qmd`, `_sensitivity.qmd`
+
+The joint and univariate models drop `s(CountryTargets, bs = "re")`. The covariate is constant within each model, so the model-specific term already carries any stable difference it could capture; its adjusted ratio was 1.00 (1.00–1.00) for both levels. It is also defined from which targets each model submitted, so it reflects selection of targets rather than a fixed feature of the model. It stays as a descriptive characteristic. Refitted on both scales: on the log scale every structure ratio, the deaths-versus-cases ratio and the individual model effects are unchanged to two decimals (Spearman correlation of model effects 1.00); on the natural scale the semi-mechanistic ratio moves from 1.67 (1.15–2.44) to 1.69 (1.15–2.47) and the others by at most 0.01. Text no longer lists the covariate among adjustments.
 ## Unreleased: Single or multi-country no longer adjusted for
 
 `report/quarto/_abstract.qmd`, `_methods.qmd`, `_results.qmd`, `report/quarto/supplement/_model.qmd`, `_sensitivity.qmd`, `_estimates.qmd`

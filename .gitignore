@@ -91,3 +91,4 @@ README_files/
 # Rendered sensitivity notebooks (render locally from the .qmd)
 /R/sensitivity/*.html
 /R/sensitivity/*_files/
+attic/*.html

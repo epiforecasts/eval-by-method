@@ -1,0 +1,281 @@
+---
+title: "Residual explorer"
+subtitle: "Where the primary fit's residuals come from (#194)"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    page-layout: full
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+Randomised quantile residuals from the primary log-scale fit (Dunn & Smyth 1996), saved by `model_wis()` on branch `model-checks`.
+If the Tweedie fit described the scores well, these would be standard normal in every group: mean 0, standard deviation (SD) 1.
+
+How to read each statistic:
+
+| Statistic | Below expected | Above expected |
+|---|---|---|
+| Mean (expected 0) | Scores lower than the model predicts | Scores higher than the model predicts |
+| SD (expected 1) | Model's variance too wide for this group | Model's variance too narrow for this group |
+
+A group whose SD differs from the rest is a candidate for its own dispersion (`twlss`).
+A residual is the score's position against the model's expectation for that forecast, given every term in the model: target features, structure, and the individual model's own average performance and horizon curve.
+Positive means the forecast scored worse than expected, negative better.
+
+Forecasts scoring exactly zero are included.
+The Tweedie admits zeros, but with power near 2 the fit gives each forecast a probability of scoring zero of about one in a million, so their residuals sit near −5.
+
+```{r}
+#| label: setup
+library(here)
+library(dplyr)
+library(tidyr)
+library(plotly)
+library(DT)
+
+fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
+dat <- readRDS(here("output", "log", "results.rds"))$data
+stopifnot(
+  nrow(fit_obs) == nrow(dat),
+  all(as.character(fit_obs$Model) == as.character(dat$Model)),
+  all(fit_obs$target_end_date == dat$target_end_date)
+)
+res <- bind_cols(
+  select(fit_obs, observed, fitted, resid = resid_rq, p_zero),
+  select(dat, Outcome = epi_target, Model, Structure = Method, Country = Location,
+         Horizon, `Variant phase` = VariantPhase, target_end_date,
+         forecast_date, Growth, Incidence)
+) |>
+  mutate(Structure = as.character(Structure), Model = as.character(Model),
+         Country = as.character(Country), Horizon = factor(Horizon),
+         `Zero score` = observed == 0)
+n_zero <- sum(res$`Zero score`)
+
+outcome_cols <- c(Cases = "#1b9e77", Deaths = "#7570b3")
+```
+
+`r format(nrow(res), big.mark = ",")` forecasts, of which `r n_zero` scored exactly zero; the fit expected `r round(sum(res$p_zero), 1)`.
+
+## Spread and bias by group
+
+Each point is a group: SD of its residuals (x) against mean (y), sized by number of forecasts.
+The cross marks the expected (1, 0).
+Hover for the group and counts; click a legend entry to hide an outcome.
+
+```{r}
+#| label: spread-fn
+spread_plot <- function(group) {
+  s <- res |>
+    group_by(Outcome, .data[[group]]) |>
+    summarise(n = n(), sd = sd(resid), mean = mean(resid), .groups = "drop") |>
+    filter(n >= 50) |>
+    mutate(label = paste0(.data[[group]], " (", Outcome, ")<br>n = ",
+                          format(n, big.mark = ","), "<br>SD = ",
+                          round(sd, 2), "<br>mean = ", round(mean, 2)))
+  plot_ly(s, x = ~sd, y = ~mean, color = ~Outcome, colors = outcome_cols,
+          size = ~n, sizes = c(10, 600), text = ~label, hoverinfo = "text",
+          type = "scatter", mode = "markers",
+          marker = list(opacity = 0.6, sizemode = "area",
+                        line = list(width = 0.5, color = "white"))) |>
+    add_trace(x = 1, y = 0, type = "scatter", mode = "markers",
+              marker = list(symbol = "cross-thin", size = 18,
+                            line = list(width = 2, color = "black")),
+              inherit = FALSE, showlegend = FALSE, hoverinfo = "skip") |>
+    layout(xaxis = list(title = "SD of residuals (expected 1)"),
+           yaxis = list(title = "Mean residual (expected 0)"))
+}
+```
+
+::: {.panel-tabset}
+
+### Model
+
+```{r}
+spread_plot("Model")
+```
+
+### Country
+
+```{r}
+spread_plot("Country")
+```
+
+### Structure
+
+```{r}
+spread_plot("Structure")
+```
+
+### Variant phase
+
+```{r}
+spread_plot("Variant phase")
+```
+
+### Horizon
+
+```{r}
+spread_plot("Horizon")
+```
+
+:::
+
+## Distribution
+
+Histogram of residuals by outcome against the standard normal (line).
+The band near −5 is the zero scores; the long right tail is forecasts that scored far worse than expected.
+Switch the y axis to log to see the tails.
+
+```{r}
+#| label: distribution
+breaks <- seq(floor(min(res$resid)), ceiling(max(res$resid)), by = 0.2)
+hist_dat <- res |>
+  group_by(Outcome) |>
+  reframe(mid = head(breaks, -1) + 0.1,
+          density = hist(resid, breaks = breaks, plot = FALSE)$density) |>
+  filter(density > 0)
+plot_ly(hist_dat, x = ~mid, y = ~density, color = ~Outcome,
+        colors = outcome_cols, type = "bar", opacity = 0.5) |>
+  add_lines(x = breaks, y = dnorm(breaks), inherit = FALSE,
+            line = list(color = "black", width = 1.5), name = "Normal(0, 1)") |>
+  layout(barmode = "overlay", xaxis = list(title = "Quantile residual"),
+         yaxis = list(title = "Density"),
+         updatemenus = list(list(
+           type = "buttons", direction = "right", x = 0, y = 1.15,
+           buttons = list(
+             list(method = "relayout", args = list("yaxis.type", "linear"),
+                  label = "Linear"),
+             list(method = "relayout", args = list("yaxis.type", "log"),
+                  label = "Log")))))
+```
+
+## Residuals against fitted score
+
+Counts of forecasts in bins of fitted LWIS (log axis) and residual.
+A funnel or tilt here means the variance function, not a group, is off.
+
+```{r}
+#| label: resid-fitted
+#| layout-ncol: 2
+bin_plot <- function(outcome) {
+  d <- filter(res, Outcome == outcome)
+  plot_ly(d, x = ~log10(fitted), y = ~resid, type = "histogram2d",
+          nbinsx = 60, nbinsy = 60, colorscale = "Viridis",
+          zsmooth = FALSE, colorbar = list(title = "Forecasts")) |>
+    layout(title = outcome,
+           xaxis = list(title = "log10 fitted LWIS"),
+           yaxis = list(title = "Quantile residual"))
+}
+bin_plot("Cases")
+bin_plot("Deaths")
+```
+
+## Over time
+
+Mean residual per target week.
+Weeks the model systematically over- or under-predicted are shared by every forecast of that week, which is the clustering noted in the Discussion (#200).
+
+```{r}
+#| label: over-time
+weekly <- res |>
+  group_by(Outcome, target_end_date) |>
+  summarise(n = n(), mean = mean(resid), sd = sd(resid), .groups = "drop")
+plot_ly(weekly, x = ~target_end_date, y = ~mean, color = ~Outcome,
+        colors = outcome_cols, type = "scatter", mode = "lines",
+        text = ~paste0("n = ", n, "<br>SD = ", round(sd, 2)),
+        hovertemplate = "%{x}<br>mean = %{y:.2f}<br>%{text}") |>
+  layout(xaxis = list(title = "Target week", rangeslider = list(visible = TRUE)),
+         yaxis = list(title = "Mean residual"))
+```
+
+## Where, by week
+
+Mean residual by row and target week.
+Red cells are weeks the model under-predicted the score (forecasts did worse than expected); blue, over-predicted.
+Hover for counts.
+
+```{r}
+#| label: heatmap-fn
+heat <- function(group, outcome) {
+  d <- res |>
+    filter(Outcome == outcome) |>
+    group_by(row = .data[[group]], target_end_date) |>
+    summarise(n = n(), mean = mean(resid), .groups = "drop")
+  ord <- d |> group_by(row) |> summarise(m = weighted.mean(mean, n)) |>
+    arrange(m) |> pull(row)
+  d <- mutate(d, row = factor(row, levels = ord))
+  plot_ly(d, x = ~target_end_date, y = ~row, z = ~pmax(pmin(mean, 2), -2),
+          type = "heatmap", colorscale = "RdBu", reversescale = TRUE,
+          zmin = -2, zmax = 2, zmid = 0,
+          text = ~paste0(row, "<br>", target_end_date, "<br>mean = ",
+                         round(mean, 2), "<br>n = ", n),
+          hoverinfo = "text", colorbar = list(title = "Mean")) |>
+    layout(xaxis = list(title = "Target week"), yaxis = list(title = ""),
+           height = 18 * length(ord) + 150)
+}
+```
+
+::: {.panel-tabset}
+
+### Model, cases
+
+```{r}
+heat("Model", "Cases")
+```
+
+### Model, deaths
+
+```{r}
+heat("Model", "Deaths")
+```
+
+### Country, cases
+
+```{r}
+heat("Country", "Cases")
+```
+
+### Country, deaths
+
+```{r}
+heat("Country", "Deaths")
+```
+
+:::
+
+## Zero scores
+
+Where the zero scores come from: forecasts by model and country, with the fit's expected number of zeros for the same forecasts.
+
+```{r}
+#| label: zeros
+res |>
+  filter(`Zero score`) |>
+  count(Outcome, Model, Country, name = "Zero scores") |>
+  arrange(desc(`Zero scores`)) |>
+  datatable(filter = "top", rownames = FALSE, options = list(pageLength = 10))
+```
+
+## Largest residuals
+
+The 1,000 forecasts with the largest absolute residual, in either direction.
+Search or sort any column.
+
+```{r}
+#| label: largest
+res |>
+  slice_max(abs(resid), n = 1000) |>
+  transmute(Outcome, Model, Structure, Country, Horizon,
+            `Forecast date` = forecast_date, `Target week` = target_end_date,
+            `Observed LWIS` = round(observed, 3),
+            `Fitted LWIS` = round(fitted, 3), Residual = round(resid, 2),
+            Growth = round(Growth, 2), `Zero score`) |>
+  datatable(filter = "top", rownames = FALSE,
+            options = list(pageLength = 15, scrollX = TRUE))
+```
