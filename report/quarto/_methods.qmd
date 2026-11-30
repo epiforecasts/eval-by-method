@@ -107,6 +107,7 @@ $$
 $$
 
 Model structure enters as one random effect for each combination of structure and outcome (for example, mechanistic models forecasting deaths).
+We crossed structure with outcome because a structure could predict one outcome better than the other, and a single effect per structure would average opposite differences towards zero.
 We report both the separate effects per outcome and the pooled effect of each structure as a contrast averaging its two outcomes, which accounts for the covariance between them.
 
 Because the outcome fixed effect is not penalised, it captures the overall difference between deaths and cases, leaving the structure-by-outcome effects to capture how each structure departs from that.

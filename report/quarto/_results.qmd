@@ -376,7 +376,7 @@ The widest separation was among `r tolower(mbt_widest)` models, which were the w
 This contrast rests on `r mbt_widest_n$n_models[mbt_widest_n$epi_target == "Cases"]` models and `r mbt_widest_n$n_forecasts[mbt_widest_n$epi_target == "Cases"]` forecasts for cases, and `r mbt_widest_n$n_models[mbt_widest_n$epi_target == "Deaths"]` models and `r mbt_widest_n$n_forecasts[mbt_widest_n$epi_target == "Deaths"]` forecasts for deaths, so the structure-level estimate is close to a statement about individual models, even with a model-specific effect in the fit.
 
 Other model structures performed more similarly between epidemiological outcomes, performing marginally better on cases than on deaths.
-Differences between outcomes largely offset in the pooled estimate for each structure.
+For agent-based, mechanistic and statistical models, case and death effects fell either side of the average, so their pooled estimates sat close to 1.
 
 ```{r}
 #| label: fig-structure-effects
