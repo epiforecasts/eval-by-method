@@ -5,7 +5,7 @@ Forecasters choose which targets to predict, so each is evaluated on a self-sele
 This is selection in high-dimensional observational data, so we propose a regression model that adjusts for features of the forecast and its target together.
 
 We evaluated 207,905 forecasts of weekly COVID-19 cases and deaths from 48 models over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
-We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, whether a model forecast for one or many countries, and differences between individual models.
+We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
 No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
 Instead, performance was driven by factors varying between forecast targets, such as recent epidemic growth.
 Substantial variation between individual models remained unexplained.

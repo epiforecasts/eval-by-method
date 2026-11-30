@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Single or multi-country no longer adjusted for
+
+`report/quarto/_abstract.qmd`, `_methods.qmd`, `_results.qmd`, `report/quarto/supplement/_model.qmd`, `_sensitivity.qmd`, `_estimates.qmd`
+
+Single or multi-country is defined from which targets each model submitted, so it is a consequence of selection into target, and its causal role (confounder or mediator of structure) is ambiguous. It is constant within each model, so the individual-model term already absorbs it; its adjusted ratio was 1.00 (1.00–1.00). It stays as a descriptive model characteristic. The text no longer lists it among adjusted covariates. The refit without it runs on branch `sensitivity-refits` (#205), with the cited sensitivity analyses; numbers in the text update when those outputs merge.
+
 ## Unreleased: Selection into the Hub over time (main text)
 
 `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_data.qmd`

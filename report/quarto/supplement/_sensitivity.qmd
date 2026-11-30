@@ -52,7 +52,7 @@ We tried several alternative model specifications.
 |                     | `Incidence`      | All           | Untested |
 |                     | `Location`       | All           | Untested |
 | Forecaster strategy |                  |               |          |
-|                     | `CountryTargets` | All           | Untested |
+|                     | `CountryTargets` | V1–V3; dropped | None (adjusted ratio 1.00) |
 |                     | `Model`          | All           | Untested |
 | Outcome             | `Method`         | All           |          |
 

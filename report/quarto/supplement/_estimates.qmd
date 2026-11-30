@@ -15,7 +15,7 @@ Partial effects of individual model structure and individual model are presented
 #|   multi-country models. Partial effects (95% CI) for geographic scope and
 #|   country, as a ratio of the expected LWIS relative to the average level.
 # TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups. 
-plot_effects(results$effects, variables = c("CountryTargets", "Location"))
+plot_effects(results$effects, variables = "Location")
 ```
 
 (B) Epidemic state
