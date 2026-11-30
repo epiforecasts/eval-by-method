@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Sensitivity code on the primary specification
+
+`R/analysis-model.R`, `R/utils-data.R`, `R/sensitivity/`, `data/anomalies.csv`, `attic/`, `CLAUDE.md`, `R/README.md`
+
+`model_data()` prepares the joint model's data for `model_wis()` and the sensitivity checks alike. The family checks had called `process_data()` with its default target-week covariates, so they had not refitted the primary specification. `model_wis()` gains `data_filter`, used by `check-anomalies.R` to refit without forecasts of Hub-flagged target weeks or made the week after one, the Hub's own evaluation rule (`download_anomalies()` writes the flags). `run-refits.R` runs the primary on both scales and every cited sensitivity fit as one resumable batch. The Gaussian family arm is dropped as misspecified, its structure-by-outcome check moves to `attic/`, and the link-function check is removed. No outputs change here: all fits are rerun once the model classification is settled.
+
 ## Unreleased: Model checks for the primary fit (#194)
 
 `R/analysis-model.R`, `R/sensitivity/check-autocorrelation.R`, `output/`, `report/quarto/supplement/_model.qmd`, `report/quarto/_discussion.qmd`

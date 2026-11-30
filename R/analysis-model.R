@@ -69,25 +69,19 @@ fit_wis <- function(formula, data, family_link = "log", ...) {
   )
 }
 
-# --- Functional model ---
-# Function: fits the joint model and univariate models, extracts random effects,
-# and saves results. Takes a spec_label to archive diagnostics for comparison.
-# covariate_date ("target" or "forecast") and covariate_lag_weeks set which
-# week incidence, trend and variant phase describe. The primary model uses the
-# week ending 8 days before the forecast date; see process_data() and #187.
-model_wis <- function(
-  scoring_scale = "log",
-  family_link = "log",
-  output_dir = "output",
-  spec_label = NULL,
-  covariate_date = "forecast",
-  covariate_lag_weeks = 1
-) {
-  # --- Data handling
+# --- Data ---
+# Forecasts as the joint model sees them. Shared by model_wis() and the
+# sensitivity scripts, so every fit uses the primary's covariate week unless
+# told otherwise (process_data()'s own default is the target week).
+model_data <- function(scoring_scale = "log",
+                       covariate_date = "forecast",
+                       covariate_lag_weeks = 1) {
+  if (!scoring_scale %in% c("log", "natural")) {
+    stop("scoring_scale must be either 'log' or 'natural'")
+  }
   m.data <- process_data(scoring_scale = scoring_scale,
                          covariate_date = covariate_date,
-                         covariate_lag_weeks = covariate_lag_weeks)
-  m.data <- m.data |>
+                         covariate_lag_weeks = covariate_lag_weeks) |>
     filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
     filter(!is.na(wis)) |> # drop unscored forecasts explicitly
     # complete cases on the joint model's covariates, so the univariate and
@@ -96,14 +90,35 @@ model_wis <- function(
     # date, where a week the covariates read had a negative count
     filter(!is.na(Incidence), !is.na(Growth), !is.na(VariantPhase)) |>
     mutate(Epi_target = as.factor(epi_target))
-
-  # Settings for log or natural scale
+  # log-transform incidence if scoring on log scale
   if (scoring_scale == "log") {
-    # log-transform incidence if scoring on log scale
-    m.data <- m.data |>
-      mutate(Incidence = log(Incidence + 1))
-  } else if (scoring_scale != "natural") {
-    stop("scoring_scale must be either 'log' or 'natural'")
+    m.data <- mutate(m.data, Incidence = log(Incidence + 1))
+  }
+  m.data
+}
+
+# --- Functional model ---
+# Function: fits the joint model and univariate models, extracts random effects,
+# and saves results. Takes a spec_label to archive diagnostics for comparison.
+# covariate_date ("target" or "forecast") and covariate_lag_weeks set which
+# week incidence, trend and variant phase describe. The primary model uses the
+# week ending 8 days before the forecast date; see process_data() and #187.
+# data_filter: optional function taking and returning the model data, applied
+# before fitting (see R/sensitivity/check-anomalies.R).
+model_wis <- function(
+  scoring_scale = "log",
+  family_link = "log",
+  output_dir = "output",
+  spec_label = NULL,
+  covariate_date = "forecast",
+  covariate_lag_weeks = 1,
+  data_filter = NULL
+) {
+  # --- Data handling
+  m.data <- model_data(scoring_scale, covariate_date, covariate_lag_weeks)
+  # Optional subset for sensitivity fits, e.g. dropping Hub data anomalies
+  if (!is.null(data_filter)) {
+    m.data <- data_filter(m.data)
   }
 
   # --- Model fitting
