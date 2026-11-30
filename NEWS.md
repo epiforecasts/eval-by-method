@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Manuscript renders to PDF and Word
+
+`report/manuscript.qmd`, `R/analysis-descriptive.R`
+
+Removes a stray backslash in the corresponding author's email that stopped the LaTeX build. `style_kable()` applies `kable_styling()` and `collapse_rows()` only for HTML and LaTeX output, so `print_table2()` and `print_table_method_target()` give a plain table in Word instead of stopping the docx render.
+
 ## Unreleased: Manuscript prose from the review copy (#188)
 
 `report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `report/quarto/supplement/_model.qmd`

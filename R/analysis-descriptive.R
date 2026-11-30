@@ -136,6 +136,19 @@ format_ratio <- function(value, lower, upper, digits = 2) {
           exp(value), exp(lower), exp(upper))
 }
 
+# kableExtra styling only where it renders (HTML, LaTeX); Word and other
+# formats get the plain kable, since kableExtra output stops a docx render.
+# collapse: columns passed to collapse_rows().
+style_kable <- function(k, collapse = NULL) {
+  if (!(knitr::is_html_output() || knitr::is_latex_output())) {
+    return(k)
+  }
+  if (!is.null(collapse)) {
+    k <- collapse_rows(k, columns = collapse, valign = "top")
+  }
+  kable_styling(k, full_width = FALSE)
+}
+
 # Table: structure effects by epidemiological target ---------
 # One row per model structure, one column per target, from the
 # s(Method, Epi_target) cells.
@@ -154,7 +167,7 @@ print_table_method_target <- function(method_by_target) {
     kable(
       align = c("l", "r", "r")
     ) |>
-    kable_styling(full_width = FALSE)
+    style_kable()
 }
 
 # Table 2: unadjusted vs adjusted effects --------------------
@@ -191,6 +204,5 @@ print_table2 <- function(effects, show_ratio = TRUE) {
     kable(
       align = c("l", "l", "r", "r")
     ) |>
-    collapse_rows(columns = 1, valign = "top") |>
-      kable_styling(full_width = FALSE)
+    style_kable(collapse = 1)
 }

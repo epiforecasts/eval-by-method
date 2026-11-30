@@ -8,7 +8,7 @@ Katharine Sherratt (1), Rok Grah (2), Bastian Prasse (2), Friederike Becker (3),
 (2) European Centre for Disease Prevention and Control
 (3) Institute of Statistics, Karlsruhe Institute of Technology
 
-Email: katharine.sherratt\@\lshtm.ac.uk
+Email: katharine.sherratt\@lshtm.ac.uk
 
 ::: {.callout-caution}
 **Under development**
