@@ -12,15 +12,9 @@ DSMPG-bayes,repo_url,https://github.com/Priesemann-Group/covid19-forecast-hub-eu
 DSMPG-bayes,citation,https://science.sciencemag.org/content/369/6500/eabb9789,web,wayback,http://web.archive.org/web/20210729231127id_/https://science.sciencemag.org/content/369/6500/eabb9789,20210729231127,11184,TRUE,6000,TRUE,,2026-11-30
 DirkBeckmann-Gompertz,website_url,https://github.com/HoddleHH,web,live,https://github.com/HoddleHH,,209,FALSE,209,TRUE,no wayback snapshot,2026-11-30
 ECDC-hosp_model,website_url,https://covid19-country-overviews.ecdc.europa.eu/,web,wayback,http://web.archive.org/web/20220602142347id_/https://covid19-country-overviews.ecdc.europa.eu/,20220602142347,2136,FALSE,2136,TRUE,,2026-11-30
-EuroCOVIDhub-baseline,website_url,https://covid19forecasthub.eu/,web,,,,0,FALSE,0,FALSE,"wayback 20220601095808: 48 words; live Failed to perform HTTP request.
-Caused by error in `curl::curl_fetch_memory()`:
-! Could not resolve hostname [covid19forecasthub.eu]:
-Could not resolve host: covid19forecasthub.eu",2026-11-30
+EuroCOVIDhub-baseline,website_url,https://covid19forecasthub.eu/,web,wayback,http://web.archive.org/web/20220601095808id_/https://covid19forecasthub.eu/,20220601095808,48,FALSE,48,TRUE,,2026-11-30
 EuroCOVIDhub-baseline,repo_url,https://github.com/epiforecasts/covid19-forecast-hub-europe,github,github readme,https://raw.githubusercontent.com/epiforecasts/covid19-forecast-hub-europe/main/README.md,,563,FALSE,563,TRUE,,2026-11-30
-EuroCOVIDhub-ensemble,website_url,https://covid19forecasthub.eu/,web,,,,0,FALSE,0,FALSE,"wayback 20220601095808: 48 words; live Failed to perform HTTP request.
-Caused by error in `curl::curl_fetch_memory()`:
-! Could not resolve hostname [covid19forecasthub.eu]:
-Could not resolve host: covid19forecasthub.eu",2026-11-30
+EuroCOVIDhub-ensemble,website_url,https://covid19forecasthub.eu/,web,wayback,http://web.archive.org/web/20220601095808id_/https://covid19forecasthub.eu/,20220601095808,48,FALSE,48,TRUE,,2026-11-30
 EuroCOVIDhub-ensemble,repo_url,https://github.com/epiforecasts/covid19-forecast-hub-europe,github,github readme,https://raw.githubusercontent.com/epiforecasts/covid19-forecast-hub-europe/main/README.md,,563,FALSE,563,TRUE,,2026-11-30
 FIAS_FZJ-Epi1Ger,website_url,https://www.fz-juelich.de/SharedDocs/Meldungen/IAS/JSC/DE/2021/2021-01-covid-19.html,web,wayback,http://web.archive.org/web/20210302195933id_/https://www.fz-juelich.de/SharedDocs/Meldungen/IAS/JSC/DE/2021/2021-01-covid-19.html,20210302195933,564,FALSE,564,TRUE,,2026-11-30
 FIAS_FZJ-Epi1Ger,citation,https://doi.org/10.1101/2020.04.18.20069955,doi,europepmc abstract,https://doi.org/10.1101/2020.04.18.20069955,,231,FALSE,231,TRUE,,2026-11-30
@@ -37,32 +31,29 @@ Imperial-RtI0,website_url,https://mrc-ide.github.io/covid19-short-term-forecasts
 Imperial-RtI0,repo_url,https://github.com/mrc-ide/covid19-forecasts-orderly,github,github readme,https://raw.githubusercontent.com/mrc-ide/covid19-forecasts-orderly/main/README.md,,411,FALSE,411,TRUE,,2026-11-30
 Imperial-sbkp,website_url,https://mrc-ide.github.io/covid19-short-term-forecasts,web,wayback,http://web.archive.org/web/20220701074235id_/https://mrc-ide.github.io/covid19-short-term-forecasts/,20220701074235,3766,FALSE,3766,TRUE,,2026-11-30
 Imperial-sbkp,repo_url,https://github.com/mrc-ide/covid19-forecasts-orderly,github,github readme,https://raw.githubusercontent.com/mrc-ide/covid19-forecasts-orderly/main/README.md,,411,FALSE,411,TRUE,,2026-11-30
-JBUD-HMXK,website_url,https://joebud.github.io/covid-19-analyses/,web,,,,0,FALSE,0,FALSE,"wayback 20211229134450: 36 words; live Failed to perform HTTP request.
-Caused by error in `curl::curl_fetch_memory()`:
-! Could not resolve hostname [covid-19-forecasts.net]:
-Could not resolve host: covid-19-forecasts.net",2026-11-30
-KITmetricslab-bivar_branching,website_url,https://github.com/jbracher/branching_process_delta,github,github readme,https://raw.githubusercontent.com/jbracher/branching_process_delta/main/README.md,,17,FALSE,17,FALSE,,2026-11-30
+JBUD-HMXK,website_url,https://joebud.github.io/covid-19-analyses/,web,wayback,http://web.archive.org/web/20211229134450id_/https://joebud.github.io/covid-19-analyses/,20211229134450,36,FALSE,36,TRUE,,2026-11-30
+KITmetricslab-bivar_branching,website_url,https://github.com/jbracher/branching_process_delta,github,github readme,https://raw.githubusercontent.com/jbracher/branching_process_delta/main/README.md,,17,FALSE,17,TRUE,,2026-11-30
 Karlen-pypm,website_url,https://pypm.github.io/home/,web,wayback,http://web.archive.org/web/20220604213139id_/https://pypm.github.io/home/,20220604213139,120,FALSE,120,TRUE,,2026-11-30
 Karlen-pypm,citation,https://arxiv.org/abs/2007.07156,arxiv,arxiv full text,https://arxiv.org/abs/2007.07156,,7375,TRUE,6000,TRUE,,2026-11-30
 LANL-GrowthRate,website_url,https://covid-19.bsvgateway.org/,web,wayback,http://web.archive.org/web/20220519051900id_/https://covid-19.bsvgateway.org/,20220519051900,289,FALSE,289,TRUE,,2026-11-30
 LeipzigIMISE-SECIR,website_url,https://github.com/holgerman/covid19-forecast-hub-europe,github,github readme,https://raw.githubusercontent.com/holgerman/covid19-forecast-hub-europe/main/README.md,,681,FALSE,681,TRUE,,2026-11-30
-MIMUW-StochSEIR,website_url,https://covid19.mimuw.edu.pl,web,live,https://covid19.mimuw.edu.pl,,89,FALSE,89,FALSE,no wayback snapshot,2026-11-30
+MIMUW-StochSEIR,website_url,https://covid19.mimuw.edu.pl,web,wayback,http://web.archive.org/web/20220618110513id_/https://covid19.mimuw.edu.pl/,20220618110513,89,FALSE,89,TRUE,,2026-11-30
 MIMUW-StochSEIR,citation,https://arxiv.org/abs/2007.07156,arxiv,arxiv full text,https://arxiv.org/abs/2007.07156,,7375,TRUE,6000,TRUE,,2026-11-30
-MIT_CovidAnalytics-DELPHI,website_url,https://www.covidanalytics.io/,web,,,,0,FALSE,0,FALSE,wayback 20220531161824: 1 words; live HTTP 530,2026-11-30
+MIT_CovidAnalytics-DELPHI,website_url,https://www.covidanalytics.io/,web,wayback,http://web.archive.org/web/20220531161824id_/https://www.covidanalytics.io/,20220531161824,1,FALSE,1,TRUE,,2026-11-30
 MIT_CovidAnalytics-DELPHI,repo_url,https://github.com/COVIDAnalytics/DELPHI,github,github readme,https://raw.githubusercontent.com/COVIDAnalytics/DELPHI/master/README.md,,1420,FALSE,1420,TRUE,,2026-11-30
 MIT_CovidAnalytics-DELPHI,citation,https://www.covidanalytics.io/DELPHI_documentation_pdf,web,wayback,http://web.archive.org/web/20220615074443id_/https://covidanalytics.io/DELPHI_documentation_pdf,20220615074443,2523,FALSE,2523,TRUE,,2026-11-30
 MOCOS-agent1,website_url,https://mocos.pl/,web,live,https://mocos.pl/,,0,FALSE,0,FALSE,wayback 20220526045229: 0 words,2026-11-30
 MOCOS-agent1,citation,https://www.medrxiv.org/content/10.1101/2020.03.25.20043109v2,doi,europepmc abstract,https://doi.org/10.1101/2020.03.25.20043109,,180,FALSE,180,TRUE,,2026-11-30
-MUNI-ARIMA,website_url,https://krausstat.shinyapps.io/covid19global/,web,live,https://krausstat.shinyapps.io/covid19global/,,6,FALSE,6,FALSE,no wayback snapshot,2026-11-30
-MUNI-LaggedRegARIMA,website_url,https://krausstat.shinyapps.io/covid19global/,web,live,https://krausstat.shinyapps.io/covid19global/,,6,FALSE,6,FALSE,no wayback snapshot,2026-11-30
-MUNI-VAR,website_url,https://krausstat.shinyapps.io/covid19global/,web,live,https://krausstat.shinyapps.io/covid19global/,,6,FALSE,6,FALSE,no wayback snapshot,2026-11-30
-MUNI_DMS-SEIAR,website_url,https://webstudio.shinyapps.io/MAMES/,web,live,https://webstudio.shinyapps.io/MAMES/,,6,FALSE,6,FALSE,wayback 20240906011219: 6 words,2026-11-30
-PL_GRedlarski-DistrictsSum,website_url,https://docs.google.com/spreadsheets/d/e/2PACX-1vRpH4yhKRts7Co5tydhZhojIPTcTTybms1PqJ9j1tmSBzzPLoU2U9XjUWDwiKYxnE6gMLayl71rpGC8/pubhtml?gid=493251550&single=true,web,live,https://docs.google.com/spreadsheets/d/e/2PACX-1vRpH4yhKRts7Co5tydhZhojIPTcTTybms1PqJ9j1tmSBzzPLoU2U9XjUWDwiKYxnE6gMLayl71rpGC8/pubhtml?gid=493251550&single=true,,3,FALSE,3,FALSE,no wayback snapshot,2026-11-30
+MUNI-ARIMA,website_url,https://krausstat.shinyapps.io/covid19global/,web,wayback,http://web.archive.org/web/20220522231404id_/https://krausstat.shinyapps.io/covid19global/,20220522231404,6,FALSE,6,TRUE,,2026-11-30
+MUNI-LaggedRegARIMA,website_url,https://krausstat.shinyapps.io/covid19global/,web,wayback,http://web.archive.org/web/20220522231404id_/https://krausstat.shinyapps.io/covid19global/,20220522231404,6,FALSE,6,TRUE,,2026-11-30
+MUNI-VAR,website_url,https://krausstat.shinyapps.io/covid19global/,web,wayback,http://web.archive.org/web/20220522231404id_/https://krausstat.shinyapps.io/covid19global/,20220522231404,6,FALSE,6,TRUE,,2026-11-30
+MUNI_DMS-SEIAR,website_url,https://webstudio.shinyapps.io/MAMES/,web,wayback,http://web.archive.org/web/20240906011219id_/https://webstudio.shinyapps.io/MAMES/,20240906011219,6,FALSE,6,TRUE,,2026-11-30
+PL_GRedlarski-DistrictsSum,website_url,https://docs.google.com/spreadsheets/d/e/2PACX-1vRpH4yhKRts7Co5tydhZhojIPTcTTybms1PqJ9j1tmSBzzPLoU2U9XjUWDwiKYxnE6gMLayl71rpGC8/pubhtml?gid=493251550&single=true,web,wayback,http://web.archive.org/web/20210331085023id_/https://docs.google.com/spreadsheets/d/e/2PACX-1vRpH4yhKRts7Co5tydhZhojIPTcTTybms1PqJ9j1tmSBzzPLoU2U9XjUWDwiKYxnE6gMLayl71rpGC8/pubhtml?gid=493251550&single=true,20210331085023,218,FALSE,218,TRUE,,2026-11-30
 RobertWalraven-ESG,website_url,http://rwalraven.com/COVID19,web,,,,0,FALSE,0,FALSE,wayback 20220604215053: 0 words; live HTTP 500,2026-11-30
 SDSC_ISG-TrendModel,website_url,https://renkulab.shinyapps.io/COVID-19-Epidemic-Forecasting/,web,wayback,http://web.archive.org/web/20220331112040id_/https://renkulab.shinyapps.io/COVID-19-Epidemic-Forecasting/,20220331112040,3275,FALSE,3275,TRUE,,2026-11-30
 SDSC_ISG-TrendModel,repo_url,https://renkulab.io/gitlab/covid-19/covid-19-forecast,gitlab,wayback,http://web.archive.org/web/20220926222346id_/https://renkulab.io/gitlab/covid-19/covid-19-forecast,20220926222346,167,FALSE,167,TRUE,,2026-11-30
 Statgroup19-richards,website_url,https://statgroup19.shinyapps.io/Covid19App/,web,wayback,http://web.archive.org/web/20220117074638id_/https://statgroup19.shinyapps.io/Covid19App/,20220117074638,348,FALSE,348,TRUE,,2026-11-30
-Statgroup19-richards,citation,https://doi.org/10.1002/sim.9004,doi,europepmc abstract,https://doi.org/10.1002/sim.9004,,112,FALSE,112,TRUE,,2026-11-30
+Statgroup19-richards,citation,https://doi.org/10.1002/sim.9004,doi,europepmc full text,https://doi.org/10.1002/sim.9004,,8350,TRUE,6000,TRUE,,2026-11-30
 Statgroup19-spatialrichards,website_url,https://statgroup19.shinyapps.io/Covid19App/,web,wayback,http://web.archive.org/web/20220117074638id_/https://statgroup19.shinyapps.io/Covid19App/,20220117074638,348,FALSE,348,TRUE,,2026-11-30
 Statgroup19-spatialrichards,citation,https://doi.org/10.1016/j.spasta.2021.100544,doi,europepmc full text,https://doi.org/10.1016/j.spasta.2021.100544,,9422,TRUE,6000,TRUE,,2026-11-30
 UB-BSLCoV,website_url,https://dmorina.shinyapps.io/UB-CoV/,web,,,,0,FALSE,0,FALSE,no wayback snapshot; live HTTP 404,2026-11-30
@@ -84,10 +75,7 @@ UVA-Ensemble,website_url,https://biocomplexity.virginia.edu/,web,wayback,http://
 UpgUmibUsi-MultiBayes,website_url,https://github.com/francescobartolucci/ARMultinomial,github,wayback,http://web.archive.org/web/20210904022617id_/https://github.com/francescobartolucci/ARMultinomial,20210904022617,350,FALSE,350,TRUE,no github readme; NA,2026-11-30
 bisop-seirfilter,website_url,https://www.medrxiv.org/content/10.1101/2021.02.16.21251834v1,doi,europepmc abstract,https://doi.org/10.1101/2021.02.16.21251834,,207,FALSE,207,TRUE,,2026-11-30
 bisop-seirfilterlite,website_url,https://www.bisop.eu/,web,wayback,http://web.archive.org/web/20220524151446id_/https://www.bisop.eu/,20220524151446,539,FALSE,539,TRUE,,2026-11-30
-epiMOX-SUIHTER,website_url,https://www.epimox.polimi.it,web,,,,0,FALSE,0,FALSE,"wayback 20220706165728: 1 words; live Failed to perform HTTP request.
-Caused by error in `curl::curl_fetch_memory()`:
-! Could not resolve hostname [www.epimox.polimi.it]:
-Could not resolve host: www.epimox.polimi.it",2026-11-30
+epiMOX-SUIHTER,website_url,https://www.epimox.polimi.it,web,wayback,http://web.archive.org/web/20220706165728id_/https://www.epimox.polimi.it/,20220706165728,1,FALSE,1,TRUE,,2026-11-30
 epiMOX-SUIHTER,citation,https://doi.org/10.1098/rspa.2021.0027,doi,europepmc full text,https://doi.org/10.1098/rspa.2021.0027,,7906,TRUE,6000,TRUE,,2026-11-30
 epiforecasts-EpiExpert,website_url,https://epiforecasts.io/,web,wayback,http://web.archive.org/web/20220531093308id_/https://epiforecasts.io/,20220531093308,144,FALSE,144,TRUE,,2026-11-30
 epiforecasts-EpiExpert,citation,https://github.com/epiforecasts/covid-german-forecasts,github,github readme,https://raw.githubusercontent.com/epiforecasts/covid-german-forecasts/master/README.md,,490,FALSE,490,TRUE,,2026-11-30
@@ -95,7 +83,7 @@ epiforecasts-EpiExpert_Rt,website_url,https://epiforecasts.io/,web,wayback,http:
 epiforecasts-EpiExpert_Rt,citation,https://github.com/epiforecasts/covid-german-forecasts,github,github readme,https://raw.githubusercontent.com/epiforecasts/covid-german-forecasts/master/README.md,,490,FALSE,490,TRUE,,2026-11-30
 epiforecasts-EpiExpert_direct,website_url,https://epiforecasts.io/,web,wayback,http://web.archive.org/web/20220531093308id_/https://epiforecasts.io/,20220531093308,144,FALSE,144,TRUE,,2026-11-30
 epiforecasts-EpiExpert_direct,citation,https://github.com/epiforecasts/covid-german-forecasts,github,github readme,https://raw.githubusercontent.com/epiforecasts/covid-german-forecasts/master/README.md,,490,FALSE,490,TRUE,,2026-11-30
-epiforecasts-EpiNow2,website_url,https://epiforecasts.io/EpiNow2,web,live,https://epiforecasts.io/EpiNow2,,1113,FALSE,1113,TRUE,no wayback snapshot,2026-11-30
+epiforecasts-EpiNow2,website_url,https://epiforecasts.io/EpiNow2,web,wayback,http://web.archive.org/web/20220528144824id_/https://epiforecasts.io/EpiNow2/,20220528144824,2080,FALSE,2080,TRUE,,2026-11-30
 epiforecasts-EpiNow2,repo_url,https://github.com/epiforecasts/europe-covid-forecast,github,github readme,https://raw.githubusercontent.com/epiforecasts/europe-covid-forecast/master/README.md,,427,FALSE,427,TRUE,,2026-11-30
 epiforecasts-EpiNow2,citation,https://doi.org/10.5281/zenodo.3957489,doi,datacite abstract,https://doi.org/10.5281/zenodo.3957489,,107,FALSE,107,TRUE,,2026-11-30
 epiforecasts-arimareg,website_url,https://epiforecasts.io/,web,wayback,http://web.archive.org/web/20220531093308id_/https://epiforecasts.io/,20220531093308,144,FALSE,144,TRUE,,2026-11-30

@@ -32,7 +32,9 @@ llm_forbidden_fields <- c("KS", "RB", "SF", "JM", "model", "classification",
                           "raters", "analysed")
 
 source_words_max <- 6000   # truncate each linked source at this many words
-source_words_usable <- 100 # a source with fewer words is logged, not sent
+# Any retrieved text is sent, however short. A model with none relies on its
+# metadata (methods, methods_long) alone.
+source_words_usable <- 1
 wayback_timestamp <- "20220601" # period the human raters worked in
 
 # 1. Snapshot inputs ------------------------------------------------------
@@ -89,7 +91,10 @@ polite_get <- function(url, accept = NULL) {
   req <- request(url) |>
     req_user_agent(llm_user_agent) |>
     req_timeout(45) |>
-    req_retry(max_tries = 2) |>
+    req_retry(max_tries = 4, retry_on_failure = TRUE,
+              is_transient = \(resp) resp_status(resp) %in%
+                c(429, 500, 502, 503, 504),
+              backoff = \(i) 5 * i) |>
     req_error(is_error = \(resp) FALSE)
   if (!is.null(accept)) req <- req_headers(req, Accept = accept)
   tryCatch(req_perform(req),
@@ -136,16 +141,36 @@ result <- function(text = NA_character_, via = NA_character_,
        wayback = wayback, note = note)
 }
 
+# Wayback snapshot nearest the rating period. The availability API sometimes
+# answers "no snapshot" when one exists, so ask it up to three times, then
+# fall back to the CDX index.
+wayback_snapshot <- function(url) {
+  for (i in 1:3) {
+    avail <- polite_get(paste0(
+      "https://archive.org/wayback/available?url=", URLencode(url, TRUE),
+      "&timestamp=", wayback_timestamp))
+    snap <- if (resp_ok(avail)) {
+      tryCatch(resp_body_json(avail)$archived_snapshots$closest,
+               error = \(e) NULL)
+    }
+    if (!is.null(snap)) return(snap)
+  }
+  cdx <- polite_get(paste0(
+    "https://web.archive.org/cdx/search/cdx?url=", URLencode(url, TRUE),
+    "&closest=", wayback_timestamp, "&sort=closest&limit=1",
+    "&filter=statuscode:200&output=json"))
+  rows <- if (resp_ok(cdx)) tryCatch(resp_body_json(cdx), error = \(e) NULL)
+  if (length(rows) < 2) return(NULL)
+  row <- set_names(rows[[2]], unlist(rows[[1]]))
+  list(available = TRUE, status = row$statuscode, timestamp = row$timestamp,
+       url = paste0("http://web.archive.org/web/", row$timestamp, "/",
+                    row$original))
+}
+
 # Web page: Wayback snapshot nearest the rating period first, so the text is
 # what the raters could have seen; the live page if there is no snapshot.
 fetch_web <- function(url) {
-  avail <- polite_get(paste0(
-    "https://archive.org/wayback/available?url=", URLencode(url, TRUE),
-    "&timestamp=", wayback_timestamp))
-  snap <- if (resp_ok(avail)) {
-    tryCatch(resp_body_json(avail)$archived_snapshots$closest,
-             error = \(e) NULL)
-  }
+  snap <- wayback_snapshot(url)
   notes <- character()
   if (!is.null(snap) && isTRUE(snap$available) &&
       grepl("^2", snap$status %||% "2")) {
@@ -328,28 +353,37 @@ model_urls <- function(inputs) {
 }
 
 # Fetch every linked source, write sources/<model_abbr>.md and
-# sources-log.csv. Each URL is fetched once even when models share it.
+# sources-log.csv. Each URL is fetched once even when models share it, and
+# each fetch is cached in fetch-cache.rds. A re-run reuses the cache and
+# fetches only URLs not yet cached or with no text (refetch = "missing");
+# refetch = "all" starts again.
 fetch_sources <- function(inputs = read_csv(file.path(llm_data_dir,
                                                        "inputs.csv"),
                                              show_col_types = FALSE,
                                              col_types = cols(.default = "c")),
-                          overwrite = FALSE) {
+                          refetch = c("missing", "all")) {
+  refetch <- match.arg(refetch)
   log_file <- file.path(llm_data_dir, "sources-log.csv")
-  if (file.exists(log_file) && !overwrite) {
-    message("sources-log.csv exists; pass overwrite = TRUE to re-fetch")
-    return(invisible(read_csv(log_file, show_col_types = FALSE)))
-  }
+  cache_file <- file.path(llm_data_dir, "fetch-cache.rds")
   src_dir <- file.path(llm_data_dir, "sources")
   dir.create(src_dir, recursive = TRUE, showWarnings = FALSE)
   urls <- model_urls(inputs)
-  retrieved <- as.character(Sys.Date())
 
-  unique_urls <- unique(urls$url)
-  fetched <- map(set_names(unique_urls), \(u) {
+  fetched <- if (file.exists(cache_file) && refetch == "missing") {
+    readRDS(cache_file)
+  } else list()
+  todo <- unique(urls$url)
+  todo <- todo[map_lgl(todo, \(u) is.null(fetched[[u]]) ||
+                         is.na(fetched[[u]]$text) ||
+                         !nzchar(fetched[[u]]$text))]
+  for (u in todo) {
     message("Fetching ", u)
-    tryCatch(fetch_url(u),
-             error = \(e) c(kind = NA, result(note = conditionMessage(e))))
-  })
+    fetched[[u]] <- c(
+      tryCatch(fetch_url(u),
+               error = \(e) c(kind = NA, result(note = conditionMessage(e)))),
+      retrieved = as.character(Sys.Date()))
+    saveRDS(fetched, cache_file)
+  }
 
   log <- urls |>
     mutate(
@@ -368,7 +402,7 @@ fetch_sources <- function(inputs = read_csv(file.path(llm_data_dir,
         n <- fetched[[u]]$note
         if (is.na(n) || !nzchar(n)) NA_character_ else n
       }),
-      retrieved = retrieved
+      retrieved = map_chr(url, \(u) fetched[[u]]$retrieved)
     )
 
   walk(inputs$model_abbr, \(m) {
