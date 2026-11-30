@@ -1,5 +1,5 @@
 ---
-title: "Interpreting variation in infectious disease forecast performance with model-based evaluation"
+title: "Selection bias in multi-model forecast evaluation"
 ---
 
 {{< include report/manuscript.qmd >}}

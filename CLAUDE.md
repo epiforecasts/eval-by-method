@@ -9,8 +9,8 @@ Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that fil
 Evaluations of infectious disease forecasts aim to learn which forecasting methods perform well.
 Most rank forecasters by scores aggregated over the targets each chose to predict, or stratify by a few features of those targets.
 Performance depends both on how a forecast was made and on how hard its target was to predict.
-When forecasters choose different targets, aggregate rankings conflate the two; however, stratifying by every relevant factor leaves too few forecasts to compare.
-This is a problem of high-dimensional observational data, so we propose a regression model that adjusts for features of the forecast and its target together.
+Forecasters choose which targets to predict, so each is evaluated on a self-selected set of forecasts and aggregate rankings conflate the two; however, stratifying by every relevant factor leaves too few forecasts to compare.
+This is selection in high-dimensional observational data, so we propose a regression model that adjusts for features of the forecast and its target together.
 
 We evaluated 207,905 forecasts of weekly COVID-19 cases and deaths from 48 models over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, whether a model forecast for one or many countries, and differences between individual models.
@@ -18,7 +18,7 @@ No model structure was clearly different from the overall average (ratios 0.93 t
 Instead, performance was driven by factors varying between forecast targets, such as recent epidemic growth.
 Substantial variation between individual models remained unexplained.
 When ranking individual models by their performance relative to others in the sample, we noted an individual model's ordinal position was only weakly persistent before-and-after adjustment (Spearman's rank correlation 0.39).
-Forecasters chose which targets to predict and when, and the characteristics of forecasting teams went unrecorded, so we call for forecast hubs designed to learn why models perform well, not only to rank them.
+Adjustment addressed selection only on measured features of the targets, and the characteristics of forecasting teams went unrecorded, so we call for forecast hubs designed to learn why models perform well, not only to rank them.
 
 Evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustering, which are not yet widely used in infectious disease forecast evaluation.
 Evaluating across multiple forecast targets requires explicit accounting for the variation producing each target, before considering what varies within the forecasting process.

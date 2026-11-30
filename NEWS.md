@@ -9,6 +9,8 @@ Newest first.
 
 Target choice is named as selection bias throughout, following the structure of the selection-bias discussion in the Gaza cohort report. Background states the mechanism (each model is evaluated on its own self-selected forecasts). The Discussion limitations paragraph names collider bias from analysing only submitted forecasts, gives the direction of bias for each way forecasters might join, pause or stop, and separates residual confounding by team characteristics; the "direct effect" claim is dropped. Removed: a Summary sentence duplicating the Conclusion, and a Comparison sentence flagged in review. Methods says "eligibility criteria" so "selection" keeps one meaning.
 
+Then, across the manuscript: title "Selection bias in multi-model forecast evaluation"; the abstract names selection in high-dimensional data and states that adjustment addressed selection only on measured target features. Background has two concerns, selection bias and selection across many features at once (sparse strata, effective sample size); the mixed evidence on model structure stays as context, and the measurement concern moves to the Discussion as missing sample characteristics. Results open with "Selection into the forecast set", now holding the sparse-strata check and a sentence plan for the planned submission model. Discussion limitations follow epidemiological order: selection, measurement, other problems set aside, generalisability; implications and conclusion name complete target sets and adjustment for selection.
+
 ## Unreleased: Corrections after the review-copy port
 
 `report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/_references.qmd`, `report/quarto/supplement/_model.qmd`, `R/dag-check.R`, `CLAUDE.md`

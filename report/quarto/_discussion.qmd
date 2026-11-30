@@ -1,6 +1,6 @@
 <!-- ## D1 Summary -->
 
-Adjusting for the targets each forecaster predicted changed how we would interpret variation in performance among 48 models forecasting COVID-19 across European countries.
+Adjusting for the targets each forecaster chose to predict changed how we would interpret variation in performance among 48 models forecasting COVID-19 across European countries.
 Before adjustment, human judgement models appeared to perform better than average and semi-mechanistic models worse; after adjustment, no model structure was distinguishable from the average.
 Features of the forecast target, such as epidemic growth and the dominant variant, carried more of the variation in performance than model structure.
 Individual model rankings also shifted with adjustment, while substantial differences between individual models remained unexplained.
@@ -24,17 +24,6 @@ We found that rankings by unadjusted LWIS also shifted when adjusting for the ta
 
 Our approach used every forecast, rather than only those within a stratum or matched set.
 We adjusted for features of the target measured before the forecast date, avoiding conditioning on outcomes unavailable to forecasters [@lerch2017], and we separated the effect of model structure from differences between individual models.
-However, residuals were likely correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
-
-A model-based evaluation of this kind is flexible.
-We developed the specification here over several iterations (see Supplement) and do not consider it final.
-We also only partially accounted for variation among forecast targets.
-For example, real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made; we did not model these revisions.
-Nonetheless, varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (see Supplement).
-The error family mattered more: a Gaussian fit changed the size of every structure-by-outcome estimate and the direction of two, as it is dominated by the largest scores, which fall disproportionately among case forecasts.
-We prefer the Tweedie because LWIS is non-negative, right-skewed and includes exact zeros, none of which a Gaussian respects; we report both fits in the Supplement.
-Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
-We also compared adjusted rankings only against rankings by unadjusted LWIS, not against relative skill against a baseline model, the ranking hubs typically report.
 
 Analysing only the forecasts each team chose to submit may have introduced collider bias into comparisons between model structures.
 Submission likely depends both on the team and on features of the target that make it easier or harder to predict, so conditioning on it can link a model's structure to the difficulty of its targets.
@@ -45,9 +34,23 @@ Unobserved team characteristics, such as capacity, infrastructure or experience,
 The model-specific random effect separates structure from other stable differences between models, but cannot remove confounding where those differences are correlated with structure.
 
 Our characterisation of the forecasting process was coarse, because we had little access to model metadata.
+Features beyond structure, such as model specification and implementation, are rarely or inconsistently documented in enough detail to support comparison.
+Without them, we could not identify which characteristics of the sample drove selection, or adjust for them.
 We pre-specified five structures by their inclusion of mechanism, raters disagreed on most semi-mechanistic models, and we did not track changes to each model's methods over time.
 A more detailed view of the forecasting process could point towards ways to improve forecast accuracy.
-Our findings also come from a single pathogen, collaborative project, and set of two outcomes over two years in Europe, and we did not test whether the same balance between target and method holds elsewhere.
+
+Other problems in hub evaluation fell outside our focus on selection, and we addressed them only partly.
+Residuals were likely correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
+Real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made; we did not model these revisions.
+A model-based evaluation of this kind is flexible.
+We developed the specification here over several iterations (see Supplement) and do not consider it final.
+Varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (see Supplement).
+The error family mattered more: a Gaussian fit changed the size of every structure-by-outcome estimate and the direction of two, as it is dominated by the largest scores, which fall disproportionately among case forecasts.
+We prefer the Tweedie because LWIS is non-negative, right-skewed and includes exact zeros, none of which a Gaussian respects; we report both fits in the Supplement.
+Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
+We also compared adjusted rankings only against rankings by unadjusted LWIS, not against relative skill against a baseline model, the ranking hubs typically report.
+
+Our findings come from a single pathogen, collaborative project, and set of two outcomes over two years in Europe, and we did not test whether the same balance between target and method holds elsewhere.
 
 <!-- ## D4 Implications for forecast hubs and users -->
 
@@ -57,7 +60,7 @@ Forecast hubs could support more detailed evaluation by encouraging methodologic
 
 Beyond ranking models, hubs could be designed to learn why models perform well.
 Recording how forecasters choose targets, when they join or leave, and how they revise their methods would let evaluations model selection into the forecast set, rather than only adjust for the targets it covers.
-Recruiting forecasters with different model structures for the same targets would also reduce the sparse overlap that limits comparison between structures.
+Asking every forecaster to predict the same full set of targets would remove selection by design, and reduce the sparse overlap that limits comparison between structures.
 
 <!-- ## D5 Further work -->
 
@@ -82,5 +85,5 @@ We set out these design principles for forecast evaluation separately [eval-by-d
 
 We used a model-based evaluation to separate the effect of model structure from the difficulty of the targets each forecaster chose, across 48 models forecasting COVID-19 in 32 European countries.
 After adjustment, no model structure performed clearly differently from the average, while features of the forecast target explained more of the variation in performance, and individual model rankings shifted.
-Comparing forecasters beyond an overall ranking therefore needs methods that adjust for what each forecaster predicted.
+Comparing forecasters beyond an overall ranking therefore needs methods that adjust for selection: which targets each forecaster chose to predict.
 Forecast hubs could support this by designing collaborative efforts, and recording forecasters' methods, team characteristics and how they choose targets, so that evaluation can learn why models perform well rather than only rank them.

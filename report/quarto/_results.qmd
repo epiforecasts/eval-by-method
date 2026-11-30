@@ -55,7 +55,7 @@ models_per_cell <- scores |>
 
 We evaluated `r n_models` forecasting models from `r nrow(n_teams)` modelling teams participating in the European COVID-19 Forecast Hub over 2021-2023.
 
-#### Participant characteristics
+#### Selection into the forecast set
 
 ```{r}
 #| label: tbl-models
@@ -123,6 +123,35 @@ Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often
 Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week.
 Mechanistic and semi-mechanistic models contributed `r p_by_method[["Mechanistic"]]`% and `r p_by_method[["Semi-mechanistic"]]`%, and agent-based and judgement models under 2% each.
 
+```{r}
+#| label: results-sparsity
+
+# How thin the sample becomes once cross-classified by the categorical
+# covariates, i.e. what a stratified analysis would have to work with.
+# The model uses continuous growth (#201); a stratified analysis would have to
+# bin it, so the strata use the +/-5% categorical trend in its place.
+# Uses the covariates as the model does: a week before the forecast date,
+# forecasts missing a covariate dropped (as in model_wis()).
+strata_vars <- c("epi_target", "Horizon", "Location", "Trend",
+                 "VariantPhase", "CountryTargets", "Method")
+strata_data <- process_data(scoring_scale = "log",
+                            covariate_date = "forecast") |>
+  filter(!grepl("EuroCOVIDhub-ensemble", Model), !is.na(wis),
+         !is.na(Incidence), !is.na(Trend), !is.na(VariantPhase))
+strata_possible <- prod(sapply(strata_data[strata_vars], n_distinct))
+strata_obs <- count(strata_data, across(all_of(strata_vars)))
+strata_filled <- round(nrow(strata_obs) / strata_possible * 100)
+strata_median <- median(strata_obs$n)
+strata_thin <- round(mean(strata_obs$n < 5) * 100)
+```
+
+Participation between model structures was unevenly distributed across forecast targets.
+To assess the sparse-data problem for these forecasts, we cross-classified them by epidemiological outcome, forecast horizon, location, epidemic trend (rising, stable or falling by a ±5% rule), variant phase, single or multiple countries, and model structure.
+This gives `r format(strata_possible, big.mark = ",")` possible strata, of which `r strata_filled`% contain any forecast.
+Among these, each non-empty stratum holds a median of only `r strata_median` forecasts and `r strata_thin`% hold fewer than five.
+
+<!-- S (submission model, plan ~/.claude/plans/submission-model.md): whether submission depended on target features, and differently by structure; whether models stopped after poor performance (Supplement) -->
+
 #### Forecast performance
 
 ```{r}
@@ -185,34 +214,8 @@ Across variant phases, forecasts were most accurate during the `r phase_best` ph
 Scores worsened with forecast horizon (@fig-error-vs-obs), from a median LWIS of `r median_by_horizon[["Cases 1"]]` at one week to `r median_by_horizon[["Cases 4"]]` at four weeks for cases, and `r median_by_horizon[["Deaths 1"]]` to `r median_by_horizon[["Deaths 4"]]` for deaths.
 Against the Hub ensemble, constructed from the median of the forecasts we assess in this analysis, `r beat_ensemble$n_better[beat_ensemble$epi_target == "Cases"]` of `r beat_ensemble$n_models[beat_ensemble$epi_target == "Cases"]` models achieved a lower median LWIS for cases (ensemble `r ensemble_median[["Cases"]]`) and `r beat_ensemble$n_better[beat_ensemble$epi_target == "Deaths"]` of `r beat_ensemble$n_models[beat_ensemble$epi_target == "Deaths"]` for deaths (ensemble `r ensemble_median[["Deaths"]]`).
 
-```{r}
-#| label: results-sparsity
-
-# How thin the sample becomes once cross-classified by the categorical
-# covariates, i.e. what a stratified analysis would have to work with.
-# The model uses continuous growth (#201); a stratified analysis would have to
-# bin it, so the strata use the +/-5% categorical trend in its place.
-# Uses the covariates as the model does: a week before the forecast date,
-# forecasts missing a covariate dropped (as in model_wis()).
-strata_vars <- c("epi_target", "Horizon", "Location", "Trend",
-                 "VariantPhase", "CountryTargets", "Method")
-strata_data <- process_data(scoring_scale = "log",
-                            covariate_date = "forecast") |>
-  filter(!grepl("EuroCOVIDhub-ensemble", Model), !is.na(wis),
-         !is.na(Incidence), !is.na(Trend), !is.na(VariantPhase))
-strata_possible <- prod(sapply(strata_data[strata_vars], n_distinct))
-strata_obs <- count(strata_data, across(all_of(strata_vars)))
-strata_filled <- round(nrow(strata_obs) / strata_possible * 100)
-strata_median <- median(strata_obs$n)
-strata_thin <- round(mean(strata_obs$n < 5) * 100)
-```
 
 #### Effect of model structure
-
-Participation between model structures was unevenly distributed across forecast targets.
-To assess the sparse-data problem for these forecasts, we cross-classified them by epidemiological outcome, forecast horizon, location, epidemic trend (rising, stable or falling by a ±5% rule), variant phase, single or multiple countries, and model structure.
-This gives `r format(strata_possible, big.mark = ",")` possible strata, of which `r strata_filled`% contain any forecast.
-Among these, each non-empty stratum holds a median of only `r strata_median` forecasts and `r strata_thin`% hold fewer than five.
 
 ```{r}
 #| label: results-scores-results
