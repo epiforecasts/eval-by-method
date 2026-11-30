@@ -210,8 +210,7 @@ strata_thin <- round(mean(strata_obs$n < 5) * 100)
 #### Effect of model structure
 
 Participation between model structures was unevenly distributed across forecast targets.
-<!-- S (#201) say epidemic trend here is the +/-5% categorical trend, standing in for how a stratified analysis would bin the model's continuous growth -->
-To assess the sparse-data problem for these forecasts, we cross-classified them by epidemiological outcome, forecast horizon, location, epidemic trend, variant phase, single or multiple countries, and model structure.
+To assess the sparse-data problem for these forecasts, we cross-classified them by epidemiological outcome, forecast horizon, location, epidemic trend (rising, stable or falling by a ±5% rule), variant phase, single or multiple countries, and model structure.
 This gives `r format(strata_possible, big.mark = ",")` possible strata, of which `r strata_filled`% contain any forecast.
 Among these, each non-empty stratum holds a median of only `r strata_median` forecasts and `r strata_thin`% hold fewer than five.
 
@@ -370,7 +369,15 @@ plot_model_variation(results$effects, ranks = ranks)
 
 #### Sensitivity analysis
 
-Repeating the analysis on the natural scale gave the same direction for each structure, but semi-mechanistic models performed more consistently worse than average (ratio 1.57, 1.04–2.35) (Supplement).
+```{r}
+#| label: results-natural-scale
+results_natural <- readRDS(here("output", "natural", "results.rds"))
+semi_natural <- results_natural$effects |>
+  filter(model == "Adjusted", group_var == "Method",
+         group == "Semi-mechanistic")
+```
+
+Repeating the analysis on the natural scale, semi-mechanistic models performed worse than average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`), and intervals for the other structures spanned 1 (Supplement).
 The exception was the choice of error family: refitting with a Gaussian in place of the Tweedie changed the size of every structure-by-outcome estimate and the direction of two of the five.
 Specifically, this widened the case-death difference for human judgement models, removed it for agent-based models, and reversed it for semi-mechanistic models.
 Varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (Supplement).

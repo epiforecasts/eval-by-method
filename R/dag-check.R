@@ -10,6 +10,11 @@
 # scored, hence edges into Observed incidence, Prediction, and directly into the
 # score. We block it by including the outcome as a fixed factor.
 #
+# Model structure -> Accuracy score is the direct effect the joint model
+# estimates: what structure does to the score other than through the individual
+# model and the choice of one or many countries, both adjusted for. Without
+# this edge the direct effect is zero by construction.
+#
 # Note the joint model also fits s(Method, Epi_target), which is effect
 # modification: whether a structure predicts one outcome relatively better than
 # the other. A DAG encodes conditional independence, not effect modification, so
@@ -41,6 +46,7 @@ Variant [adjusted,pos="0.210,-1.794"]
 "Epidemic dynamics" -> Growth
 "Model structure" -> "Single/multi-country"
 "Model structure" -> Model
+"Model structure" -> "Accuracy score"
 "Modeller strategy" -> "Epi outcome"
 "Modeller strategy" -> "Model structure"
 "Modeller strategy" -> "Single/multi-country"

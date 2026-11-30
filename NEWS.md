@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Corrections after the review-copy port
+
+`report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/_references.qmd`, `report/quarto/supplement/_model.qmd`, `R/dag-check.R`, `CLAUDE.md`
+
+The abstract numbers now match the growth refit: 207,905 forecasts, structure ratios 0.93 to 1.12, Spearman 0.39. The natural-scale semi-mechanistic ratio in Results is inline from `output/natural/results.rds` (1.67, 1.15–2.44; was typed as 1.57), and the sentence no longer says every structure kept its direction, since statistical and mechanistic models fall below 1 on the natural scale. The DAG gains a direct edge from model structure to the score; without it the direct effect the model estimates was zero by construction. The model's covariates are one of the two minimal adjustment sets for that direct effect, and the Supplement says so. The Results strata name the ±5% trend rule, and the Supplement summary says growth, not trend.
+
 ## Unreleased: Manuscript renders to PDF and Word
 
 `report/manuscript.qmd`, `R/analysis-descriptive.R`

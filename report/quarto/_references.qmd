@@ -4,7 +4,7 @@
 ### Supporting Information
 
 **S1 Text.** Supplementary methods, results and sensitivity analyses.
-Contains: sources of forecast and observed data, and study participation, with the eligibility flow diagram and the characteristics of contributing models; derivation of the epidemic trend and variant phase covariates; the causal diagram and covariate selection, the specification of the structure-by-outcome term, and model fitting with the comparison of error families; partial effects for every covariate, the raw partial effects on the log scale, structure-by-outcome estimates, and the models whose rank changes most under adjustment; and sensitivity analyses covering population normalisation, the natural-scale score, covariate selection, the error family, and structure-by-outcome estimates under a Gaussian family.
+Contains: sources of forecast and observed data, and study participation, with the eligibility flow diagram and the characteristics of contributing models; derivation of the epidemic growth and variant phase covariates; the causal diagram and covariate selection, the specification of the structure-by-outcome term, and model fitting with the comparison of error families; partial effects for every covariate, the raw partial effects on the log scale, structure-by-outcome estimates, and the models whose rank changes most under adjustment; and sensitivity analyses covering population normalisation, the natural-scale score, covariate selection, the error family, and structure-by-outcome estimates under a Gaussian family.
 
 ### Data availability
 
