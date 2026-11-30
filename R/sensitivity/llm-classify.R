@@ -439,6 +439,9 @@ fetch_sources <- function(inputs = read_csv(file.path(llm_data_dir,
 # hooks, plugins, CLAUDE.md or MCP servers. This machine writes a
 # self-contained handoff/ folder; only that folder is copied across, never
 # the repo or data. raw/ comes back to output/sensitivity/llm-classification/.
+# run.sh keeps an output only if it has "is_error":false and a
+# structured_output field. Read the classification from structured_output,
+# not result: result holds the model's free text.
 llm_model_id <- "claude-sonnet-5-5"
 llm_effort <- "high"
 llm_runs <- 3
@@ -580,6 +583,8 @@ export_payloads <- function(inputs = read_llm_inputs()) {
     payload_chars = map_int(payloads, \(p) nchar(p$text)),
     prompt_sha256 = sha256(prompt),
     schema_sha256 = sha256(paste(readLines(file.path(dir, "schema.json")),
+                                 collapse = "\n")),
+    run_sh_sha256 = sha256(paste(readLines(file.path(dir, "run.sh")),
                                  collapse = "\n")),
     llm_model = llm_model_id,
     effort = llm_effort,

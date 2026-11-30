@@ -25,9 +25,20 @@ call() {
     "$@"
 }
 
+# Keep an output only if the call succeeded and returned structured output;
+# otherwise print the error, delete the .tmp and stop. The classification is
+# in the structured_output field, not result.
 classify() { # payload file, output file
   call --json-schema "$(cat schema.json)" --output-format json \
-    < "$1" > "$2.tmp" && mv "$2.tmp" "$2"
+    < "$1" > "$2.tmp" 2> "$2.err"
+  if grep -q '"is_error":false' "$2.tmp" &&
+     grep -q '"structured_output"' "$2.tmp"; then
+    mv "$2.tmp" "$2"; rm -f "$2.err"
+  else
+    echo "error for $1:"; cat "$2.tmp" "$2.err"; echo
+    rm -f "$2.tmp" "$2.err"
+    exit 1
+  fi
 }
 
 mkdir -p raw
@@ -38,7 +49,7 @@ case "${1:-full}" in
     cat canary.json; echo
     exit ;;
   example)
-    classify example.txt example.json && cat example.json; echo
+    classify example.txt example.json; cat example.json; echo
     exit ;;
   pilot)
     models=$PILOT; runs=1 ;;
@@ -54,8 +65,7 @@ for m in $models; do
     out="raw/${m}_run${k}.json"
     [ -s "$out" ] && continue
     echo "$(date +%H:%M:%S) $m run $k"
-    classify "payloads/$m.txt" "$out" ||
-      { rm -f "$out.tmp"; echo "stopped at $m run $k"; exit 1; }
+    classify "payloads/$m.txt" "$out" # exits on error
     sleep 5
   done
 done
