@@ -24,7 +24,7 @@ Classification used self-reported metadata, which included an optional descripti
 Four authors (KS, SF, FB, JM) classified models independently, with at least two rating each model.
 The majority vote determined the final classification, ties were resolved by an additional independent rater, and two investigators (SF, KS) reviewed all classifications.
 
-We classified each model as forecasting for a single country, or for more than one (noting that forecasters changed the number of targets they submitted over time).
+We described whether each model forecast for a single country or for more than one, but did not adjust for it, because it is defined by which targets each model chose to submit.
 We included the length of forecast horizon to represent increasing uncertainty of forecasting further ahead.
 We included this as both an effect shared by all models, and also allowed for a per-model variation (as each model's penalised deviation from the shared horizon effect, including the overall level of each model).
 This per-model term also separates the contribution of model structure from variation between individual models.
@@ -101,7 +101,7 @@ Here $\beta_{\text{outcome}}$ gives the deaths-versus-cases contrast on the log 
 $$
   u^{g}_{j} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
   \in \mathcal{G}
-  = \{\text{Method} \times \text{Outcome},\, \text{CountryTargets},\, \text{Variant},\, \text{Location}\}.
+  = \{\text{Method} \times \text{Outcome},\, \text{Variant},\, \text{Location}\}.
 $$
 
 Model structure enters as a single grouping factor crossing with epidemiological outcome, giving one effect per cell, so a structure may predict cases relatively better than deaths or the reverse.

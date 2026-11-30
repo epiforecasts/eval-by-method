@@ -32,9 +32,9 @@ The joint model therefore adjusts for:
 -   Forecast target difficulty (which block backdoor paths from epidemic dynamics into the score), as:
     -   `EpiTarget`, `Trend`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
 -   Forecaster strategy, as:
-    -   `CountryTargets`, `Model`
+    -   `Model`
 
-Querying the diagram for a minimal sufficient adjustment set returns this exact set of covariates, for the direct effect of model structure on the score.
+We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it reflects the selection of targets rather than a fixed feature of the model.
 It returns no valid adjustment set for the total effect: modeller strategy is unobserved and confounds model structure with the choice of geographic scope, so no set of measured covariates blocks that path.
 This is why we report a partial, direct association throughout rather than a total effect, and why residual confounding by unmeasured forecaster characteristics remains a limitation.
 
