@@ -7,7 +7,7 @@ format:
     embed-resources: true
     toc: true
     toc-depth: 2
-    code-fold: true
+    page-layout: full
 execute:
   echo: false
   warning: false
@@ -23,6 +23,8 @@ library(stringr)
 library(readr)
 library(knitr)
 library(htmltools)
+library(ggplot2)
+library(plotly)
 suppressMessages(source(here("R", "sensitivity", "llm-classify.R")))
 show_human <- isTRUE(as.logical(params$show_human))
 
@@ -32,6 +34,18 @@ models <- llm$models
 payloads <- llm$payloads
 n_runs <- max(models$runs_planned)
 slug <- \(x) paste0("m-", str_to_lower(str_replace_all(x, "[^A-Za-z0-9]+", "-")))
+link <- \(x) paste0('<a href="#', slug(x), '">', x, "</a>")
+
+# One colour and one short code per category, fixed across every figure.
+# Viridis for the five structure categories in the paper; greys for
+# Ensemble, Insufficient information and "Other" (which only humans used).
+cat_levels <- c(llm_categories, "Other")
+cat_code <- set_names(c("AB", "Me", "SM", "St", "Ju", "En", "In", "Ot"),
+                      cat_levels)
+cat_fill <- set_names(
+  c(viridisLite::viridis(5, end = 0.9), "#7f7f7f", "#d4d4d4", "#bdbdbd"),
+  cat_levels)
+cat_dark <- cat_levels[1:3] # categories printed in white text
 ```
 
 ```{r humans}
@@ -64,19 +78,24 @@ if (show_human) {
     left_join(majority, by = "model_abbr") |>
     left_join(vote_counts, by = "model_abbr") |>
     mutate(unanimous = coalesce(unanimous, TRUE),
-           tie = coalesce(tie, FALSE))
+           tie = coalesce(tie, FALSE),
+           vote_codes = pmap_chr(across(all_of(raters)), \(...) {
+             v <- c(...)
+             paste(if_else(is.na(v), "–", cat_code[v]), collapse = " ")
+           }))
 }
 ```
 
 ```{r order}
-# Reading order. With human labels: LLM disagrees with the majority, then the
-# humans split, then unanimous agreement; models without LLM runs last. Blind:
-# alphabetical, so the order carries no human information.
+# Reading order. With human labels: LLM differs from the majority, then the
+# humans split, then unanimous agreement. Blind: alphabetical, so the order
+# carries no human information.
 ord <- models |>
   mutate(has_runs = runs_done > 0)
 if (show_human) {
   ord <- ord |>
-    left_join(select(humans, model_abbr, majority, unanimous, tie),
+    left_join(select(humans, model_abbr, majority, unanimous, tie,
+                     vote_codes),
               by = "model_abbr") |>
     mutate(
       agree = llm_label == majority,
@@ -91,26 +110,336 @@ if (show_human) {
 }
 ord <- ord |>
   arrange(group, str_to_lower(model_abbr))
+
+# Summary figures use the 48 analysed models
+a48 <- filter(ord, analysed)
+runs48 <- filter(runs, model_abbr %in% a48$model_abbr)
+
+# Heights (px) of the long interactive grids, one row per model
+grid_h <- 20 * nrow(a48) + 120
+disputed_h <- if (show_human) 22 * sum(!a48$unanimous | !a48$agree) + 180
+```
+
+```{r notes-template}
+# Notes template for the reader, in reading order. Written once; never
+# overwritten, so notes already entered are kept.
+notes_file <- file.path(llm_output_dir, "review-notes.csv")
+if (show_human && !file.exists(notes_file)) {
+  ord |>
+    transmute(model = model_abbr, verdict = NA_character_,
+              note = NA_character_) |>
+    write_csv(notes_file, na = "")
+}
 ```
 
 ## Summary
 
-```{r summary}
+The summary covers the `r nrow(a48)` models in the analysis. Codes used in
+the figures:
+`r paste0(cat_code, " ", names(cat_code), collapse = ", ")`.
+
+```{r key-numbers, eval = show_human}
+kappa <- irr::kappa2(select(a48, majority, llm_label))$value
+unan <- filter(a48, unanimous)
+split <- filter(a48, !unanimous)
+high <- filter(a48, confidence == "high / high / high")
+pct <- \(x, n) paste0(x, " of ", n, " (", round(100 * x / n), "%)")
+tibble(
+  Measure = c("LLM label matches the human majority",
+              "&emsp;where the humans were unanimous",
+              "&emsp;where the humans split",
+              "Cohen's kappa, LLM against the human majority",
+              "LLM gave the same label in all 3 runs",
+              "LLM confidence high in all 3 runs",
+              "&emsp;of which match the human majority"),
+  Value = c(pct(sum(a48$agree), nrow(a48)),
+            pct(sum(unan$agree), nrow(unan)),
+            pct(sum(split$agree), nrow(split)),
+            sprintf("%.2f", kappa),
+            pct(sum(a48$runs_agreeing == n_runs), nrow(a48)),
+            pct(nrow(high), nrow(a48)),
+            pct(sum(high$agree), nrow(high)))
+) |>
+  kable(col.names = c("", ""), escape = FALSE)
+```
+
+```{r key-numbers-blind, eval = !show_human}
+tibble(
+  Measure = c("LLM gave the same label in all 3 runs",
+              "LLM confidence high in all 3 runs"),
+  Value = c(paste0(sum(a48$runs_agreeing == n_runs), " of ", nrow(a48)),
+            paste0(sum(a48$confidence == "high / high / high"), " of ",
+                   nrow(a48)))
+) |>
+  kable(col.names = c("", ""))
+```
+
+```{r stats-section, eval = show_human, results = "asis"}
+cat("\n\n### Where the LLM and the humans differ\n\n")
+```
+
+```{r confusion, eval = show_human, fig.height = 4}
+# Confusion matrix as a heatmap: human majority (rows) against LLM label
+# (columns); grey fill by count, count printed in each cell, hover lists the
+# models. The diagonal is agreement.
+present <- cat_levels[cat_levels %in% c(a48$majority, a48$llm_label)]
+conf <- a48 |>
+  mutate(majority = factor(majority, present),
+         llm_label = factor(llm_label, present)) |>
+  group_by(majority, llm_label, .drop = FALSE) |>
+  summarise(n = n(), models = paste(model_abbr, collapse = "<br>"),
+            .groups = "drop") |>
+  mutate(text = paste0("Human majority: ", majority, "<br>LLM: ", llm_label,
+                       "<br>", n, " models",
+                       if_else(n > 0, paste0("<br><br>", models), "")))
+p <- ggplot(conf, aes(llm_label, majority, fill = n, text = text)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = if_else(n > 0, as.character(n), ""),
+                colour = n > max(n) / 2), size = 4) +
+  scale_fill_gradient(low = "#f5f5f5", high = "#1a1a1a") +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "#1a1a1a"),
+                      guide = "none") +
+  scale_y_discrete(limits = rev) +
+  labs(x = "LLM label (modal across 3 runs)", y = "Human majority",
+       title = paste0("LLM matches the human majority for ", sum(a48$agree),
+                      " of ", nrow(a48), " models")) +
+  theme_classic() +
+  theme(legend.position = "none", axis.line = element_blank(),
+        axis.ticks = element_blank())
+ggplotly(p, tooltip = "text") |>
+  config(displayModeBar = FALSE)
+```
+
+```{r grid, eval = show_human}
+# Rater grid: one row per model, columns for each human rater, the majority
+# and each LLM run. Fill by category (viridis; grey for "Other"), with the
+# category code printed in each tile as a second channel. Rows grouped by
+# human majority; models where the LLM differs come first in each group and
+# are marked "●". Hover gives the LLM's confidence and rationale.
+grid_rows <- a48 |>
+  mutate(majority = factor(majority, cat_levels)) |>
+  arrange(majority, agree, str_to_lower(model_abbr)) |>
+  mutate(row_label = paste0(if_else(agree, "", "● "), model_abbr))
+row_levels <- rev(grid_rows$row_label)
+cols <- c(raters, "Majority", paste("LLM", seq_len(n_runs)))
+wrap <- \(x) str_replace_all(str_wrap(x, 60), "\n", "<br>")
+
+grid <- bind_rows(
+  humans |>
+    filter(model_abbr %in% a48$model_abbr) |>
+    select(model_abbr, all_of(raters)) |>
+    pivot_longer(all_of(raters), names_to = "col", values_to = "label") |>
+    mutate(detail = ""),
+  transmute(grid_rows, model_abbr, col = "Majority",
+            label = as.character(majority),
+            detail = if_else(tie, "<br>(tie)", "")),
+  runs48 |>
+    transmute(model_abbr, col = paste("LLM", run), label = classification,
+              detail = paste0("<br>Second choice: ", second_choice,
+                              "<br>Confidence: ", confidence,
+                              "<br><br>", wrap(rationale)))
+) |>
+  left_join(select(grid_rows, model_abbr, row_label), by = "model_abbr") |>
+  mutate(col = factor(col, cols),
+         row_label = factor(row_label, row_levels),
+         code = if_else(is.na(label), "–", cat_code[label]),
+         text = paste0(model_abbr, "<br>", col, ": ",
+                       coalesce(label, "no vote"), detail))
+
+breaks <- grid_rows |>
+  mutate(i = match(row_label, row_levels)) |> # y position, 1 at bottom
+  group_by(majority) |>
+  summarise(lo = min(i) - 0.5, .groups = "drop") |>
+  filter(lo > 0.5)
+
+p <- ggplot(grid, aes(col, row_label, text = text)) +
+  geom_tile(aes(fill = label), colour = "white", linewidth = 0.4) +
+  geom_text(aes(label = code,
+                colour = label %in% cat_dark),
+            size = 2.6) +
+  geom_vline(xintercept = c(4.5, 5.5), colour = "#1a1a1a") +
+  geom_hline(yintercept = breaks$lo, colour = "#7f7f7f") +
+  scale_fill_manual(values = cat_fill, na.value = "white", drop = FALSE) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "#1a1a1a"),
+                      guide = "none") +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 10) +
+  theme(legend.position = "none", panel.grid = element_blank())
+w <- ggplotly(p, tooltip = "text", height = grid_h) |>
+  layout(xaxis = list(side = "top")) |>
+  config(displayModeBar = FALSE)
+w$height <- grid_h + 60 # container height, so long grids are not clipped
+w
+```
+
+### What drives a label
+
+```{r features-by-label, fig.height = 4}
+# Feature checklist by LLM label: share of runs answering "yes" for each
+# feature, among models with that modal label. Grey fill by share, share
+# printed in each cell; hover gives the yes / unclear / no counts.
+feat_long <- runs48 |>
+  select(model_abbr, run, features) |>
+  mutate(features = map(features, \(f) tibble(feature = names(f),
+                                               answer = unname(f)))) |>
+  unnest(features) |>
+  left_join(select(a48, model_abbr, llm_label), by = "model_abbr") |>
+  mutate(feature = factor(str_replace_all(feature, "_", " "),
+                          str_replace_all(llm_features, "_", " ")))
+label_n <- count(a48, llm_label, name = "n_models") |>
+  arrange(match(llm_label, cat_levels)) |>
+  mutate(row = paste0(llm_label, " (", n_models, ")"))
+by_label <- feat_long |>
+  group_by(llm_label, feature) |>
+  summarise(yes = mean(answer == "yes"), n_yes = sum(answer == "yes"),
+            n_unclear = sum(answer == "unclear"), n_no = sum(answer == "no"),
+            .groups = "drop") |>
+  left_join(label_n, by = "llm_label") |>
+  mutate(llm_label = factor(row, rev(label_n$row)),
+         text = paste0(llm_label, "<br>", feature, "<br>yes ", n_yes,
+                       ", unclear ", n_unclear, ", no ", n_no, " (runs)"))
+p <- ggplot(by_label, aes(feature, llm_label, fill = yes, text = text)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = paste0(round(100 * yes), "%"),
+                colour = yes > 0.5), size = 3) +
+  scale_fill_gradient(low = "#f5f5f5", high = "#1a1a1a", limits = c(0, 1)) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "#1a1a1a"),
+                      guide = "none") +
+  scale_x_discrete(labels = \(x) str_wrap(x, 14)) +
+  labs(x = NULL, y = "LLM label (number of models)",
+       title = "Share of runs answering yes, by feature and LLM label") +
+  theme_classic(base_size = 10) +
+  theme(legend.position = "none", axis.line = element_blank(),
+        axis.ticks = element_blank())
+ggplotly(p, tooltip = "text") |>
+  config(displayModeBar = FALSE)
+```
+
+```{r disputed-heading, eval = show_human, results = "asis"}
+cat("\n\nFeatures for the disputed models: where the humans split or the LLM",
+    "differs from the majority. Each row is labelled with the human votes",
+    "(KS RB SF JM) and the LLM label; rows are grouped by the categories in",
+    "dispute.\n\n")
+```
+
+```{r disputed, eval = show_human}
+# Disputed models x features. Fill is the modal answer across runs
+# (yes dark, unclear mid-grey, no light), with Y / ? / N printed as a second
+# channel. Rows grouped by the pair of categories in dispute.
+disputed <- a48 |>
+  filter(!unanimous | !agree) |>
+  left_join(select(humans, model_abbr, all_of(raters)), by = "model_abbr") |>
+  mutate(
+    pair = pmap_chr(list(KS, RB, SF, JM, llm_label), \(...) {
+      v <- unique(na.omit(c(...)))
+      paste(v[order(match(v, cat_levels))], collapse = " vs ")
+    }),
+    row_label = paste0(model_abbr, "  ", vote_codes, " → ",
+                       cat_code[llm_label])) |>
+  arrange(pair, agree, str_to_lower(model_abbr))
+modal_answer <- feat_long |>
+  filter(model_abbr %in% disputed$model_abbr) |>
+  count(model_abbr, feature, answer) |>
+  group_by(model_abbr, feature) |>
+  summarise(answer = answer[which.max(n)],
+            runs = paste0(answer, " ", n, collapse = ", "),
+            .groups = "drop") |>
+  left_join(select(disputed, model_abbr, row_label, pair), by = "model_abbr") |>
+  mutate(row_label = factor(row_label, rev(disputed$row_label)),
+         answer = factor(answer, c("yes", "unclear", "no")),
+         text = paste0(model_abbr, "<br>", pair, "<br>", feature,
+                       "<br>runs: ", runs))
+pair_breaks <- disputed |>
+  mutate(i = rev(seq_len(n()))) |>
+  group_by(pair) |>
+  summarise(lo = min(i) - 0.5, mid = mean(i), .groups = "drop")
+p <- ggplot(modal_answer, aes(feature, row_label, text = text)) +
+  geom_tile(aes(fill = answer), colour = "white") +
+  geom_text(aes(label = c(yes = "Y", unclear = "?", no = "N")[answer],
+                colour = answer == "yes"), size = 2.6) +
+  geom_hline(yintercept = pair_breaks$lo[pair_breaks$lo > 0.5],
+             colour = "#7f7f7f") +
+  scale_fill_manual(values = c(yes = "#1a1a1a", unclear = "#9e9e9e",
+                               no = "#ececec")) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "#1a1a1a"),
+                      guide = "none") +
+  scale_x_discrete(labels = \(x) str_wrap(x, 12), position = "top") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 10) +
+  theme(legend.position = "none", panel.grid = element_blank(),
+        axis.text.x = element_text(size = 7))
+w <- ggplotly(p, tooltip = "text", height = disputed_h) |>
+  layout(xaxis = list(side = "top")) |>
+  config(displayModeBar = FALSE)
+w$height <- disputed_h + 60 # container height, so long grids are not clipped
+w
+```
+
+```{r disputed-pairs, eval = show_human}
+disputed |>
+  count(pair, name = "Models") |>
+  left_join(disputed |> group_by(pair) |>
+              summarise(`LLM differs` = sum(!agree)), by = "pair") |>
+  rename(`Categories in dispute` = pair) |>
+  kable()
+```
+
+```{r rereview-heading, eval = show_human, results = "asis"}
+cat("\n\n### Models to re-review\n\n")
+```
+
+```{r rereview, eval = show_human, results = "asis"}
+# Models where the LLM differs from the majority, then models where the
+# humans split; rationale from the first run that gave the modal label
+first_rationale <- runs48 |>
+  left_join(select(a48, model_abbr, llm_label), by = "model_abbr") |>
+  filter(classification == llm_label) |>
+  group_by(model_abbr) |>
+  slice_min(run, n = 1) |>
+  ungroup() |>
+  select(model_abbr, rationale)
+rr <- a48 |>
+  filter(!agree | !unanimous) |>
+  left_join(first_rationale, by = "model_abbr") |>
+  mutate(Model = link(model_abbr),
+         `Votes (KS RB SF JM)` = vote_codes,
+         Majority = paste0(majority, if_else(tie, " (tie)", "")),
+         LLM = paste0(llm_label, " (", runs_agreeing, "/", runs_done, ")"),
+         Confidence = confidence,
+         `LLM rationale` = htmlEscape(rationale))
+for (g in c(FALSE, TRUE)) {
+  cat("\n\n<p><strong>",
+      if (!g) "LLM differs from the human majority" else
+        "Humans split, LLM agrees with the majority",
+      "</strong></p>\n\n", sep = "")
+  rr |>
+    filter(agree == g) |>
+    select(Model, `Votes (KS RB SF JM)`, Majority, LLM, Confidence,
+           `LLM rationale`) |>
+    kable(escape = FALSE) |>
+    cat(sep = "\n")
+}
+```
+
+## Checks
+
+<details><summary>Output validation (all 60 models)</summary>
+
+```{r validation}
 qs <- runs |>
   summarise(quotes = sum(n_quotes), found = sum(quotes_found),
             formatting = sum(quotes_formatting_only))
 tibble(
   Item = c("LLM", "Calls returned", "Models with all runs",
-           "Models with no runs", "Schema problems",
-           "Evidence quotes found verbatim",
-           "Quotes differing in formatting only",
-           "Quotes not found",
+           "Schema problems", "Evidence quotes found verbatim",
+           "Quotes differing in formatting only", "Quotes not found",
            "Runs using outside knowledge"),
   Value = c(
     paste(unique(runs$llm_model), collapse = ", "),
     paste0(nrow(runs), " of ", nrow(models) * n_runs),
-    paste0(sum(models$runs_done == models$runs_planned), " of ", nrow(models)),
-    toString(models$model_abbr[models$runs_done == 0]),
+    paste0(sum(models$runs_done == models$runs_planned), " of ",
+           nrow(models)),
     sum(!is.na(runs$schema_problems) | !runs$abbr_matches),
     paste0(qs$found, " of ", qs$quotes),
     qs$formatting,
@@ -124,81 +453,65 @@ tibble(
 curly quotes, dashes, ellipses and words hyphenated across a PDF line break
 are ignored.
 
-```{r review-notes}
-# Notes template for the reader, in reading order. Written once; never
-# overwritten, so notes already entered are kept.
-notes_file <- file.path(llm_output_dir, "review-notes.csv")
-if (show_human && !file.exists(notes_file)) {
-  ord |>
-    transmute(model = model_abbr, verdict = NA_character_,
-              note = NA_character_) |>
-    write_csv(notes_file, na = "")
-}
-```
+</details>
 
-## Overview
+## Models (all 60)
+
+Each model shows the human votes against the LLM's labels. Click to open the
+feature checklist, each run's rationale and quotes, and the payload the LLM
+saw.
 
 ```{r overview, results = "asis"}
 run_labels <- runs |>
   select(model_abbr, run, classification) |>
   pivot_wider(names_from = run, values_from = classification,
               names_prefix = "Run ")
-for (k in seq_len(n_runs)) {
-  col <- paste("Run", k)
-  if (!col %in% names(run_labels)) run_labels[[col]] <- NA_character_
-}
 quote_flags <- runs |>
   group_by(model_abbr) |>
-  summarise(
-    missing = sum(n_quotes - quotes_found - quotes_formatting_only),
-    formatting = sum(quotes_formatting_only))
-
+  summarise(missing = sum(n_quotes - quotes_found - quotes_formatting_only),
+            formatting = sum(quotes_formatting_only))
 overview <- ord |>
   left_join(run_labels, by = "model_abbr") |>
   left_join(quote_flags, by = "model_abbr") |>
   mutate(
-    Model = paste0('<a href="#', slug(model_abbr), '">', model_abbr, "</a>"),
+    Model = link(model_abbr),
     Analysed = if_else(analysed, "yes", "no"),
-    Runs = if_else(runs_done > 0,
-                   paste0(runs_agreeing, "/", runs_done), "0"),
+    Runs = paste0(runs_agreeing, "/", runs_done),
     Confidence = confidence,
     Flags = pmap_chr(
       list(missing, formatting, flag_outside_knowledge, flag_insufficient,
            flag_missing_runs, runs_done, runs_planned),
       \(mi, fo, ok, ins, mr, rd, rp) {
-        f <- c(if (isTRUE(mi > 0)) "quote not found",
-               if (isTRUE(fo > 0)) "quote formatting",
-               if (isTRUE(ok)) "outside knowledge",
-               if (isTRUE(ins)) "insufficient information",
-               if (isTRUE(mr)) paste0("runs ", rd, "/", rp))
-        paste(f, collapse = "; ")
+        paste(c(if (isTRUE(mi > 0)) "quote not found",
+                if (isTRUE(fo > 0)) "quote formatting",
+                if (isTRUE(ok)) "outside knowledge",
+                if (isTRUE(ins)) "insufficient information",
+                if (isTRUE(mr)) paste0("runs ", rd, "/", rp)),
+              collapse = "; ")
       }))
 cols <- c("Model", "Analysed")
 if (show_human) {
   overview <- overview |>
-    left_join(select(humans, model_abbr, all_of(raters)),
-              by = "model_abbr") |>
-    mutate(Majority = paste0(majority, if_else(tie, " (tie)", "")),
-           Agree = case_when(runs_done == 0 ~ "",
-                             agree ~ "yes", TRUE ~ "no"))
-  cols <- c(cols, raters, "Majority")
+    mutate(`Votes (KS RB SF JM)` = vote_codes,
+           Majority = paste0(majority, if_else(tie, " (tie)", "")),
+           Agree = if_else(agree, "yes", "no"))
+  cols <- c(cols, "Votes (KS RB SF JM)", "Majority")
 }
 cols <- c(cols, paste("Run", seq_len(n_runs)), "Runs", "Confidence")
 if (show_human) cols <- c(cols, "Agree")
 cols <- c(cols, "Flags")
 
-walk(unique(overview$group), \(g) {
-  cat("\n\n### ", sub("^\\d\\. ", "", g), "\n\n", sep = "")
-  overview |>
-    filter(group == g) |>
-    select(all_of(cols)) |>
-    mutate(across(everything(), \(x) coalesce(as.character(x), ""))) |>
-    kable(escape = FALSE) |>
-    cat(sep = "\n")
-})
+cat("<details><summary>Overview table, all 60 models in reading order",
+    "</summary>\n\n")
+overview |>
+  select(group, all_of(cols)) |>
+  mutate(across(everything(), \(x) coalesce(as.character(x), ""))) |>
+  mutate(group = sub("^\\d\\. ", "", group)) |>
+  rename(Group = group) |>
+  kable(escape = FALSE) |>
+  cat(sep = "\n")
+cat("\n\n</details>\n\n")
 ```
-
-## Models
 
 ```{r models, results = "asis"}
 esc <- \(x) htmlEscape(x %||% "")
@@ -206,34 +519,30 @@ status_mark <- c("found" = "",
                  "formatting only" = " <em>(matches except formatting)</em>",
                  "not found" = " <strong>(NOT FOUND in payload)</strong>")
 
-for (m in ord$model_abbr) {
-  mr <- filter(runs, model_abbr == m)
-  mo <- filter(ord, model_abbr == m)
-  cat("\n\n## ", m, " {#", slug(m), "}\n\n", sep = "")
-  cat("Analysed: ", if (mo$analysed) "yes" else "no", ". ", sep = "")
-  if (nrow(mr) == 0) {
-    cat("No LLM runs yet.\n\n")
-  } else {
-    cat("LLM label: <strong>", esc(mo$llm_label), "</strong> (",
-        mo$runs_agreeing, "/", mo$runs_done, " runs).\n\n", sep = "")
-  }
+for (g in unique(ord$group)) {
+  cat("\n\n### ", sub("^\\d\\. ", "", g), "\n\n", sep = "")
+  for (m in ord$model_abbr[ord$group == g]) {
+    mr <- filter(runs, model_abbr == m)
+    mo <- filter(ord, model_abbr == m)
+    cat("\n\n#### ", m, " {#", slug(m), "}\n\n", sep = "")
+    cat("<p>Analysed: ", if (mo$analysed) "yes" else "no",
+        ". LLM label: <strong>", esc(mo$llm_label), "</strong> (",
+        mo$runs_agreeing, "/", mo$runs_done, " runs).</p>\n\n", sep = "")
 
-  # Header: human votes against LLM labels by run
-  head_tbl <- tibble(Rater = paste("LLM run", mr$run),
-                     Label = mr$classification)
-  if (show_human) {
-    h <- filter(humans, model_abbr == m)
-    head_tbl <- bind_rows(
-      tibble(Rater = raters,
-             Label = map_chr(raters, \(r) coalesce(h[[r]], "—"))),
-      tibble(Rater = "Human majority",
-             Label = paste0(h$majority, if (h$tie) " (tie)" else "")),
-      head_tbl)
-  }
-  if (nrow(head_tbl)) cat(kable(head_tbl, format = "html"), sep = "\n")
+    # Human votes against LLM labels by run, in one row
+    head_tbl <- set_names(as.list(mr$classification),
+                          paste("LLM run", mr$run))
+    if (show_human) {
+      h <- filter(humans, model_abbr == m)
+      head_tbl <- c(
+        set_names(map(raters, \(r) coalesce(h[[r]], "–")), raters),
+        list(Majority = paste0(h$majority, if (h$tie) " (tie)" else "")),
+        head_tbl)
+    }
+    cat(kable(as_tibble(head_tbl), format = "html"), sep = "\n")
 
-  if (nrow(mr) > 0) {
-    # Feature checklist: features x runs
+    cat("\n\n<details><summary>Features, rationales and payload",
+        "</summary>\n\n")
     feats <- map(seq_len(nrow(mr)), \(i) mr$features[[i]]) |>
       set_names(paste("Run", mr$run)) |>
       as_tibble() |>
@@ -242,31 +551,29 @@ for (m in ord$model_abbr) {
     feats$Differs <- if (nrow(mr) > 1) {
       if_else(apply(feats[-1], 1, \(r) length(unique(r)) > 1), "≠", "")
     } else ""
-    cat("\n\n<strong>Feature checklist</strong>\n\n")
     cat(kable(feats, format = "html"), sep = "\n")
 
     for (i in seq_len(nrow(mr))) {
       r <- mr[i, ]
-      cat("\n\n### Run ", r$run, "\n\n", sep = "")
-      cat("<p><strong>", esc(r$classification), "</strong>",
-          "; second choice: ", esc(r$second_choice),
+      cat("\n<p><strong>Run ", r$run, ": ", esc(r$classification),
+          "</strong>; second choice: ", esc(r$second_choice),
           "; confidence: ", esc(r$confidence),
           "; information sufficient: ",
           if (r$information_sufficient) "yes" else "no",
           "; outside knowledge: ",
           if (r$used_outside_knowledge) "<strong>yes</strong>" else "no",
-          "</p>\n\n", sep = "")
-      cat("<p>", esc(r$rationale), "</p>\n\n", sep = "")
+          "</p>\n<p>", esc(r$rationale), "</p>\n", sep = "")
       walk2(r$quotes[[1]], r$quote_status[[1]], \(q, s) {
         cat("<blockquote>", esc(q), status_mark[[s]], "</blockquote>\n",
             sep = "")
       })
     }
-  }
 
-  cat("\n\n<details><summary>Payload the LLM saw (",
-      format(nchar(payloads[[m]]), big.mark = ","),
-      " characters)</summary>\n<pre style=\"white-space: pre-wrap;\">",
-      esc(payloads[[m]]), "</pre>\n</details>\n\n", sep = "")
+    cat("\n<details><summary>Payload the LLM saw (",
+        format(nchar(payloads[[m]]), big.mark = ","),
+        " characters)</summary>\n<pre style=\"white-space: pre-wrap;\">",
+        esc(payloads[[m]]), "</pre>\n</details>\n", sep = "")
+    cat("\n</details>\n\n")
+  }
 }
 ```
