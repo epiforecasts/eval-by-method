@@ -154,6 +154,72 @@ labs(x = "Forecast week", y = "Number of target countries") +
 theme(legend.position = "none")
 ```
 
+Models joined, paused and left the Hub over the study period (@fig-supp-participation-time).
+<!-- S selection into Hub: describe whether the number of active models rose with epidemic waves, and how the mix of structures changed over time -->
+
+```{r}
+#| label: fig-supp-participation-time
+#| fig-cap: >-
+#|   Selection into the Hub over time.
+#|   (A) Weekly incidence of cases and deaths summed across 32 countries, each scaled to its own peak.
+#|   (B) Number of models submitting any forecast each week, by epidemiological outcome.
+#|   (C) Weeks in which each model submitted any forecast, one row per model, ordered by model structure and first submission.
+#| fig-width: 9
+#| fig-height: 8
+
+obs_europe <- bind_rows(
+  Cases = read_csv(here("data", "observed-case.csv"), show_col_types = FALSE),
+  Deaths = read_csv(here("data", "observed-death.csv"), show_col_types = FALSE),
+  .id = "epi_target"
+) |>
+  filter(target_end_date >= min(scores$target_end_date) - 28,
+         target_end_date <= max(scores$target_end_date)) |>
+  group_by(epi_target, target_end_date) |>
+  summarise(observed = sum(observed, na.rm = TRUE), .groups = "drop_last") |>
+  mutate(scaled = observed / max(observed)) |>
+  ungroup()
+
+active_models <- scores |>
+  distinct(epi_target, forecast_date, Model) |>
+  count(epi_target, forecast_date, name = "models")
+
+model_weeks <- scores |>
+  distinct(Model, Method, forecast_date) |>
+  group_by(Model) |>
+  mutate(first = min(forecast_date)) |>
+  ungroup() |>
+  arrange(Method, first) |>
+  mutate(Model = factor(Model, levels = rev(unique(Model))))
+
+date_axis <- scale_x_date(limits = range(c(obs_europe$target_end_date,
+                                           model_weeks$forecast_date)))
+
+p_epi <- obs_europe |>
+  ggplot(aes(x = target_end_date, y = scaled, linetype = epi_target)) +
+  geom_line() +
+  date_axis +
+  labs(x = NULL, y = "Incidence\n(scaled to peak)", linetype = NULL)
+
+p_active <- active_models |>
+  ggplot(aes(x = forecast_date, y = models, linetype = epi_target)) +
+  geom_line() +
+  date_axis +
+  labs(x = NULL, y = "Active\nmodels", linetype = NULL)
+
+p_swim <- model_weeks |>
+  ggplot(aes(x = forecast_date, y = Model, fill = Method)) +
+  geom_tile(width = 7, height = 0.8) +
+  date_axis +
+  labs(x = "Forecast date", y = NULL, fill = "Model structure") +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
+
+(p_epi / p_active / p_swim) +
+  plot_layout(heights = c(1, 1, 4), guides = "collect") +
+  plot_annotation(tag_levels = "A") &
+  guides(fill = guide_legend(nrow = 2)) &
+  theme(legend.position = "bottom")
+```
+
 The main text shows this same relationship as aggregated percentile bands.
 At the level of individual forecasts, the same data show where forecasts actually concentrate and where scores cluster or trail off.
 
