@@ -40,11 +40,11 @@ ULZF-SEIRC19SI,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,hi
 UMass-MechBayes,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
 UMass-SemiMech,TRUE,3,3,Mechanistic,2,Mechanistic / Mechanistic / Semi-mechanistic,medium / medium / low,1,FALSE,FALSE,FALSE,FALSE,FALSE
 UNED-PreCoV2,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
-UNIPV-BayesINGARCHX,TRUE,3,1,Statistical,1,Statistical,high,1,FALSE,FALSE,FALSE,FALSE,TRUE
-USC-SIkJalpha,TRUE,3,0,,,,,,,,,,TRUE
-USyd-OneModelMan,FALSE,3,0,,,,,,,,,,TRUE
-UVA-Ensemble,FALSE,3,0,,,,,,,,,,TRUE
-UpgUmibUsi-MultiBayes,TRUE,3,1,Semi-mechanistic,1,Semi-mechanistic,medium,1,FALSE,FALSE,FALSE,FALSE,TRUE
+UNIPV-BayesINGARCHX,TRUE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+USC-SIkJalpha,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
+USyd-OneModelMan,FALSE,3,3,Statistical,3,Statistical / Statistical / Statistical,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UVA-Ensemble,FALSE,3,3,Ensemble,3,Ensemble / Ensemble / Ensemble,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
+UpgUmibUsi-MultiBayes,TRUE,3,3,Semi-mechanistic,3,Semi-mechanistic / Semi-mechanistic / Semi-mechanistic,medium / medium / medium,1,FALSE,FALSE,FALSE,FALSE,FALSE
 bisop-seirfilter,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,medium / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
 bisop-seirfilterlite,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
 epiMOX-SUIHTER,TRUE,3,3,Mechanistic,3,Mechanistic / Mechanistic / Mechanistic,high / high / high,1,FALSE,FALSE,FALSE,FALSE,FALSE
