@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Selection into the Hub over time (main text)
+
+`report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_data.qmd`
+
+New main-text figure `fig-participation-time` (Figure 2): European incidence scaled to peak, active models per week, and the weeks each model submitted, by structure. Results report the peak and final number of active models, with no rise during later waves, and that all three human judgement models stopped by September 2021, before the Omicron phases. The Discussion uses this as the example of selection: part of the judgement models' unadjusted advantage may reflect when they took part. Drafted in the supplement, then moved.
+
 ## Unreleased: Frame target choice as selection bias
 
 `report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_discussion.qmd`

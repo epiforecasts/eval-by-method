@@ -27,6 +27,7 @@ We adjusted for features of the target measured before the forecast date, avoidi
 
 Analysing only the forecasts each team chose to submit may have introduced collider bias into comparisons between model structures.
 Submission likely depends both on the team and on features of the target that make it easier or harder to predict, so conditioning on it can link a model's structure to the difficulty of its targets.
+For example, all human judgement models stopped forecasting before the Omicron variant phases (@fig-participation-time), so part of their unadjusted advantage may reflect when they took part rather than how they forecast.
 Adjusting for observed target features blocks this link only where submission depended on those features.
 We could not observe why forecasters joined, paused or stopped.
 If models stopped submitting after poor performance, or paused when they expected targets to be hard, the remaining forecasts would overstate their structure's performance; if forecasters joined during surges, they would understate it.
