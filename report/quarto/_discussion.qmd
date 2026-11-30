@@ -45,9 +45,7 @@ Residuals were likely correlated among forecasts of the same target week, which 
 Real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made; we did not model these revisions.
 A model-based evaluation of this kind is flexible.
 We developed the specification here over several iterations (see Supplement) and do not consider it final.
-Varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (see Supplement).
-The error family mattered more: a Gaussian fit changed the size of every structure-by-outcome estimate and the direction of two, as it is dominated by the largest scores, which fall disproportionately among case forecasts.
-We prefer the Tweedie because LWIS is non-negative, right-skewed and includes exact zeros, none of which a Gaussian respects; we report both fits in the Supplement.
+Varying the inclusion of some covariates left the effects of model structure essentially unchanged (see Supplement).
 Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
 We also compared adjusted rankings only against rankings by unadjusted LWIS, not against relative skill against a baseline model, the ranking hubs typically report.
 

@@ -9,6 +9,12 @@ Newest first.
 
 Single or multi-country is defined from which targets each model submitted, so it is a consequence of selection into target, and its causal role (confounder or mediator of structure) is ambiguous. It is constant within each model, so the individual-model term already absorbs it; its adjusted ratio was 1.00 (1.00–1.00). It stays as a descriptive model characteristic. The text no longer lists it among adjusted covariates. The refit without it runs on branch `sensitivity-refits` (#205), with the cited sensitivity analyses; numbers in the text update when those outputs merge.
 
+## Unreleased: Stop reporting the Gaussian fit and the link check
+
+`report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+The Gaussian family is misspecified for a right-skewed, non-negative score with exact zeros, so its estimates are no longer reported. Removed the Gaussian structure-by-outcome table and the Results and Discussion sentences on it (the sign changes it showed came from a fit with target-week covariates and do not survive the corrected refit, where every cell shrinks to 1). The Supplement keeps one line on why the family moved from Gaussian to Gamma to Tweedie; the family table compares Gamma and Tweedie only. The link-function check is dropped from the Methods, Results and Discussion.
+
 ## Unreleased: Selection into the Hub over time (main text)
 
 `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_data.qmd`

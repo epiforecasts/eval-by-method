@@ -126,7 +126,7 @@ We fitted all models with the `mgcv` package in R using fast restricted maximum 
 
 ### Sensitivity analysis
 
-We repeated the analysis on natural-scale WIS; refitted with a Gaussian and a Gamma in place of the Tweedie; varied the inclusion of some covariates, the link function and the horizon specification; and referenced time-varying covariates to the target date rather than the forecast date.
+We repeated the analysis on natural-scale WIS; refitted with a Gamma in place of the Tweedie; varied the inclusion of some covariates and the horizon specification; and referenced time-varying covariates to the target date rather than the forecast date.
 We report all sensitivity analysis in the Supplement.
 
 All data and code are publicly available online [@sherratt2025].

@@ -461,6 +461,4 @@ semi_natural <- results_natural$effects |>
 ```
 
 Repeating the analysis on the natural scale, semi-mechanistic models performed worse than average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`), and intervals for the other structures spanned 1 (Supplement).
-The exception was the choice of error family: refitting with a Gaussian in place of the Tweedie changed the size of every structure-by-outcome estimate and the direction of two of the five.
-Specifically, this widened the case-death difference for human judgement models, removed it for agent-based models, and reversed it for semi-mechanistic models.
-Varying the inclusion of some covariates and the link function left the effects of model structure essentially unchanged (Supplement).
+Varying the inclusion of some covariates left the effects of model structure essentially unchanged (Supplement).
