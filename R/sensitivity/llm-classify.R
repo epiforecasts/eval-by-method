@@ -1,11 +1,11 @@
 # Blinded LLM review of model structure classifications -------------------
 # The costly steps only: snapshot inputs, fetch linked sources, classify with
-# Gemini, validate. Sourcing defines functions and runs nothing. The comparison
+# Claude, validate. Sourcing defines functions and runs nothing. The comparison
 # with the human raters is in R/sensitivity/check-classification-llm.qmd.
 #
 # Blinding: only the columns in `llm_payload_fields` may reach the LLM. Rater
 # tabs, the model-classification tab and data/model-classification.csv are
-# never read here. assert_payload_blinded() runs before every API call.
+# never read here. assert_payload_blinded() runs on every payload before export.
 library(here)
 library(dplyr)
 library(readr)
@@ -432,4 +432,159 @@ fetch_sources <- function(inputs = read_csv(file.path(llm_data_dir,
 
   write_csv(log, log_file, na = "")
   invisible(log)
+}
+
+# 3. Classify: handoff for Claude Code on a clean laptop -----------------
+# Calls run through `claude -p` (Claude Pro) on a separate laptop with no
+# hooks, plugins, CLAUDE.md or MCP servers. This machine writes a
+# self-contained handoff/ folder; only that folder is copied across, never
+# the repo or data. raw/ comes back to output/sensitivity/llm-classification/.
+llm_model_id <- "claude-sonnet-5-5"
+llm_effort <- "high"
+llm_runs <- 3
+llm_pilot_models <- c("UMass-MechBayes", "MUNI-ARIMA", "Imperial-DeCa",
+                      "KITmetricslab-bivar_branching",
+                      "UpgUmibUsi-MultiBayes", "epiforecasts-EpiExpert")
+
+llm_prompt_file <- here("R", "sensitivity", "llm-classify-prompt.md")
+llm_categories <- c("Agent-based", "Mechanistic", "Semi-mechanistic",
+                    "Statistical", "Judgement", "Ensemble",
+                    "Insufficient information")
+llm_features <- c("individual_agents", "compartmental_states",
+                  "explicit_transmission_process",
+                  "renewal_equation_or_reproduction_number",
+                  "delay_or_generation_interval",
+                  "time_series_or_regression_only", "machine_learning",
+                  "human_judgement", "combines_other_models")
+
+llm_system_prompt <- function() {
+  paste(readLines(llm_prompt_file), collapse = "\n")
+}
+
+sha256 <- function(x) digest::digest(x, "sha256", serialize = FALSE)
+
+# JSON Schema for the structured output
+llm_schema <- function() {
+  enum <- function(values) list(type = "string", enum = values)
+  list(
+    type = "object",
+    properties = list(
+      model_abbr = list(type = "string"),
+      features = list(
+        type = "object",
+        properties = set_names(
+          map(llm_features, \(f) enum(c("yes", "no", "unclear"))),
+          llm_features),
+        required = llm_features,
+        additionalProperties = FALSE),
+      classification = enum(llm_categories),
+      second_choice = enum(c(llm_categories, "None")),
+      confidence = enum(c("low", "medium", "high")),
+      evidence_quotes = list(type = "array", items = list(type = "string")),
+      rationale = list(type = "string"),
+      information_sufficient = list(type = "boolean"),
+      used_outside_knowledge = list(type = "boolean")),
+    required = c("model_abbr", "features", "classification",
+                 "second_choice", "confidence", "evidence_quotes",
+                 "rationale", "information_sufficient",
+                 "used_outside_knowledge"),
+    additionalProperties = FALSE)
+}
+
+# Blinding check, run on every payload before it is written. The payload must
+# hold exactly the whitelisted metadata columns, and its text must not
+# mention this study.
+assert_payload_blinded <- function(meta, message_text) {
+  stopifnot(
+    "payload has a field outside the whitelist" =
+      all(names(meta) %in% llm_payload_fields),
+    "payload is missing a whitelisted field" =
+      all(llm_payload_fields %in% names(meta)),
+    "payload has a forbidden field" =
+      !any(names(meta) %in% llm_forbidden_fields),
+    "payload mentions this study" =
+      !grepl("25325611|eval-by-method|model-classification",
+             message_text, ignore.case = TRUE)
+  )
+  invisible(TRUE)
+}
+
+read_llm_inputs <- function() {
+  read_csv(file.path(llm_data_dir, "inputs.csv"),
+           col_types = cols(.default = "c"))
+}
+
+# User message for one model, from the whitelist and its cached sources
+build_payload <- function(model, inputs = read_llm_inputs()) {
+  meta <- inputs |>
+    filter(model_abbr == model) |>
+    select(all_of(llm_payload_fields))
+  stopifnot(nrow(meta) == 1)
+  meta <- map(as.list(meta), \(x) if (is.na(x)) "" else x)
+  sources <- paste(readLines(file.path(llm_data_dir, "sources",
+                                       paste0(model, ".md"))),
+                   collapse = "\n")
+  text <- paste0(
+    "<model_metadata>\n",
+    paste0(names(meta), ": ", unlist(meta), collapse = "\n"),
+    "\n</model_metadata>\n<linked_sources>\n", sources,
+    "\n</linked_sources>")
+  assert_payload_blinded(meta, text)
+  list(fields = names(meta), text = text)
+}
+
+# The prompt's fictional example as a user message, for the schema check
+llm_example_payload <- function() {
+  paste0(
+    "<model_metadata>\n",
+    "model_abbr: ExampleUni-RtGrowth\n",
+    "methods: Forecasts from a renewal equation fitted to reported cases.\n",
+    "methods_long: We estimate the time-varying reproduction number with a ",
+    "Bayesian renewal model, using a gamma-distributed generation interval ",
+    "and a log-normal reporting delay. Rt follows a Gaussian process; ",
+    "forecasts project Rt forward and convolve with the delay to give ",
+    "reported cases.\n",
+    "</model_metadata>\n<linked_sources>(none retrieved)</linked_sources>")
+}
+
+# Write output/sensitivity/llm-classification/handoff/: one blinded payload
+# per model, the system prompt, the JSON Schema, run.sh and a manifest of
+# hashes. Overwrites the folder's contents except raw/.
+export_payloads <- function(inputs = read_llm_inputs()) {
+  dir <- file.path(llm_output_dir, "handoff")
+  dir.create(file.path(dir, "payloads"), recursive = TRUE,
+             showWarnings = FALSE)
+  unlink(list.files(file.path(dir, "payloads"), full.names = TRUE))
+
+  payloads <- map(set_names(inputs$model_abbr), build_payload,
+                  inputs = inputs)
+  iwalk(payloads, \(p, m) {
+    writeLines(p$text, file.path(dir, "payloads", paste0(m, ".txt")),
+               useBytes = TRUE)
+  })
+  writeLines(llm_example_payload(), file.path(dir, "example.txt"))
+
+  prompt <- llm_system_prompt()
+  writeLines(prompt, file.path(dir, "system-prompt.md"))
+  jsonlite::write_json(llm_schema(), file.path(dir, "schema.json"),
+                       auto_unbox = TRUE, pretty = TRUE)
+  file.copy(here("R", "sensitivity", "llm-run.sh"),
+            file.path(dir, "run.sh"), overwrite = TRUE)
+  Sys.chmod(file.path(dir, "run.sh"), "755")
+
+  manifest <- tibble(
+    model_abbr = names(payloads),
+    analysed = inputs$analysed[match(names(payloads), inputs$model_abbr)],
+    payload_file = paste0("payloads/", names(payloads), ".txt"),
+    payload_sha256 = map_chr(payloads, \(p) sha256(p$text)),
+    payload_chars = map_int(payloads, \(p) nchar(p$text)),
+    prompt_sha256 = sha256(prompt),
+    schema_sha256 = sha256(paste(readLines(file.path(dir, "schema.json")),
+                                 collapse = "\n")),
+    llm_model = llm_model_id,
+    effort = llm_effort,
+    runs = llm_runs,
+    exported = as.character(Sys.Date()))
+  write_csv(manifest, file.path(dir, "manifest.csv"))
+  invisible(manifest)
 }
