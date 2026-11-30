@@ -21,8 +21,6 @@ m.formula_joint <- wis ~
   s(Method, Epi_target, bs = "re") +
   # Epidemiological outcome (cases, deaths)^
   Epi_target +
-  # CountryTargets: model predicts for single- vs multi-country
-  s(CountryTargets, bs = "re") +
   # Incidence: log of incidence level, one smooth per outcome (#201)
   s(Incidence, by = Epi_target) +
   # Growth: average weekly change in log incidence over the past two
@@ -114,7 +112,6 @@ model_wis <- function(
   m.formulas_uni <- list(
     method = wis ~ s(Method, bs = "re"),
     epi_target = wis ~ Epi_target,
-    target = wis ~ s(CountryTargets, bs = "re"),
     incidence = wis ~ s(Incidence),
     growth = wis ~ s(Growth),
     location = wis ~ s(Location, bs = "re"),

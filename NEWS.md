@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Single or multi-country no longer adjusted for
+
+`R/analysis-model.R`, `output/log/`, `output/natural/`, `output/diagnostics/`, `report/quarto/`, `report/quarto/supplement/_model.qmd`, `_estimates.qmd`, `_sensitivity.qmd`
+
+The joint and univariate models drop `s(CountryTargets, bs = "re")`. The covariate is constant within each model, so the model-specific term already carries any stable difference it could capture; its adjusted ratio was 1.00 (1.00–1.00) for both levels. It is also defined from which targets each model submitted, so it reflects selection of targets rather than a fixed feature of the model. It stays as a descriptive characteristic. Refitted on both scales: on the log scale every structure ratio, the deaths-versus-cases ratio and the individual model effects are unchanged to two decimals (Spearman correlation of model effects 1.00); on the natural scale the semi-mechanistic ratio moves from 1.67 (1.15–2.44) to 1.69 (1.15–2.47) and the others by at most 0.01. Text no longer lists the covariate among adjustments.
+
 ## Unreleased: Continuous epidemic growth by outcome replaces the categorical trend (#201)
 
 `R/process-data.R`, `R/analysis-model.R`, `R/utils-effects.R`, `R/plot-model-results.R`, `R/dag-check.R`, `output/`, `report/quarto/`, `report/quarto/supplement/_covariates.qmd`

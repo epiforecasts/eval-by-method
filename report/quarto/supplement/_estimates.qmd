@@ -6,16 +6,15 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 Partial effect on forecast performance of key covariates included in the fully adjusted model for additional covariates.
 Partial effects of individual model structure and individual model are presented in the main text.
 
-(A) Geographic
+(A) Country
 
 ```{r}
 #| label: fig-supp-plot-spatial-effects
 #| fig-cap: >-
-#|   Performance varied more between countries than between single- and
-#|   multi-country models. Partial effects (95% CI) for geographic scope and
+#|   Performance varied between countries. Partial effects (95% CI) for
 #|   country, as a ratio of the expected LWIS relative to the average level.
 # TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups. 
-plot_effects(results$effects, variables = c("CountryTargets", "Location"))
+plot_effects(results$effects, variables = "Location")
 ```
 
 (B) Epidemic state

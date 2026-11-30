@@ -13,7 +13,7 @@ Comparing across combinations of the two conflates the method a forecaster used 
 We identify common strategies for this problem, and demonstrate a regression-based approach to evaluation with sparse data.
 
 We evaluated 207,713 forecasts of weekly COVID-19 cases and deaths from 48 models over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
-We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and trend, the dominant pathogen variant, the country, the forecast horizon, whether a model forecast for one or many countries, and differences between individual models.
+We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and trend, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
 No model structure was clearly different from the overall average (ratios 0.96 to 1.08 of the average LWIS, all intervals spanning 1).
 Instead, performance was driven by factors varying between forecast targets, such as the epidemic trend.
 We left substantial variation in individual model performance unexplained.
@@ -42,7 +42,7 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
   - Models WIS adjusting for: incidence and growth (one smooth per outcome, #201), variant phase, location, horizon, model-specific effects
-  - Isolates impact of Method (model structure) and CountryTargets (geographic specificity)
+  - Isolates the impact of Method (model structure); single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
   - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`), `fit_obs.rds`, and diagnostic plots (`plots/check_joint.png`)
   - Defines `model_wis(scoring_scale, family_link = "log", output_dir, spec_label, covariate_date = "forecast", covariate_lag_weeks = 1)`; sourcing alone fits nothing. Covariates are measured in the week ending 8 days before the forecast date (see `process_data()`, #187); `covariate_date = "target"` gives the earlier target-week version. Call it once per scale (`log`, `natural`) to write outputs. Must be run separately before rendering — it is **not** sourced by `report/quarto/_results.qmd`, which only reads `output/log/results.rds`
