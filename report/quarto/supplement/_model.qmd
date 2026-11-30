@@ -90,7 +90,7 @@ We therefore compared the Gamma and Tweedie families on this specification, hold
 The Gamma and Tweedie families both accommodate a right-skewed positive outcome, and fit this data almost identically.
 `mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
 The two fit this data almost identically, and both converge.
-We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the 553 forecasts that score exactly zero to a value set by the size of that constant.
+We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the `r sum(results$data$wis == 0)` forecasts that score exactly zero to a value set by the size of that constant.
 
 ```{r}
 #| label: tbl-supp-family-comparison
@@ -140,9 +140,10 @@ fmt_arm <- function(arm, col, digits) {
 }
 ```
 
-A small share of forecasts (553, or 0.27%) score exactly zero: perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
+A small share of forecasts (`r sum(results$data$wis == 0)`, or `r round(100 * mean(results$data$wis == 0), 2)`%) score exactly zero: perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
 Gamma has no support at zero, so fitting it requires displacing these scores by a small constant.
 A Tweedie family with power parameter between 1 and 2 has a point mass at zero and admits them directly, so the primary model retains the exact zeros and adds no constant.
+With the power estimated near 2, the fit admits these zeros but predicts very few of them, so they sit in the far lower tail of the residuals.
 Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`, deviance explained `r fmt_arm("tweedie-offset", "dev_expl", 3)` against `r fmt_arm("tweedie-log", "dev_expl", 3)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
 
 We used the `mgcv` package v1.9-4 using R 4.5, with the formula:

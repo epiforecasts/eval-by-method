@@ -80,6 +80,6 @@ knitr::include_graphics(here("output", "sensitivity", "covariate-date",
 
 ### Error family
 
-We first fitted a Gaussian family, then, recognising that the process generating LWIS produces its right skew, changed to a Gamma family to model a skewed outcome, and to a Tweedie to also accommodate scores of exactly zero.
+We first fitted a Gaussian family, then, recognising that the process generating LWIS produces its right skew, changed to a Gamma family to model a skewed outcome, and to a Tweedie, which admits scores of exactly zero without adding a constant.
 We avoid using additional data transformations (e.g. an additional log transform) on the outcome (LWIS) as this would violate propriety of the score.
 The Gamma and Tweedie fits are compared under [[Model fitting](#model-fitting)]{.content-visible when-format="pdf"}[[Model fitting](model.html#model-fitting)]{.content-visible unless-format="pdf"} above.

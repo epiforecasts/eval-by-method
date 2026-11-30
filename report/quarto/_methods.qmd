@@ -72,6 +72,7 @@ p
 We fitted a hierarchical model to estimate LWIS.
 LWIS is continuous, non-negative and strongly right-skewed, with some forecasts scoring exactly zero, so for each forecast $i$, we treated its LWIS as Tweedie-distributed.
 With a power parameter $p$ between 1 and 2, the Tweedie combines a point mass at zero with a continuous, right-skewed distribution for positive scores.
+The estimated power was close to 2, so the fit admitted the exact zeros without displacing them, but predicted very few of them (Supplement).
 
 The variance of each forecast's score grows with its expected score $\mu_i$, where $\phi$ is the dispersion and the power parameter $p \in (1, 2)$ is estimated alongside the smoothing parameters:
 
