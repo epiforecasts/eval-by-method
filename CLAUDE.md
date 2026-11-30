@@ -63,7 +63,6 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 
 ### Sensitivity Scripts (R/sensitivity/)
 
-- **check-autocorrelation.R**: Temporal autocorrelation diagnostic
 - **check-link-robustness.R**: Robustness of results to the model link function
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week (#187). The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-trend-spec.qmd**: Covariate timing and epidemic growth (#187), exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary, #201); to be reworked with the sensitivity refits. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match
