@@ -65,6 +65,7 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 
 - **check-family.R**: Gamma and Tweedie error families compared on the primary specification (Gaussian dropped as misspecified)
 - **check-anomalies.R**: Primary refitted without forecasts around Hub-flagged data anomalies (`drop_anomalies()`, flags in `data/anomalies.csv`)
+- **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
 - **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week (#187). The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-trend-spec.qmd**: Covariate timing and epidemic growth (#187), exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary, #201); to be reworked with the sensitivity refits. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match

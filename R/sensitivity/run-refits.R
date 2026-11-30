@@ -3,7 +3,7 @@
 # Primary: growth by outcome, without single or multi-country (dropped as a
 # consequence of selection into target; see NEWS). Then, on the log scale:
 # error families, covariates at the target week, and excluding the forecasts
-# around Hub data anomalies.
+# around Hub data anomalies or with fewer than 10 counts in the covariate week.
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.
@@ -53,6 +53,14 @@ step("anomalies", {
             output_dir = here("output", "sensitivity", "anomalies", "log"),
             spec_label = "exclude-anomalies",
             data_filter = drop_anomalies)
+})
+
+step("low-count", {
+  source(here("R", "sensitivity", "check-low-count.R"))
+  model_wis(scoring_scale = "log",
+            output_dir = here("output", "sensitivity", "low-count", "log"),
+            spec_label = "exclude-low-count",
+            data_filter = drop_low_count)
 })
 
 message("== all steps finished ", format(Sys.time()))
