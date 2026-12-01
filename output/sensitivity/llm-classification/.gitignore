@@ -1,0 +1,2 @@
+# Per-run outputs; the repo keeps them bundled in raw.jsonl (bundle_llm_raw())
+raw/

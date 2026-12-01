@@ -10,7 +10,9 @@
 #   powershell -ExecutionPolicy Bypass -File .\run.ps1
 #
 # Resumable: re-run after a usage-limit stop. Pilot outputs are run 1 of the
-# full run; delete raw\ if the model changes after the pilot.
+# full run; delete raw\ if the model changes after the pilot. Copy raw\ back
+# to output/sensitivity/llm-classification/raw/, then run bundle_llm_raw()
+# in R/sensitivity/llm-classify.R to update raw.jsonl.
 param([string]$Mode = "full")
 
 $ErrorActionPreference = "Continue"

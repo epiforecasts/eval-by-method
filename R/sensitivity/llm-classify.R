@@ -438,7 +438,8 @@ fetch_sources <- function(inputs = read_csv(file.path(llm_data_dir,
 # Calls run through `claude -p` (Claude Pro) on a separate laptop with no
 # hooks, plugins, CLAUDE.md or MCP servers. This machine writes a
 # self-contained handoff/ folder; only that folder is copied across, never
-# the repo or data. raw/ comes back to output/sensitivity/llm-classification/.
+# the repo or data. raw/ comes back to output/sensitivity/llm-classification/;
+# bundle_llm_raw() then packs it into raw.jsonl.
 # run.sh keeps an output only if it has "is_error":false and a
 # structured_output field. Read the classification from structured_output,
 # not result: result holds the model's free text.
@@ -597,7 +598,47 @@ export_payloads <- function(inputs = read_llm_inputs()) {
 # 4. Read and validate outputs --------------------------------------------
 # Each raw/<model>_run<k>.json is the claude -p result object. The
 # classification is in structured_output (result holds the same JSON as
-# free text and is ignored).
+# free text and is ignored). bundle_llm_raw() packs raw/ into one raw.jsonl,
+# the copy kept in the repo; raw/ itself is gitignored.
+
+llm_raw_bundle <- file.path(llm_output_dir, "raw.jsonl")
+
+# One line per run: {"file": "<model>_run<k>.json", "result": <object>}.
+# Each object is minified from the file's own text, not re-serialised, so
+# parsing a line gives exactly what parsing the file gave.
+bundle_llm_raw <- function() {
+  files <- list.files(file.path(llm_output_dir, "raw"), "_run\\d+\\.json$",
+                      full.names = TRUE)
+  stopifnot(length(files) > 0)
+  lines <- map_chr(files, \(f) {
+    txt <- paste(readLines(f, warn = FALSE, encoding = "UTF-8"),
+                 collapse = "\n")
+    paste0('{"file":', jsonlite::toJSON(basename(f), auto_unbox = TRUE),
+           ',"result":', jsonlite::minify(txt), "}")
+  })
+  writeLines(lines, llm_raw_bundle, useBytes = TRUE)
+  # Round trip: every line parses back to its file
+  back <- read_llm_raw(bundle = TRUE)
+  stopifnot(identical(names(back), basename(files)),
+            all(map2_lgl(back, files, \(b, f) identical(
+              b, jsonlite::fromJSON(f, simplifyVector = FALSE)))))
+  invisible(llm_raw_bundle)
+}
+
+# Named list of claude -p result objects, names "<model>_run<k>.json".
+# From raw.jsonl if present (or bundle = TRUE), else from raw/.
+read_llm_raw <- function(bundle = file.exists(llm_raw_bundle)) {
+  if (bundle) {
+    lines <- readLines(llm_raw_bundle, warn = FALSE, encoding = "UTF-8")
+    rows <- map(lines, jsonlite::fromJSON, simplifyVector = FALSE)
+    set_names(map(rows, "result"), map_chr(rows, "file"))
+  } else {
+    files <- list.files(file.path(llm_output_dir, "raw"), "_run\\d+\\.json$",
+                        full.names = TRUE)
+    set_names(map(files, jsonlite::fromJSON, simplifyVector = FALSE),
+              basename(files))
+  }
+}
 
 # Quote check. Strict: the quote is a substring of the payload after
 # collapsing whitespace (the planned check). Lenient: also ignores case,
@@ -669,14 +710,14 @@ modal_label <- function(labels) {
   names(counts)[1]
 }
 
-# Parse raw/*.json. Returns one row per model x run with list-columns for
-# quotes and features, and writes llm-runs.csv and llm-classification.csv.
+# Parse the raw outputs (read_llm_raw()). Returns one row per model x run
+# with list-columns for quotes and features, and writes llm-runs.csv and
+# llm-classification.csv.
 read_llm_outputs <- function(write = TRUE) {
   handoff <- file.path(llm_output_dir, "handoff")
   manifest <- read_csv(file.path(handoff, "manifest.csv"),
                        show_col_types = FALSE)
-  files <- list.files(file.path(llm_output_dir, "raw"), "_run\\d+\\.json$",
-                      full.names = TRUE)
+  raw <- read_llm_raw()
   payloads <- map_chr(set_names(manifest$model_abbr), \(m) {
     paste(readLines(file.path(handoff, "payloads", paste0(m, ".txt")),
                     warn = FALSE, encoding = "UTF-8"), collapse = "\n")
@@ -685,15 +726,14 @@ read_llm_outputs <- function(write = TRUE) {
   stopifnot(identical(unname(map_chr(payloads, sha256)),
                       manifest$payload_sha256))
 
-  runs <- map(files, \(f) {
-    js <- jsonlite::fromJSON(f, simplifyVector = FALSE)
+  runs <- imap(raw, \(js, f) {
     so <- js$structured_output
-    model <- str_remove(basename(f), "_run\\d+\\.json$")
+    model <- str_remove(f, "_run\\d+\\.json$")
     quotes <- unlist(so$evidence_quotes) %||% character()
     status <- map_chr(quotes, quote_status, payload = payloads[[model]])
     tibble(
       model_abbr = model,
-      run = as.integer(str_match(basename(f), "_run(\\d+)\\.json$")[, 2]),
+      run = as.integer(str_match(f, "_run(\\d+)\\.json$")[, 2]),
       llm_model = paste(names(js$modelUsage), collapse = ";"),
       is_error = js$is_error,
       duration_ms = js$duration_ms,
