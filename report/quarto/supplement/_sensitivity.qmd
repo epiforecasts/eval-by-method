@@ -2,10 +2,11 @@
 
 ### Population normalisation
 
-We scored forecasts and observations normalised by country population per 100,000.
-We also scored against the raw total incident weekly count per target.
-This had near-zero impact on model fitting or results on the log-transformed scores.
-Difference in median WIS (across all targets):
+We scored forecasts and observations per 100,000 population, and also on the raw weekly count.
+On the natural scale, WIS is in the units of the count, so normalising mainly rescales scores between countries: on raw counts, the largest countries would dominate.
+On the log scale, normalising divides forecast and observation by the same population, which cancels in their difference, except where the +1 offset in log(x + 1) matters.
+For cases, weekly counts per 100,000 were almost always well above 1, and median LWIS barely changed.
+Deaths per 100,000 were below 1 in most country-weeks, where log(x + 1) is nearly linear and compresses differences between forecast and observation, so median LWIS was lower per 100,000 than on raw counts.
 
 | Target | Scale   | Raw count | Per 100k |
 |--------|---------|-----------|----------|
@@ -14,7 +15,7 @@ Difference in median WIS (across all targets):
 | Deaths | log     | 0.239     | 0.093    |
 | Deaths | natural | 14.7      | 0.199    |
 
-: Difference in median WIS between scoring on the raw count and per-100,000 population scales, by epidemiological outcome and scale. {#tbl-supp-population-normalisation}
+: Median WIS scored on raw weekly counts and per 100,000 population, by epidemiological outcome and scale. {#tbl-supp-population-normalisation}
 
 ### Natural scale WIS
 

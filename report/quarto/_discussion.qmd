@@ -18,7 +18,7 @@ For COVID-19 in Europe, features of the target explained more of the variation w
 However, much of the difference between individual models remained unexplained, and methods not represented in this sample might handle what current models missed.
 
 Forecast hubs typically rank models by relative skill against a baseline model [@bracher2021], an indirect standardisation whose rankings depend on the chosen reference [@stapper].
-Indirect standardisation is the classic case-mix adjustment for comparing hospitals; our model adjusts for case mix by regression instead.
+Indirect standardisation is the classic case-mix adjustment for comparing hospitals; our model adjusts for features of the target by regression instead.
 We found that rankings by unadjusted LWIS also shifted when adjusting for the targets each model predicted.
 
 <!-- ## D3 Strengths and limitations -->
@@ -92,5 +92,5 @@ We set out these design principles for forecast evaluation separately [eval-by-d
 
 We used a model-based evaluation to separate the effect of model structure from the difficulty of the targets each forecaster chose, across 48 models forecasting COVID-19 in 32 European countries.
 After adjustment, no model structure performed clearly differently from the average, while features of the forecast target explained more of the variation in performance, and individual model rankings shifted.
-Comparing forecasters beyond an overall ranking therefore needs methods that adjust for case mix: the targets each forecaster chose to predict.
+Comparing forecasters beyond an overall ranking therefore needs methods that adjust for selection: which targets each forecaster chose to predict.
 Forecast hubs could support this by designing collaborative efforts, and recording forecasters' methods, team characteristics and how they choose targets, so that evaluation can learn why models perform well rather than only rank them.

@@ -41,6 +41,19 @@ n_teams <- distinct(scores, Model) |>
   count(team)
 teams_models <- summary(n_teams$n)
 
+# Single- or multi-country: whether a model forecast one country on every
+# forecast date (CountryTargets), and whether multi-country models kept the
+# same number of countries throughout
+country_counts <- scores |>
+  distinct(Model, CountryTargets, forecast_date, Location) |>
+  count(Model, CountryTargets, forecast_date) |>
+  group_by(Model, CountryTargets) |>
+  summarise(consistent = min(n) == max(n), .groups = "drop")
+n_single <- sum(country_counts$CountryTargets == "Single-country")
+n_multi <- sum(country_counts$CountryTargets == "Multi-country")
+n_multi_consistent <- sum(country_counts$CountryTargets == "Multi-country" &
+                            country_counts$consistent)
+
 # Coverage of the target matrix: how many of the available targets drew any
 # forecast, and how many models
 cells_covered <- scores |>
@@ -117,7 +130,7 @@ Forecasters could participate in any of 26,624 available targets (104 weeks, 32 
 Among them, forecasters covered `r p_cells`% of available targets, with a median of `r models_per_cell[["Median"]]` models forecasting each covered target (IQR `r models_per_cell[["1st Qu."]]`-`r models_per_cell[["3rd Qu."]]`, maximum `r models_per_cell[["Max."]]`).
 Coverage was uneven across countries, weeks and model structures (Supplement).
 Median participation was `r model_forecasts[["Median"]]`% of available targets (IQR `r model_forecasts[["1st Qu."]]`-`r model_forecasts[["3rd Qu."]]`%, range `r model_forecasts[["Min."]]` to `r model_forecasts[["Max."]]`).
-Of the 48 models, 19 forecast for a single country and 29 for multiple countries, of which only 2 kept the same number of countries throughout (Supplement).
+Of the `r n_models` models, `r n_single` forecast for a single country on every forecast date and `r n_multi` for multiple countries, of which `r n_multi_consistent` kept the same number of countries throughout (Supplement).
 
 We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
 Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models, `r n_semi_mech_split` of which drew one vote for a statistical structure.

@@ -21,7 +21,7 @@ This is the case-mix problem in comparing hospitals, and adjusting for features 
 
 The joint model therefore adjusts for:
 
--   Target features (case mix), as:
+-   Target features, as:
     -   `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
 -   Individual model, as a clustering term:
     -   `Model`
@@ -42,7 +42,7 @@ A causal diagram encodes conditional independence and not effect modification, s
 ## Why no separate structure main effect
 
 The crossed term `s(Method, Epi_target, bs = "re")` is an unconstrained zero-mean effect over all structure-by-outcome cells, so its average across outcomes is what a structure main effect would represent.
-With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left AIC, deviance explained and residuals unchanged.
+With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left the fit and residuals unchanged.
 We therefore fit the crossed term alone and recover the pooled per-structure effect as a contrast averaging a structure's two cells.
 
 The same aliasing applies to the epidemiological outcome, whose main effect is the average of the crossed effects within an outcome.
@@ -116,13 +116,11 @@ read_csv(here("output", "diagnostics", "fit-summary.csv"),
   filter(!spec_label %in% c("family-tweedie-log", "family-gaussian-log")) |>
   transmute(
     Family = family,
-    `Deviance explained` = round(as.numeric(dev_expl), 3),
-    AIC = round(as.numeric(aic)),
     `Residual skew` = round(as.numeric(resid_skew), 2),
     `Residual kurtosis` = round(as.numeric(resid_kurtosis), 1)
   ) |>
   kable(
-    align = c("l", "r", "r", "r", "r")
+    align = c("l", "r", "r")
   ) |>
   kable_styling(full_width = FALSE)
 ```
@@ -147,7 +145,7 @@ A small share of forecasts (`r sum(results$data$wis == 0)`, or `r round(100 * me
 Gamma has no support at zero, so fitting it requires displacing these scores by a small constant.
 A Tweedie family with power parameter between 1 and 2 has a point mass at zero and admits them directly, so the primary model retains the exact zeros and adds no constant.
 With the power estimated near 2, the fit admits these zeros but predicts very few of them, so they sit in the far lower tail of the residuals.
-Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`, deviance explained `r fmt_arm("tweedie-offset", "dev_expl", 3)` against `r fmt_arm("tweedie-log", "dev_expl", 3)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
+Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
 
 We used the `mgcv` package v1.9-4 using R 4.5, with the formula:
 
