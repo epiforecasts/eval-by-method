@@ -9,7 +9,7 @@
 #      downweight the tail, not represent the skew, and they put support on
 #      negative values, which is wrong for a strictly positive score.
 #
-#   2. 553 forecasts (0.27%) have WIS exactly 0, as perfect predictions of
+#   2. 555 forecasts (0.27%) have WIS exactly 0, as perfect predictions of
 #      zero-incidence targets, almost all deaths in small countries (Iceland,
 #      Liechtenstein, Malta). Gamma has no support at zero, so those arms add a
 #      1e-7 constant to every score, which parks the zeros at log(1e-7) = -16.1,
