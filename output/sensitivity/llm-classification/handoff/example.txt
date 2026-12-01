@@ -1,0 +1,6 @@
+<model_metadata>
+model_abbr: ExampleUni-RtGrowth
+methods: Forecasts from a renewal equation fitted to reported cases.
+methods_long: We estimate the time-varying reproduction number with a Bayesian renewal model, using a gamma-distributed generation interval and a log-normal reporting delay. Rt follows a Gaussian process; forecasts project Rt forward and convolve with the delay to give reported cases.
+</model_metadata>
+<linked_sources>(none retrieved)</linked_sources>

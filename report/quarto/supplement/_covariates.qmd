@@ -21,6 +21,8 @@ model_classifier |>
     kable()
 ```
 
+{{< include /report/quarto/supplement/_classification-llm.qmd >}}
+
 ## Variant phase identification
 
 Genomic surveillance data were obtained from three sources: ECDC (covering 30 European countries), UKHSA (Great Britain), and the Swiss Federal Office of Public Health (Switzerland).

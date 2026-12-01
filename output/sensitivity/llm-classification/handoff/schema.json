@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "properties": {
+    "model_abbr": {
+      "type": "string"
+    },
+    "features": {
+      "type": "object",
+      "properties": {
+        "individual_agents": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "compartmental_states": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "explicit_transmission_process": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "renewal_equation_or_reproduction_number": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "delay_or_generation_interval": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "time_series_or_regression_only": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "machine_learning": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "human_judgement": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        },
+        "combines_other_models": {
+          "type": "string",
+          "enum": ["yes", "no", "unclear"]
+        }
+      },
+      "required": ["individual_agents", "compartmental_states", "explicit_transmission_process", "renewal_equation_or_reproduction_number", "delay_or_generation_interval", "time_series_or_regression_only", "machine_learning", "human_judgement", "combines_other_models"],
+      "additionalProperties": false
+    },
+    "classification": {
+      "type": "string",
+      "enum": ["Agent-based", "Mechanistic", "Semi-mechanistic", "Statistical", "Judgement", "Ensemble", "Insufficient information"]
+    },
+    "second_choice": {
+      "type": "string",
+      "enum": ["Agent-based", "Mechanistic", "Semi-mechanistic", "Statistical", "Judgement", "Ensemble", "Insufficient information", "None"]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["low", "medium", "high"]
+    },
+    "evidence_quotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "information_sufficient": {
+      "type": "boolean"
+    },
+    "used_outside_knowledge": {
+      "type": "boolean"
+    }
+  },
+  "required": ["model_abbr", "features", "classification", "second_choice", "confidence", "evidence_quotes", "rationale", "information_sufficient", "used_outside_knowledge"],
+  "additionalProperties": false
+}

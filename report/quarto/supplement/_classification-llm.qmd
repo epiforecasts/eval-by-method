@@ -1,0 +1,271 @@
+### Blinded review by a large language model
+
+<!--
+Prose to write (Kath). Points to cover, in order:
+- Why: no gold standard for model structure; an independent rater tests how
+  reliable the scheme is, and whether disagreement reflects the metadata or
+  the category boundaries (reviewer 3.3).
+- How: claude-sonnet-5-5 via Claude Code headless, effort high, no tools, run
+  on 2026-11-30. One fresh call per model, 3 runs per model. Input: the
+  self-reported metadata plus text retrieved from linked papers, websites and
+  repositories; never the human votes. Categories: the published definitions
+  verbatim, plus Ensemble and Insufficient information.
+- Output per call: a 9-item feature checklist, label, second choice,
+  confidence, verbatim evidence quotes (checked against the input), rationale.
+- Label used: the modal label across the 3 runs.
+- What it does not do: the LLM labels did not replace the human majority in
+  any analysis.
+- Link: prompt, schema and every raw output in
+  output/sensitivity/llm-classification/ on GitHub. Source text is not
+  republished; a SHA-256 hash of each input is in handoff/manifest.csv.
+-->
+
+```{r}
+#| label: llm-classification-data
+#| include: false
+
+# Inputs: the committed summaries of the 180 LLM calls (written by
+# read_llm_outputs() in R/sensitivity/llm-classify.R) and the human votes.
+# Reads CSVs only, so the site builds without the raw outputs or source text.
+library(purrr)
+llm_dir <- here("output", "sensitivity", "llm-classification")
+llm_models <- read_csv(file.path(llm_dir, "llm-classification.csv"),
+                       show_col_types = FALSE) |>
+  filter(analysed)
+llm_runs <- read_csv(file.path(llm_dir, "llm-runs.csv"),
+                     show_col_types = FALSE) |>
+  filter(model_abbr %in% llm_models$model_abbr)
+
+raters <- c("KS", "FB", "SF", "JM")
+llm_cats <- c("Agent-based", "Mechanistic", "Semi-mechanistic",
+              "Statistical", "Judgement", "Ensemble",
+              "Insufficient information")
+
+# Human votes as entered, except EpiExpert models' votes, recoded to
+# Judgement as classify_models() does for the majority
+votes <- read_csv(here("data", "model-classification.csv"),
+                  show_col_types = FALSE, na = c("", "NA", "#N/A")) |>
+  rename(model_abbr = model) |>
+  filter(model_abbr %in% llm_models$model_abbr) |>
+  mutate(across(all_of(raters), \(v) if_else(
+    grepl("EpiExpert", model_abbr) & !is.na(v), "Judgement", v)))
+majority <- classify_models() |>
+  transmute(model_abbr = model, majority = as.character(classification))
+
+llm_compare <- llm_models |>
+  select(model_abbr, llm_label, runs_agreeing, runs_done, confidence) |>
+  left_join(votes, by = "model_abbr") |>
+  left_join(majority, by = "model_abbr") |>
+  mutate(
+    n_votes = rowSums(!is.na(pick(all_of(raters)))),
+    unanimous = pmap_lgl(pick(all_of(raters)),
+                         \(...) n_distinct(na.omit(c(...))) == 1),
+    agree = llm_label == majority)
+stopifnot(nrow(llm_compare) == nrow(llm_models),
+          !anyNA(llm_compare$majority))
+
+# Agreement statistics in base R (no extra packages).
+# Cohen's kappa: observed agreement corrected for the agreement expected if
+# the two raters labelled independently at their own marginal rates.
+cohen_kappa <- function(a, b) {
+  lv <- union(a, b)
+  tab <- table(factor(a, lv), factor(b, lv))
+  po <- sum(diag(tab)) / sum(tab)
+  pe <- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
+  (po - pe) / (1 - pe)
+}
+# Krippendorff's alpha, nominal: 1 - observed / expected disagreement, from
+# the coincidence matrix; models rated by fewer than 2 raters drop out, so
+# raters may have missing votes.
+kripp_alpha <- function(m) {
+  m <- m[rowSums(!is.na(m)) >= 2, , drop = FALSE]
+  lv <- sort(unique(na.omit(as.vector(m))))
+  o <- matrix(0, length(lv), length(lv), dimnames = list(lv, lv))
+  for (i in seq_len(nrow(m))) {
+    v <- factor(na.omit(m[i, ]), lv)
+    tab <- table(v)
+    pairs <- outer(tab, tab)
+    diag(pairs) <- diag(pairs) - tab
+    o <- o + pairs / (length(v) - 1)
+  }
+  n_c <- rowSums(o)
+  n <- sum(n_c)
+  d_o <- (n - sum(diag(o))) / n
+  d_e <- (n^2 - sum(n_c^2)) / (n * (n - 1))
+  1 - d_o / d_e
+}
+# Percentile bootstrap over models
+boot_ci <- function(data, stat, reps = 1000) {
+  set.seed(20261130)
+  draws <- replicate(reps, stat(data[sample(nrow(data), replace = TRUE), ]))
+  quantile(draws, c(0.025, 0.975), na.rm = TRUE)
+}
+fmt_ci <- function(est, ci) sprintf("%.2f (%.2f to %.2f)", est, ci[1], ci[2])
+pct <- function(x, n) sprintf("%d of %d (%d%%)", x, n, round(100 * x / n))
+
+# Category colours and codes, fixed across figures
+cat_code <- set_names(c("AB", "Me", "SM", "St", "Ju", "En", "In", "ML", "Ot"),
+                      c(llm_cats, "Machine Learning", "Other"))
+cat_fill <- set_names(
+  c(viridisLite::viridis(5, end = 0.9), "#7f7f7f", "#d4d4d4", "#bdbdbd",
+    "#bdbdbd"),
+  names(cat_code))
+```
+
+```{r}
+#| label: tbl-supp-llm-agreement
+#| tbl-cap: >-
+#|   Agreement between the blinded LLM and the human raters, among the 48
+#|   models analysed. LLM label: the modal label across 3 runs. Intervals:
+#|   95% percentile bootstrap over models (1,000 resamples). Krippendorff's
+#|   alpha (nominal) uses each rater's votes and allows missing votes.
+
+alpha_m <- function(d, cols) as.matrix(d[, cols])
+llm_unan <- filter(llm_compare, unanimous)
+llm_split <- filter(llm_compare, !unanimous)
+kappa_stat <- \(d) cohen_kappa(d$majority, d$llm_label)
+alpha_h <- \(d) kripp_alpha(alpha_m(d, raters))
+alpha_hl <- \(d) kripp_alpha(alpha_m(d, c(raters, "llm_label")))
+
+tibble(
+  Measure = c(
+    "LLM label matches the human majority",
+    " where the human raters were unanimous",
+    " where the human raters split",
+    "Cohen's kappa, LLM against the human majority",
+    "Krippendorff's alpha, human raters",
+    "Krippendorff's alpha, human raters and LLM",
+    "LLM gave the same label in all 3 runs"),
+  Value = c(
+    pct(sum(llm_compare$agree), nrow(llm_compare)),
+    pct(sum(llm_unan$agree), nrow(llm_unan)),
+    pct(sum(llm_split$agree), nrow(llm_split)),
+    fmt_ci(kappa_stat(llm_compare), boot_ci(llm_compare, kappa_stat)),
+    fmt_ci(alpha_h(llm_compare), boot_ci(llm_compare, alpha_h)),
+    fmt_ci(alpha_hl(llm_compare), boot_ci(llm_compare, alpha_hl)),
+    pct(sum(llm_compare$runs_agreeing == llm_compare$runs_done),
+        nrow(llm_compare)))
+) |>
+  kable(col.names = c("", ""))
+```
+
+```{r}
+#| label: fig-supp-llm-raters
+#| fig-cap: >-
+#|   Labels for each of the 48 models analysed, from each human rater (KS, FB,
+#|   SF, JM), the human majority used in the analysis, and each of 3 LLM runs.
+#|   Rows are grouped by the human majority; within each group, models where
+#|   the LLM's modal label differs from the majority come first, marked with a
+#|   dot. Codes: AB agent-based, Me mechanistic, SM semi-mechanistic, St
+#|   statistical, Ju judgement, ML machine learning, Ot other; blank, no vote.
+#| fig-height: 8.5
+#| fig-width: 6.5
+
+grid_rows <- llm_compare |>
+  mutate(majority = factor(majority, llm_cats)) |>
+  arrange(majority, agree, tolower(model_abbr)) |>
+  mutate(row_label = paste0(if_else(agree, "", "● "), model_abbr))
+cols <- c(raters, "Majority", paste("LLM", 1:3))
+grid <- bind_rows(
+  llm_compare |>
+    select(model_abbr, all_of(raters)) |>
+    pivot_longer(all_of(raters), names_to = "col", values_to = "label"),
+  transmute(grid_rows, model_abbr, col = "Majority",
+            label = as.character(majority)),
+  transmute(llm_runs, model_abbr, col = paste("LLM", run),
+            label = classification)
+) |>
+  left_join(select(grid_rows, model_abbr, row_label), by = "model_abbr") |>
+  mutate(col = factor(col, cols),
+         row_label = factor(row_label, rev(grid_rows$row_label)),
+         code = if_else(is.na(label), "", cat_code[label]))
+group_lines <- grid_rows |>
+  mutate(i = match(row_label, rev(grid_rows$row_label))) |>
+  group_by(majority) |>
+  summarise(lo = min(i) - 0.5, .groups = "drop") |>
+  filter(lo > 0.5)
+
+ggplot(grid, aes(col, row_label)) +
+  geom_tile(aes(fill = label), colour = "white", linewidth = 0.4) +
+  geom_text(aes(label = code,
+                colour = label %in% c("Agent-based", "Mechanistic",
+                                      "Semi-mechanistic")),
+            size = 2.2) +
+  geom_vline(xintercept = c(4.5, 5.5), colour = "grey10") +
+  geom_hline(yintercept = group_lines$lo, colour = "grey50") +
+  scale_fill_manual(values = cat_fill, na.value = "white") +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey10")) +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 8) +
+  theme(legend.position = "none", panel.grid = element_blank())
+```
+
+```{r}
+#| label: fig-supp-llm-features
+#| fig-cap: >-
+#|   Features the LLM recorded before choosing a label: share of runs
+#|   answering "yes" for each feature, among the models given each modal
+#|   label (number of models in brackets). Each feature was answered yes, no
+#|   or unclear from the supplied text; feature names were given without
+#|   further definition.
+#| fig-height: 3
+#| fig-width: 7
+
+feat_long <- llm_runs |>
+  select(model_abbr, run, features) |>
+  separate_longer_delim(features, ";") |>
+  separate_wider_delim(features, "=", names = c("feature", "answer")) |>
+  left_join(select(llm_compare, model_abbr, llm_label), by = "model_abbr")
+feat_levels <- unique(feat_long$feature)
+label_n <- count(llm_compare, llm_label, name = "n_models") |>
+  arrange(match(llm_label, llm_cats)) |>
+  mutate(row = paste0(llm_label, " (", n_models, ")"))
+feat_long |>
+  group_by(llm_label, feature) |>
+  summarise(yes = mean(answer == "yes"), .groups = "drop") |>
+  left_join(label_n, by = "llm_label") |>
+  mutate(row = factor(row, rev(label_n$row)),
+         feature = factor(gsub("_", " ", feature),
+                          gsub("_", " ", feat_levels))) |>
+  ggplot(aes(feature, row, fill = yes)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = paste0(round(100 * yes), "%"), colour = yes > 0.5),
+            size = 2.6) +
+  scale_fill_gradient(low = "grey96", high = "grey10", limits = c(0, 1)) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey10")) +
+  scale_x_discrete(labels = \(x) stringr::str_wrap(x, 14)) +
+  labs(x = NULL, y = NULL) +
+  theme_classic(base_size = 8) +
+  theme(legend.position = "none", axis.line = element_blank(),
+        axis.ticks = element_blank())
+```
+
+```{r}
+#| label: tbl-supp-llm-disputed
+#| tbl-cap: >-
+#|   Models where the LLM's modal label differs from the human majority, or
+#|   the human raters split. Votes in rater order KS, FB, SF, JM (codes as in
+#|   the rater figure; dash, no vote). LLM: modal label and runs agreeing, out
+#|   of 3. Rationale: from the first run giving the modal label, verbatim.
+
+first_rationale <- llm_runs |>
+  inner_join(select(llm_compare, model_abbr, llm_label),
+             by = join_by(model_abbr, classification == llm_label)) |>
+  slice_min(run, n = 1, by = model_abbr) |>
+  select(model_abbr, rationale)
+llm_compare |>
+  filter(!agree | !unanimous) |>
+  left_join(first_rationale, by = "model_abbr") |>
+  arrange(agree, majority, tolower(model_abbr)) |>
+  mutate(
+    Votes = pmap_chr(pick(all_of(raters)), \(...) {
+      v <- c(...)
+      paste(if_else(is.na(v), "-", cat_code[v]), collapse = " ")
+    }),
+    LLM = paste0(llm_label, " (", runs_agreeing, "/", runs_done, ")")) |>
+  select(Model = model_abbr, Votes, Majority = majority, LLM,
+         Rationale = rationale) |>
+  kable() |>
+  kableExtra::column_spec(5, width = "6cm")
+```

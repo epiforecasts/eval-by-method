@@ -1,0 +1,4 @@
+# Scraped third-party text: kept locally, not republished. Rebuild with
+# fetch_sources() and export_payloads(); hashes in handoff/manifest.csv.
+sources/
+fetch-cache.rds
