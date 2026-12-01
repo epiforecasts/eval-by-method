@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Case-mix DAG and text review
+
+`R/dag-check.R`, `report/quarto/`, `report/references.bib`, `_quarto.yml`
+
+The causal diagram is reduced to five nodes: team characteristics (unmeasured), model structure, forecasts submitted (conditioned on: joined the Hub, then chose targets), target features (adjusted for), and the score. Teams are not assumed to choose targets for their difficulty; the targets they chose differ in it, so restricting to submitted forecasts links structure to difficulty, as case mix does in hospital comparisons. Adjusting for target features closes that path; team characteristics leave no valid adjustment set, so the text reports a partial association. The figure is drawn with `ggplot2` from `dagitty` coordinates, and single or multi-country and modeller strategy are no longer nodes. Background, Methods, Discussion and the Supplement's covariate selection now use the case-mix framing and separate participation from target choice; the Discussion adds selection on expected difficulty (confounding by indication) as an alternative it cannot rule out. Methods and Results now name the model checks and the anomaly, low-count and covariate-timing sensitivity analyses. A copy-edit pass across the main text and Supplement tightens wording without changing results.
+
+The conclusion keeps "adjust for selection"; case mix stays an analogy to hospital comparisons, not the paper's term. The Results counts of single- and multi-country models are now computed inline: a model is single-country if it forecast one country on every forecast date (GoeWroc-BaseBayes forecast Poland and Germany on different dates), and 6 multi-country models, not 2, kept the same number of countries throughout. The Supplement's population-normalisation section explains why per-100,000 scaling changes death LWIS (most country-weeks below 1 death per 100,000, where log(x + 1) is near linear) and drops the claim of near-zero impact. AIC and deviance explained are removed from the Supplement.
+
 ## Unreleased: Sensitivity code on the primary specification
 
 `R/analysis-model.R`, `R/utils-data.R`, `R/sensitivity/`, `data/anomalies.csv`, `attic/`, `CLAUDE.md`, `R/README.md`
@@ -22,6 +30,55 @@ The band at the foot of the deviance-residual plot (#194) is the 555 forecasts s
 `R/analysis-model.R`, `output/log/`, `output/natural/`, `output/diagnostics/`, `report/quarto/`, `report/quarto/supplement/_model.qmd`, `_estimates.qmd`, `_sensitivity.qmd`
 
 The joint and univariate models drop `s(CountryTargets, bs = "re")`. The covariate is constant within each model, so the model-specific term already carries any stable difference it could capture; its adjusted ratio was 1.00 (1.00–1.00) for both levels. It is also defined from which targets each model submitted, so it reflects selection of targets rather than a fixed feature of the model. It stays as a descriptive characteristic. Refitted on both scales: on the log scale every structure ratio, the deaths-versus-cases ratio and the individual model effects are unchanged to two decimals (Spearman correlation of model effects 1.00); on the natural scale the semi-mechanistic ratio moves from 1.67 (1.15–2.44) to 1.69 (1.15–2.47) and the others by at most 0.01. Text no longer lists the covariate among adjustments.
+## Unreleased: Single or multi-country no longer adjusted for
+
+`report/quarto/_abstract.qmd`, `_methods.qmd`, `_results.qmd`, `report/quarto/supplement/_model.qmd`, `_sensitivity.qmd`, `_estimates.qmd`
+
+Single or multi-country is defined from which targets each model submitted, so it is a consequence of selection into target, and its causal role (confounder or mediator of structure) is ambiguous. It is constant within each model, so the individual-model term already absorbs it; its adjusted ratio was 1.00 (1.00–1.00). It stays as a descriptive model characteristic. The text no longer lists it among adjusted covariates. The refit without it runs on branch `sensitivity-refits` (#205), with the cited sensitivity analyses; numbers in the text update when those outputs merge.
+
+## Unreleased: Stop reporting the Gaussian fit and the link check
+
+`report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+The Gaussian family is misspecified for a right-skewed, non-negative score with exact zeros, so its estimates are no longer reported. Removed the Gaussian structure-by-outcome table and the Results and Discussion sentences on it (the sign changes it showed came from a fit with target-week covariates and do not survive the corrected refit, where every cell shrinks to 1). The Supplement keeps one line on why the family moved from Gaussian to Gamma to Tweedie; the family table compares Gamma and Tweedie only. The link-function check is dropped from the Methods, Results and Discussion.
+
+## Unreleased: Selection into the Hub over time (main text)
+
+`report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_data.qmd`
+
+New main-text figure `fig-participation-time` (Figure 2): European incidence scaled to peak, active models per week, and the weeks each model submitted, by structure. Results report the peak and final number of active models, with no rise during later waves, and that all three human judgement models stopped by September 2021, before the Omicron phases. The Discussion uses this as the example of selection: part of the judgement models' unadjusted advantage may reflect when they took part. Drafted in the supplement, then moved.
+
+## Unreleased: Frame target choice as selection bias
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_discussion.qmd`
+
+Target choice is named as selection bias throughout, following the structure of the selection-bias discussion in the Gaza cohort report. Background states the mechanism (each model is evaluated on its own self-selected forecasts). The Discussion limitations paragraph names collider bias from analysing only submitted forecasts, gives the direction of bias for each way forecasters might join, pause or stop, and separates residual confounding by team characteristics; the "direct effect" claim is dropped. Removed: a Summary sentence duplicating the Conclusion, and a Comparison sentence flagged in review. Methods says "eligibility criteria" so "selection" keeps one meaning.
+
+Then, across the manuscript: title "Selection bias in multi-model forecast evaluation"; the abstract names selection in high-dimensional data and states that adjustment addressed selection only on measured target features. Background has two concerns, selection bias and selection across many features at once (sparse strata, effective sample size); the mixed evidence on model structure stays as context, and the measurement concern moves to the Discussion as missing sample characteristics. Results open with "Selection into the forecast set", now holding the sparse-strata check and a sentence plan for the planned submission model. Discussion limitations follow epidemiological order: selection, measurement, other problems set aside, generalisability; implications and conclusion name complete target sets and adjustment for selection.
+
+## Unreleased: Corrections after the review-copy port
+
+`report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/_references.qmd`, `report/quarto/supplement/_model.qmd`, `R/dag-check.R`, `CLAUDE.md`
+
+The abstract numbers now match the growth refit: 207,905 forecasts, structure ratios 0.93 to 1.12, Spearman 0.39. The natural-scale semi-mechanistic ratio in Results is inline from `output/natural/results.rds` (1.67, 1.15–2.44; was typed as 1.57), and the sentence no longer says every structure kept its direction, since statistical and mechanistic models fall below 1 on the natural scale. The DAG gains a direct edge from model structure to the score; without it the direct effect the model estimates was zero by construction. The model's covariates are one of the two minimal adjustment sets for that direct effect, and the Supplement says so. The Results strata name the ±5% trend rule, and the Supplement summary says growth, not trend.
+
+## Unreleased: Manuscript renders to PDF and Word
+
+`report/manuscript.qmd`, `R/analysis-descriptive.R`
+
+Removes a stray backslash in the corresponding author's email that stopped the LaTeX build. `style_kable()` applies `kable_styling()` and `collapse_rows()` only for HTML and LaTeX output, so `print_table2()` and `print_table_method_target()` give a plain table in Word instead of stopping the docx render.
+
+## Unreleased: Manuscript prose from the review copy (#188)
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `report/quarto/supplement/_model.qmd`
+
+Edits made in the review-copy Doc (24-25 Nov 2026) are carried back to the source, with inline R, cross-references and citations kept. The abstract follows Sam's order (aim, current practice, problem, high-dimensional data, model) and ends on a call for hubs designed to learn why models perform well; its numbers still predate the growth refit (source comment). The Background is restructured around three concerns: measurement, effective sample size, and selection bias. `fig-processes` moves to eval-by-design; the DAG moves from the Supplement into Methods as `fig-dag`. Methods gains Outcome and Sensitivity analysis headings and a plainer, reordered model description; the Tweedie power estimate moves to the Supplement. Results renames the target-process subsection and reports the covariate and link sensitivity. The Discussion is written in full in the scaffolded structure, moving the paragraph on human involvement to eval-by-design. Open review comments remain as source comments.
+
+## Unreleased: Discussion restructured around this dataset; design argument moved out (#188, #174)
+
+`report/quarto/_abstract.qmd`, `report/quarto/_background.qmd`, `report/quarto/_discussion.qmd`
+
+Following review (#188), the argument about evaluation design moves to eval-by-design (`sources/eval-by-method-argument.qmd`), so the paper stays on analysis of the European Hub data: the Background sentence on observational methods and the approaches table (`tbl-approaches`), abstract sentences on the formality of design, and the Discussion's concluding paragraph. Sentence plans replace them. The Discussion is scaffolded in a classic structure (summary, comparison with other studies, strengths and limitations, implications, further work, conclusion), with existing paragraphs kept under each heading and review notes attached; no existing prose is cut beyond the moved text.
 
 ## Unreleased: Continuous epidemic growth by outcome replaces the categorical trend (#201)
 

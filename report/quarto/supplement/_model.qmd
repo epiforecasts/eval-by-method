@@ -3,7 +3,7 @@ The first aimed to evaluate both model structure and geographic target specifici
 The second substantially revised the aim and scope:
 
 -   Limited aim to developing the use of a modelling approach to evaluate forecast performance
--   Specified a single response (model structure) and treating other covariates as confounding factors
+-   Specified a single exposure (model structure), treating other covariates as confounders
 -   Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
 -   More extensive model checking and diagnostics to address highly skewed residuals
 
@@ -11,34 +11,29 @@ See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-fo
 
 ## Covariate selection
 
-We aimed to assess the direct relationship betwen Method (i.e. model structure), and LWIS.
-We show the assumptions underlying our strategy in a causal diagram.
-We emphasise that model specification is extremely flexible, and we approach this work is exploratory rather than fully inferential.
+We aimed to estimate the association between model structure and LWIS, under the assumptions in the causal diagram in the main text (Figure 1).
+Model specification is flexible, and we treat this work as exploratory rather than confirmatory.
 
-```{r}
-#| label: fig-supp-dag
-#| fig-cap: "Directed acyclic graph of assumed causal relationships among forecast performance (wis), model structure (Method), and covariates."
-
-source(here::here("R", "dag-check.R"))
-p
-```
-
-The epidemiological outcome enters the diagram as a confounder rather than simply a covariate.
-Forecasters chose which outcomes to submit predictions for, and that choice is associated with model structure, opening a backdoor path from structure to the score through modeller strategy.
-The outcome also changes the scale and reporting characteristics of the series being scored.
+Selection into the forecast set had two steps: each team chose whether and when to join the Hub, and then which targets (countries, outcomes and horizons) to forecast while it took part.
+We did not assume that targets were chosen for their difficulty, but they differ in it.
+Because the analysis includes only submitted forecasts, it conditions on submission, a common effect of the team and the target, and so links a team's model structure to the difficulty of the targets it forecast.
+Adjusting for features of the target closes this path.
 
 The joint model therefore adjusts for:
 
--   Forecast target difficulty (which block backdoor paths from epidemic dynamics into the score), as:
-    -   `EpiTarget`, `Trend`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
--   Forecaster strategy, as:
+-   Target features, as:
+    -   `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
+-   Individual model, as a clustering term:
     -   `Model`
 
-We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it reflects the selection of targets rather than a fixed feature of the model.
-It returns no valid adjustment set for the total effect: modeller strategy is unobserved and confounds model structure with the choice of geographic scope, so no set of measured covariates blocks that path.
-This is why we report a partial, direct association throughout rather than a total effect, and why residual confounding by unmeasured forecaster characteristics remains a limitation.
+Unmeasured team characteristics, such as skill and capacity, may affect both the choice of model structure and performance.
+The individual-model term absorbs stable differences between models but not those correlated with structure, so no set of measured covariates closes this path, and the diagram has no valid adjustment set.
+We therefore report the partial association between model structure and LWIS with the measured covariates held fixed at their observed values, and residual confounding by team characteristics remains a limitation.
 
-Adjustment gives the partial association between model structure and LWIS with these covariates held fixed at their observed values.
+We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it is part of the selection rather than a feature of the model.
+
+The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target.
+If it did, selection would act like confounding by indication, and measured target features would only partly capture it.
 
 The joint model also fits an interaction between model structure and the epidemiological outcome, allowing a structure to predict one outcome relatively better than the other.
 This is effect modification rather than confounding.
@@ -47,7 +42,7 @@ A causal diagram encodes conditional independence and not effect modification, s
 ## Why no separate structure main effect
 
 The crossed term `s(Method, Epi_target, bs = "re")` is an unconstrained zero-mean effect over all structure-by-outcome cells, so its average across outcomes is what a structure main effect would represent.
-With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left AIC, deviance explained and residuals unchanged.
+With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left the fit and residuals unchanged.
 We therefore fit the crossed term alone and recover the pooled per-structure effect as a contrast averaging a structure's two cells.
 
 The same aliasing applies to the epidemiological outcome, whose main effect is the average of the crossed effects within an outcome.
@@ -68,7 +63,7 @@ Alternative specifications are compared in [`R/sensitivity/check-horizon-spec.qm
 
 ## Model fitting {#model-fitting}
 
-We noted our outcome of LWIS had a strongly skewed PDF.
+LWIS was strongly right-skewed (@fig-supp-fitting-density).
 
 ```{r}
 #| label: fig-supp-fitting-density
@@ -82,16 +77,23 @@ m.data |>
   geom_density()
 ```
 
-We therefore compared three error families on this specification, holding the formula and data fixed and varying only the family.
-The Gaussian family leaves the skew in the residuals rather than modelling it.
-The Gamma and Tweedie families both accommodate a right-skewed positive outcome, and fit this data almost identically.
-`mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
-The two fit this data almost identically, and both converge.
-We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the 553 forecasts that score exactly zero to a value set by the size of that constant.
+```{r}
+#| label: supplement-tweedie-p
+#| include: false
 
-The choice of family matters a great deal more the log scale than the natural scale.
-On the log scale, moving from Gaussian to Tweedie reduces residual skew from `r stat_of("family-gaussian-log", "log", "resid_skew")` to `r stat_of("family-tweedie-log", "log", "resid_skew")` and kurtosis from `r stat_of("family-gaussian-log", "log", "resid_kurtosis")` to `r stat_of("family-tweedie-log", "log", "resid_kurtosis")`.
-On the natural scale, the WIS is heavily skewed, and the residual skew is essentially unchanged (`r stat_of("primary", "natural", "resid_skew", 2)`); there the change resolves the convergence failure rather than improving the distributional fit.
+# Tweedie power parameter of the primary fit, so the text tracks the fit
+tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
+                      show_col_types = FALSE) |>
+  filter(spec_label == "primary", scale == "log") |>
+  pull(family) |>
+  (\(x) as.numeric(sub(".*p=([0-9.]+).*", "\\1", x)))()
+```
+
+We therefore compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
+The Gamma and Tweedie families both accommodate a right-skewed positive outcome.
+`mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
+The two fit these data almost identically, and both converge.
+We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the `r sum(results$data$wis == 0)` forecasts that score exactly zero to a value set by the size of that constant.
 
 ```{r}
 #| label: tbl-supp-family-comparison
@@ -107,19 +109,18 @@ read_csv(here("output", "diagnostics", "fit-summary.csv"),
          show_col_types = FALSE) |>
   filter(grepl("^family-", spec_label), scale == "log") |>
   # Gamma has no support at zero, so every arm in this table adds the 1e-7
-  # constant and all four are fitted to the same response vector. The primary
+  # constant and both are fitted to the same response vector. The primary
   # fit drops the constant, giving a different response vector and a likelihood
-  # that is not comparable here; it is reported separately below.
-  filter(spec_label != "family-tweedie-log") |>
+  # that is not comparable here; it is reported separately below. The Gaussian
+  # arm is misspecified for a skewed outcome and is not reported.
+  filter(!spec_label %in% c("family-tweedie-log", "family-gaussian-log")) |>
   transmute(
     Family = family,
-    `Deviance explained` = round(as.numeric(dev_expl), 3),
-    AIC = round(as.numeric(aic)),
     `Residual skew` = round(as.numeric(resid_skew), 2),
     `Residual kurtosis` = round(as.numeric(resid_kurtosis), 1)
   ) |>
   kable(
-    align = c("l", "r", "r", "r", "r")
+    align = c("l", "r", "r")
   ) |>
   kable_styling(full_width = FALSE)
 ```
@@ -140,16 +141,17 @@ fmt_arm <- function(arm, col, digits) {
 }
 ```
 
-A small share of forecasts (553, or 0.27%) score exactly zero: perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
+A small share of forecasts (`r sum(results$data$wis == 0)`, or `r round(100 * mean(results$data$wis == 0), 2)`%) score exactly zero: perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
 Gamma has no support at zero, so fitting it requires displacing these scores by a small constant.
 A Tweedie family with power parameter between 1 and 2 has a point mass at zero and admits them directly, so the primary model retains the exact zeros and adds no constant.
-Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`, deviance explained `r fmt_arm("tweedie-offset", "dev_expl", 3)` against `r fmt_arm("tweedie-log", "dev_expl", 3)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
+With the power estimated near 2, the fit admits these zeros but predicts very few of them, so they sit in the far lower tail of the residuals.
+Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
 
 We used the `mgcv` package v1.9-4 using R 4.5, with the formula:
 
 `r paste(deparse(results$formula), collapse = " ")`
 
-We assessed model fit visually plotting observed-versus-fitted values and inspecting residuals in Q-Q and histogram plots.
+We assessed model fit visually by plotting observed against fitted values and inspecting residuals in Q-Q and histogram plots.
 
 ```{r}
 #| label: fig-supp-diagnostics

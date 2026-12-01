@@ -24,12 +24,12 @@ Please cite code using:
 
 Forecasting teams were recruited to the European Covid-19 Forecast Hub using existing networks and ECDC publicity.
 Any forecaster was eligible to participate, and there were no selection criteria.
-All participation was voluntary and unrenumerated.
+All participation was voluntary and unremunerated.
 Forecasters contributed a standard set of metadata describing their team and model, and uploaded forecasts weekly.
-Forecasters were optionally able to express uncertainty by reporting a distribution of up to 23 probabilistic quantiles for each prediction.
-Forecasts were validated against minimal formatting requirements for quantile intervals and that values were positive integers.
+Forecasters could express uncertainty by reporting up to 23 quantiles of a predictive distribution for each prediction.
+Forecasts were checked only for format: valid quantile intervals and positive integer values.
 
-For this study, we collected all forecasts from between 8 March 2021 to 10 March 2023.
+For this study, we collected all forecasts made between 8 March 2021 and 10 March 2023.
 We excluded forecasts of hospitalisations, which experienced multiple changes in source data during the study period.
 We excluded forecasts that did not report the full set of 23 quantiles, in order to ensure fair comparison among probabilistic model results.
 We also excluded the ensemble model created by the Hub team, because it is constructed from the contributed forecasts and so would double-count them.

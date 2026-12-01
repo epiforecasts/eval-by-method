@@ -1,65 +1,108 @@
-# Define DAG: methods -> score
+# Define DAG: model structure -> score
 #
-# "Epi outcome" (cases versus deaths) is a confounder, not merely a covariate.
-# Forecasters chose which outcomes to submit for, and that choice is associated
-# with model structure, so it opens a backdoor:
+# Case mix. Each team chose whether and when to join the Hub and, within it,
+# which targets to forecast (countries, outcomes, horizons). Targets were not
+# chosen for their difficulty, but they differ in it. Analysing only submitted
+# forecasts conditions on submission, a collider between the team and the
+# target, so it links a team's model structure to the difficulty of its targets:
 #
-#   Model structure <- Modeller strategy -> Epi outcome -> Accuracy score
+#   Model structure <- Team -> [Forecasts submitted] <- Target features -> Score
 #
-# It also changes the scale and reporting characteristics of the series being
-# scored, hence edges into Observed incidence, Prediction, and directly into the
-# score. We block it by including the outcome as a fixed factor.
+# Adjusting for target features (outcome, country, horizon, variant phase,
+# incidence and growth) closes this path, as case-mix adjustment does when
+# comparing hospitals that each treat their own catchment.
 #
-# Note the joint model also fits s(Method, Epi_target), which is effect
-# modification: whether a structure predicts one outcome relatively better than
-# the other. A DAG encodes conditional independence, not effect modification, so
-# that term does not appear here and does not alter the adjustment set.
+# Team -> Score stays open: unmeasured team characteristics (skill, capacity)
+# affect both structure and performance. The individual-model term absorbs
+# stable differences between models, but not those correlated with structure,
+# so no set of measured covariates identifies the effect of structure, and
+# adjustmentSets() returns none. We report a partial, direct association.
+#
+# Not drawn, assumed absent: submission depending on recent performance or on
+# expected difficulty (which would make selection act like confounding by
+# indication), and forecasts withdrawn when they looked off.
+#
+# The structure-by-outcome interaction is effect modification. A DAG encodes
+# conditional independence, not effect modification, so it does not appear here.
 library(dagitty)
-library(ggdag)
 library(ggplot2)
+library(dplyr)
 
 dag <- dagitty('
 dag {
-bb="-6.421,-7.624,6.826,6.874"
-"Accuracy score" [outcome,pos="5.506,2.291"]
-"Epi outcome" [adjusted,pos="0.400,0.500"]
-"Epidemic dynamics" [latent,pos="1.743,-0.912"]
-"Model structure" [exposure,pos="-2.105,2.885"]
-"Modeller strategy" [latent,pos="-2.133,-1.027"]
-"Observed incidence" [adjusted,pos="3.234,0.948"]
-"Single/multi-country" [pos="0.210,1.926"]
-Country [adjusted,pos="-0.231,-0.950"]
-Horizon [adjusted,pos="2.155,1.907"]
-Model [adjusted,pos="1.658,3.000"]
-Prediction [pos="3.418,3.058"]
-Growth [adjusted,pos="3.262,-0.164"]
-Variant [adjusted,pos="0.210,-1.794"]
-"Epi outcome" -> "Accuracy score"
-"Epi outcome" -> "Observed incidence"
-"Epi outcome" -> Prediction
-"Epidemic dynamics" -> "Observed incidence"
-"Epidemic dynamics" -> Growth
-"Model structure" -> "Single/multi-country"
-"Model structure" -> Model
-"Modeller strategy" -> "Epi outcome"
-"Modeller strategy" -> "Model structure"
-"Modeller strategy" -> "Single/multi-country"
-"Observed incidence" -> "Accuracy score"
-"Observed incidence" <-> Growth
-"Single/multi-country" -> Prediction
-Country -> "Epidemic dynamics"
-Country -> "Observed incidence"
-Horizon -> Prediction
-Model -> Prediction
-Prediction -> "Accuracy score"
-Variant -> "Epidemic dynamics"
+"Team characteristics" [latent,pos="0,1"]
+"Model structure" [exposure,pos="1,0"]
+"Forecasts submitted" [adjusted,pos="1,2"]
+"Target features" [adjusted,pos="2.6,2"]
+Score [outcome,pos="2.6,0"]
+"Team characteristics" -> "Model structure"
+"Team characteristics" -> "Forecasts submitted"
+"Team characteristics" -> Score
+"Model structure" -> Score
+"Target features" -> "Forecasts submitted"
+"Target features" -> Score
 }
 ')
 
-tidy_ggdag <- tidy_dagitty(dag)
+# adjustmentSets(dag) is empty: Team -> Score cannot be blocked.
 
-p_adj <- ggdag_adjustment_set(tidy_ggdag, node_size = 14) +
+dag_roles <- c(
+  "Model structure" = "Exposure or outcome",
+  "Score" = "Exposure or outcome",
+  "Target features" = "Adjusted for",
+  "Forecasts submitted" = "Conditioned on (sample)",
+  "Team characteristics" = "Unmeasured"
+)
+dag_labels <- c(
+  "Model structure" = "Model structure",
+  "Score" = "Score (LWIS)",
+  "Target features" = "Target features",
+  "Forecasts submitted" = "Forecasts submitted\n(joined Hub, chose targets)",
+  "Team characteristics" = "Team characteristics"
+)
+
+coords <- coordinates(dag)
+dag_nodes <- tibble(
+  name = names(coords$x),
+  x = coords$x,
+  y = -coords$y,
+  role = factor(dag_roles[name], levels = unique(dag_roles)),
+  label = dag_labels[name]
+)
+# Shorten each edge so the arrowhead stops short of the label
+dag_edges <- as_tibble(edges(dag)[, c("v", "w")]) |>
+  left_join(select(dag_nodes, v = name, x, y), by = "v") |>
+  left_join(select(dag_nodes, w = name, xend = x, yend = y), by = "w") |>
+  mutate(
+    dx = xend - x, dy = yend - y, len = sqrt(dx^2 + dy^2),
+    pad = if_else(abs(dy) > abs(dx), 0.28, 0.45),
+    pad_end = if_else(w == "Forecasts submitted" & abs(dx) > abs(dy), 0.65, pad),
+    x = x + dx / len * pad, y = y + dy / len * pad,
+    xend = xend - dx / len * pad_end, yend = yend - dy / len * pad_end
+  )
+
+p <- ggplot() +
+  geom_segment(
+    data = dag_edges,
+    aes(x = x, y = y, xend = xend, yend = yend),
+    arrow = arrow(length = unit(2.5, "mm"), type = "closed"),
+    colour = "grey30"
+  ) +
+  geom_label(
+    data = dag_nodes,
+    aes(x = x, y = y, label = label, fill = role),
+    size = 3.5, label.padding = unit(2.5, "mm"), lineheight = 0.9,
+    key_glyph = draw_key_rect
+  ) +
+  scale_fill_manual(
+    values = c(
+      "Exposure or outcome" = "#f4c7d0",
+      "Adjusted for" = "#c6dbef",
+      "Conditioned on (sample)" = "#fde9a9",
+      "Unmeasured" = "grey92"
+    ),
+    name = NULL
+  ) +
+  coord_cartesian(xlim = c(-0.5, 3.1), ylim = c(-2.4, 0.3)) +
+  theme_void() +
   theme(legend.position = "bottom")
-
-p <- ggdag_status(dag, text = FALSE, use_labels = "name") +
-  theme_dag_blank()
