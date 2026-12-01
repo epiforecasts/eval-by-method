@@ -23,9 +23,6 @@ We classified model structures as "Agent-based" (detailed individual-level inter
 Classification used self-reported metadata, which included an optional description of methods, and links to model code, website or publication (schema and example in the Supplement).
 Four authors (KS, SF, FB, JM) classified models independently, with at least two rating each model.
 The majority vote determined the final classification, ties were resolved by an additional independent rater, and two investigators (SF, KS) reviewed all classifications.
-<!-- Draft (LLM text), for Kath to rewrite -->
-To check reliability, a large language model (claude-sonnet-5-5) classified each model three times from the same metadata and the text of its linked sources, without access to the human votes (Supplement).
-We compared its most frequent label with the majority classification, which we kept for all analyses.
 
 We classified each model as forecasting for a single country, or for more than one (noting that forecasters changed the number of targets they submitted over time).
 We included the length of forecast horizon to represent increasing uncertainty of forecasting further ahead.
