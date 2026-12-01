@@ -17,7 +17,7 @@ Model specification is flexible, and we treat this work as exploratory rather th
 Selection into the forecast set had two steps: each team chose whether and when to join the Hub, and then which targets (countries, outcomes and horizons) to forecast while it took part.
 We did not assume that targets were chosen for their difficulty, but they differ in it.
 Because the analysis includes only submitted forecasts, it conditions on submission, a common effect of the team and the target, and so links a team's model structure to the difficulty of the targets it forecast.
-This is the case-mix problem in comparing hospitals, and adjusting for features of the target closes this path.
+Adjusting for features of the target closes this path.
 
 The joint model therefore adjusts for:
 

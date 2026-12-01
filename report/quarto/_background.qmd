@@ -27,8 +27,6 @@ We suggest addressing it with the standard workflow for analysing observational 
 The first concern is selection bias.
 Forecasters choose whether and when to take part, and which targets to predict while they do, so each model is evaluated on its own self-selected set of forecasts.
 Those targets differ in how hard they are to predict, whether or not they were chosen for it, so any feature that makes a target easier or harder to predict can differ between models and bias a comparison between them.
-This is the problem of case mix in comparing hospitals: each treats its own catchment, so crude outcomes combine the quality of care with the risk of the patients treated.
-<!-- cite: case-mix (risk) adjustment in hospital comparisons, e.g. Iezzoni, Risk Adjustment for Measuring Health Care Outcomes -->
 Previous work demonstrates several factors producing variation among epidemiological forecast targets.
 Forecast performance is better under stable epidemic dynamics [@bracher2022], in larger populations [@lopez2024], where surveillance is timely and accurate [@reich2019; @holcomb2023], and where informative leading indicators exist [@delvalle2018].
 Predictive difficulty also varies systematically between pathogens and between seasons of the same pathogen [@metcalf2017].
