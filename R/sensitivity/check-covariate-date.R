@@ -1,4 +1,4 @@
-# Sensitivity: covariates before the forecast date vs at the target date (#187)
+# Sensitivity: covariates before the forecast date vs at the target date
 #
 # The primary model adjusts for incidence, trend and variant phase in the week
 # ending 8 days before the forecast date (target_end_date - (horizon + 1)

@@ -1,4 +1,4 @@
-# Refit the primary and the sensitivity analyses the manuscript cites (#205).
+# Refit the primary and the sensitivity analyses the manuscript cites.
 #
 # Primary: growth by outcome, without single or multi-country (dropped as a
 # consequence of selection into target; see NEWS). Then, on the log scale:

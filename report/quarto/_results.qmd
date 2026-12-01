@@ -23,7 +23,7 @@ source(here("R", "plot-model-results.R"))
 # source(here("R", "analysis-model.R")) 
 # model_wis(scoring_scale = "log", output_dir = "output")
 
-scores <- process_data(scoring_scale = "log")
+scores <- process_data(scoring_scale = "log", covariate_date = "target")
 ensemble <- scores |>
   filter(grepl("EuroCOVIDhub-ensemble", Model))
 scores <- scores |>
@@ -226,7 +226,7 @@ p_swim <- model_weeks |>
 
 # How thin the sample becomes once cross-classified by the categorical
 # covariates, i.e. what a stratified analysis would have to work with.
-# The model uses continuous growth (#201); a stratified analysis would have to
+# The model uses continuous growth; a stratified analysis would have to
 # bin it, so the strata use the +/-5% categorical trend in its place.
 # Uses the covariates as the model does: a week before the forecast date,
 # forecasts missing a covariate dropped (as in model_wis()).
@@ -409,7 +409,7 @@ plot_method_target(results$method_by_target)
 #### Epidemic context of forecast performance
 
 Features of the forecast target were associated with larger differences in performance than model structure.
-<!-- S (#201) replaces the stable/increasing trend sentence: growth effect by outcome (@fig-growth); quote growth_ratios (chunk below) at each outcome's growth quartiles, e.g. growth_ratios["Cases_q25", "ratio_ci"]; shape: opposite by outcome, case forecasts worse in decline (q25 1.05, q75 0.90) and death forecasts worse in growth (q25 0.94, q75 1.03); intervals too narrow given residuals shared within target weeks (Discussion #200) -->
+<!-- S replaces the stable/increasing trend sentence: growth effect by outcome (@fig-growth); quote growth_ratios (chunk below) at each outcome's growth quartiles, e.g. growth_ratios["Cases_q25", "ratio_ci"]; shape: opposite by outcome, case forecasts worse in decline (q25 1.05, q75 0.90) and death forecasts worse in growth (q25 0.94, q75 1.03); intervals too narrow given residuals shared within target weeks -->
 
 ```{r}
 #| label: fig-growth

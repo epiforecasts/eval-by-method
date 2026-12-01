@@ -1,7 +1,7 @@
 # Aim: describe interval score in terms of model structure and country target type
 # Load data:
 # source(here::here("R", "process-data.R"))
-# scores <- process_data(scoring_scale = "log")
+# scores <- process_data(scoring_scale = "log", covariate_date = "target")
 library(here)
 library(dplyr)
 library(purrr)
