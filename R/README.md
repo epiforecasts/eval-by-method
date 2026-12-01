@@ -32,8 +32,6 @@ Robustness checks reported in the supplement.
 
 | Script | Purpose |
 |---|---|
-| `check-link-robustness.R` | Robustness of results to the model link function |
-| `model-logresp.R` | Log-response sensitivity arm of the GAMM |
 | `model-building.qmd` | Notebook documenting the model specifications tried |
 
 ## Data flow

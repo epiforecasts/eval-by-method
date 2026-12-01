@@ -112,6 +112,29 @@ download_obs <- function(data_type = "death") {
   write_csv(obs, here("data", paste0("observed-", data_type, ".csv")))
 }
 
+# Hub data anomalies -------------------------------------------------------
+# Location-weeks the Hub flagged in real time and excluded from its own
+# evaluation. Keeps cases and deaths only. Drops "Replaced data source": those
+# rows mark weeks before the Hub switched a country away from JHU data, and
+# this analysis scores against JHU throughout.
+download_anomalies <- function() {
+  anomalies <- read_csv(paste0(
+    "https://raw.githubusercontent.com/covid19-forecast-hub-europe/",
+    "covid19-forecast-hub-europe/main/data-truth/anomalies/anomalies.csv"
+  ), show_col_types = FALSE) |>
+    filter(target_variable %in% c("inc case", "inc death"),
+           anomaly != "Replaced data source") |>
+    transmute(
+      epi_target = if_else(target_variable == "inc case", "Cases", "Deaths"),
+      location, target_end_date,
+      anomaly = if_else(anomaly == "large data revision",
+                        "Large revision", "Other")
+    ) |>
+    distinct()
+  write_csv(anomalies, here("data", "anomalies.csv"))
+  invisible(anomalies)
+}
+
 # Population data ---------------------------------------------------------
 download_pop <- function() {
   read_csv(paste0(

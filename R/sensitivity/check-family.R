@@ -9,7 +9,7 @@
 #      downweight the tail, not represent the skew, and they put support on
 #      negative values, which is wrong for a strictly positive score.
 #
-#   2. 553 forecasts (0.27%) have WIS exactly 0, as perfect predictions of
+#   2. 555 forecasts (0.27%) have WIS exactly 0, as perfect predictions of
 #      zero-incidence targets, almost all deaths in small countries (Iceland,
 #      Liechtenstein, Malta). Gamma has no support at zero, so those arms add a
 #      1e-7 constant to every score, which parks the zeros at log(1e-7) = -16.1,
@@ -19,9 +19,9 @@
 #      those forecasts as what they are. The primary specification therefore
 #      keeps the exact zeros, and the "tweedie-offset" arm shows what adding the
 #      constant back would cost.
-# Using gaussian(link = "log") leaves strongly skewed
-# deviance residuals (skew ~5.8, kurtosis ~77), which is a poor description of
-# the outcome.
+# The first specification used gaussian(link = "log"), which left strongly
+# skewed deviance residuals (skew ~5.9, kurtosis ~71). It is misspecified for
+# this outcome and no longer fitted here (see git history).
 #
 # Run: source(here::here("R", "sensitivity", "check-family.R")); check_family()
 
@@ -36,11 +36,9 @@ source(here("R", "analysis-model.R")) # m.formula_joint, archive_diagnostics()
 
 # Candidate families. `offset` records whether a 1e-7 constant is added to every
 # score for that arm, displacing the exact zeros. It is required for Gamma,
-# which has no support at zero, and retained for the Gaussian arm so the two
-# comparison families see the same response. The Tweedie arms are fitted both
+# which has no support at zero. The Tweedie arms are fitted both
 # ways to show what the constant costs.
 .family_candidates <- list(
-  list(label = "gaussian-log",    family = quote(gaussian(link = "log")), offset = TRUE),
   list(label = "gamma-log",       family = quote(Gamma(link = "log")),    offset = TRUE),
   list(label = "tweedie-log",     family = quote(tw(link = "log")),       offset = FALSE),
   list(label = "tweedie-offset",  family = quote(tw(link = "log")),       offset = TRUE)
@@ -48,13 +46,7 @@ source(here("R", "analysis-model.R")) # m.formula_joint, archive_diagnostics()
 
 check_family <- function(candidates = .family_candidates,
                          spec_prefix = "family") {
-  m.data <- process_data(scoring_scale = "log") |>
-    filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
-    filter(!is.na(wis)) |>
-    mutate(
-      Epi_target = as.factor(epi_target),
-      Incidence = log(Incidence + 1)
-    )
+  m.data <- model_data(scoring_scale = "log")
 
   results <- map(candidates, \(cand) {
     message("-------- fitting family: ", cand$label)
