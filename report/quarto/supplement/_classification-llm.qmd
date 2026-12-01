@@ -36,7 +36,7 @@ llm_runs <- read_csv(file.path(llm_dir, "llm-runs.csv"),
                      show_col_types = FALSE) |>
   filter(model_abbr %in% llm_models$model_abbr)
 
-raters <- c("KS", "RB", "SF", "JM")
+raters <- c("KS", "FB", "SF", "JM")
 llm_cats <- c("Agent-based", "Mechanistic", "Semi-mechanistic",
               "Statistical", "Judgement", "Ensemble",
               "Insufficient information")
@@ -152,7 +152,7 @@ tibble(
 ```{r}
 #| label: fig-supp-llm-raters
 #| fig-cap: >-
-#|   Labels for each of the 48 models analysed, from each human rater (KS, RB,
+#|   Labels for each of the 48 models analysed, from each human rater (KS, FB,
 #|   SF, JM), the human majority used in the analysis, and each of 3 LLM runs.
 #|   Rows are grouped by the human majority; within each group, models where
 #|   the LLM's modal label differs from the majority come first, marked with a
@@ -245,7 +245,7 @@ feat_long |>
 #| label: tbl-supp-llm-disputed
 #| tbl-cap: >-
 #|   Models where the LLM's modal label differs from the human majority, or
-#|   the human raters split. Votes in rater order KS, RB, SF, JM (codes as in
+#|   the human raters split. Votes in rater order KS, FB, SF, JM (codes as in
 #|   the rater figure; dash, no vote). LLM: modal label and runs agreeing, out
 #|   of 3. Rationale: from the first run giving the modal label, verbatim.
 

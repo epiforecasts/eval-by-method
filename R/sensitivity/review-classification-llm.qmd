@@ -49,10 +49,10 @@ cat_dark <- cat_levels[1:3] # categories printed in white text
 ```
 
 ```{r humans}
-# Human votes as entered (KS, RB, SF, JM), and the majority as used in the
+# Human votes as entered (KS, FB, SF, JM), and the majority as used in the
 # paper (classify_models(): EpiExpert as Judgement). EuroCOVIDhub-ensemble's
 # votes are "Other"; its majority is recoded to Ensemble, as in the plan.
-raters <- c("KS", "RB", "SF", "JM")
+raters <- c("KS", "FB", "SF", "JM")
 if (show_human) {
   source(here("R", "process-data.R"))
   votes <- read_csv(here("data", "model-classification.csv"),
@@ -319,7 +319,7 @@ ggplotly(p, tooltip = "text") |>
 ```{r disputed-heading, eval = show_human, results = "asis"}
 cat("\n\nFeatures for the disputed models: where the humans split or the LLM",
     "differs from the majority. Each row is labelled with the human votes",
-    "(KS RB SF JM) and the LLM label; rows are grouped by the categories in",
+    "(KS FB SF JM) and the LLM label; rows are grouped by the categories in",
     "dispute.\n\n")
 ```
 
@@ -331,7 +331,7 @@ disputed <- a48 |>
   filter(!unanimous | !agree) |>
   left_join(select(humans, model_abbr, all_of(raters)), by = "model_abbr") |>
   mutate(
-    pair = pmap_chr(list(KS, RB, SF, JM, llm_label), \(...) {
+    pair = pmap_chr(list(KS, FB, SF, JM, llm_label), \(...) {
       v <- unique(na.omit(c(...)))
       paste(v[order(match(v, cat_levels))], collapse = " vs ")
     }),
@@ -403,7 +403,7 @@ rr <- a48 |>
   filter(!agree | !unanimous) |>
   left_join(first_rationale, by = "model_abbr") |>
   mutate(Model = link(model_abbr),
-         `Votes (KS RB SF JM)` = vote_codes,
+         `Votes (KS FB SF JM)` = vote_codes,
          Majority = paste0(majority, if_else(tie, " (tie)", "")),
          LLM = paste0(llm_label, " (", runs_agreeing, "/", runs_done, ")"),
          Confidence = confidence,
@@ -415,7 +415,7 @@ for (g in c(FALSE, TRUE)) {
       "</strong></p>\n\n", sep = "")
   rr |>
     filter(agree == g) |>
-    select(Model, `Votes (KS RB SF JM)`, Majority, LLM, Confidence,
+    select(Model, `Votes (KS FB SF JM)`, Majority, LLM, Confidence,
            `LLM rationale`) |>
     kable(escape = FALSE) |>
     cat(sep = "\n")
@@ -492,10 +492,10 @@ overview <- ord |>
 cols <- c("Model", "Analysed")
 if (show_human) {
   overview <- overview |>
-    mutate(`Votes (KS RB SF JM)` = vote_codes,
+    mutate(`Votes (KS FB SF JM)` = vote_codes,
            Majority = paste0(majority, if_else(tie, " (tie)", "")),
            Agree = if_else(agree, "yes", "no"))
-  cols <- c(cols, "Votes (KS RB SF JM)", "Majority")
+  cols <- c(cols, "Votes (KS FB SF JM)", "Majority")
 }
 cols <- c(cols, paste("Run", seq_len(n_runs)), "Runs", "Confidence")
 if (show_human) cols <- c(cols, "Agree")

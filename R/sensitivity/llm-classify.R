@@ -26,7 +26,7 @@ llm_payload_fields <- c("model_abbr", "team_name", "model_name",
 
 # Columns and values that must never reach the LLM: rater-tab columns, the
 # classification tab's columns, and the category labels as column names
-llm_forbidden_fields <- c("KS", "RB", "SF", "JM", "model", "classification",
+llm_forbidden_fields <- c("KS", "FB", "SF", "JM", "model", "classification",
                           "method_type", "mathematical_type",
                           "empirical_type", "notes", "votes", "agreement",
                           "raters", "analysed")
