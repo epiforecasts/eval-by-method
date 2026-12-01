@@ -120,6 +120,9 @@ Median participation was `r model_forecasts[["Median"]]`% of available targets (
 
 We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
 Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models, `r n_semi_mech_split` of which drew one vote for a statistical structure.
+<!-- Draft (LLM text), for Kath to rewrite; numbers hardcoded from the supplement LLM review (llm-classification PR) -->
+The language model agreed with the majority classification for 44 of 48 models (Cohen's kappa 0.89).
+Where it differed, it labelled three semi-mechanistic models as mechanistic and one statistical model (8 forecasts) as semi-mechanistic; we kept the majority classifications.
 Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week.
 Mechanistic and semi-mechanistic models contributed `r p_by_method[["Mechanistic"]]`% and `r p_by_method[["Semi-mechanistic"]]`%, and agent-based and judgement models under 2% each.
 
