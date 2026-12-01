@@ -9,7 +9,7 @@ execute:
   message: false
 ---
 
-<!-- Stale (#201): the primary now uses step 4 with covariates in the week ending 8 days before the forecast date and missing weeks left missing; this notebook still uses the week ending the day before, carries missing weeks forward, and the scores before #203. To be reworked with the sensitivity refits. -->
+<!-- Stale: the primary now uses step 4 with covariates in the week ending 8 days before the forecast date and missing weeks left missing; this notebook still uses the week ending the day before, carries missing weeks forward, and the scores from before every forecast with an observed value was scored. To be reworked with the sensitivity refits. -->
 
 <!-- Fits are cached in output/sensitivity/trend-spec/<label>.rds and reused when the formula and n match. The first render fits every specification (slow); run it detached: -->
 <!-- nohup caffeinate -is quarto render R/sensitivity/check-trend-spec.qmd > output/logs/trend-spec_$(date +%F-%H%M).log 2>&1 & -->
@@ -84,7 +84,7 @@ at_week <- function(d, week_col, suffix) {
   left_join(d, cov, by = c("Epi_target", Location = "location",
                            setNames("week", week_col)))
 }
-scores <- process_data("log") |>
+scores <- process_data("log", covariate_date = "target") |>
   filter(!grepl("EuroCOVIDhub-ensemble", Model), !is.na(wis)) |>
   select(-any_of(c("Incidence", "Trend", "VariantPhase"))) |>
   mutate(Epi_target = epi_target,
@@ -275,7 +275,7 @@ In the first version of this work, we modelled these outcome-linked covariates a
 
 <!-- S2 consequence: forecaster's dilemma (Lerch et al. 2017): ___ -->
 
-After some discussion (#187), we decided to do things properly and include covariates at the forecast date. 
+After some discussion, we decided to do things properly and include covariates at the forecast date. 
 At the same time, there is still a meaningful interpretation of values by target date. It helps to adjust for performance as realised difficulty, versus predictable difficulty.
 
 | Question | Covariate timing | Use here |
@@ -438,7 +438,7 @@ fits[c("current", "forecast-date", "incidence-by")] |>
 
 <!-- P9 purpose: define growth -->
 
-<!-- S1 definition: average weekly change in log incidence over the past 3 weeks, ending in the last complete week before the forecast date (sbfnk, #187) -->
+<!-- S1 definition: average weekly change in log incidence over the past 3 weeks, ending in the last complete week before the forecast date (sbfnk) -->
 
 <!-- S2 notation, after the words: growth = (log(y_t + 1) - log(y_{t-3} + 1)) / 3 -->
 

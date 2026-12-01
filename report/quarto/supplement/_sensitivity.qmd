@@ -27,7 +27,7 @@ We present results from scoring forecast error on the natural scale (difference 
 #|   Participation and forecasts by model structure and epidemiological
 #|   outcome, scored on the natural scale.
 
-scores_natural <- process_data(scoring_scale = "natural")
+scores_natural <- process_data(scoring_scale = "natural", covariate_date = "target")
 ensemble_natural <- scores_natural |>
   filter(grepl("EuroCOVIDhub-ensemble", Model))
 scores_natural <- scores_natural |>
@@ -145,7 +145,7 @@ We tried several alternative model specifications.
 
 ### Covariate selection
 
-<!-- #201: Growth replaced the categorical Trend (all earlier versions); check V3 label and footnote -->
+<!-- Growth replaced the categorical Trend (all earlier versions); check V3 label and footnote -->
 
 | Domain              | Variable         | Model version | Impact   |
 |---------------------|------------------|---------------|----------|
@@ -167,7 +167,7 @@ We tried several alternative model specifications.
 
 ### Covariate timing
 
-<!-- TODO #187 (Kath to write) -->
+<!-- TODO (Kath to write) -->
 <!-- S1 what: refit with incidence, trend and variant phase in the target week, as in the first submission, instead of the week ending 8 days before the forecast date -->
 <!-- S2 interpretation: target-week covariates adjust for realised difficulty; the primary adjusts for difficulty predictable at the time -->
 <!-- S3 agreement: trend agrees in 38-61% of forecasts and variant phase in 75-91%, falling with horizon (output/sensitivity/covariate-date/covariate-agreement.csv) -->

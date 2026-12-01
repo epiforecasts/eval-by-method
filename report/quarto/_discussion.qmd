@@ -52,7 +52,7 @@ Model-based evaluation is flexible, and we developed the specification here over
 Varying the inclusion of some covariates, or excluding forecasts around data anomalies or with low counts, left the effects of model structure essentially unchanged (Supplement).
 Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
 We also compared adjusted rankings only against rankings by unadjusted LWIS, not against relative skill against a baseline model, the ranking hubs typically report.
-<!-- S (#194, Discussion #200) independence: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual (share of residual variance, @tbl-supp-clustering); so intervals for target-level effects (growth, incidence, variant phase, outcome) understate uncertainty, while structure intervals are already wide; a target-week random effect would absorb the target-level effects the covariates are there to explain -->
+<!-- S independence: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual (share of residual variance, @tbl-supp-clustering); so intervals for target-level effects (growth, incidence, variant phase, outcome) understate uncertainty, while structure intervals are already wide; a target-week random effect would absorb the target-level effects the covariates are there to explain -->
 <!-- S zeros: perfect forecasts of zero (0.27%, mostly deaths in the smallest countries, mostly one model) are more frequent than the Tweedie expects (@tbl-supp-zeros); a local misfit; the low-count refit, which drops 99% of them, left structure effects unchanged -->
 
 Our findings come from a single pathogen, collaborative project, and set of two outcomes over two years in Europe, and we did not test whether the same balance between target and method holds elsewhere.
@@ -83,14 +83,14 @@ A mixture model could let each forecast's error arise from one of several latent
 Simulation could then test whether a model-based evaluation recovers known differences between forecasters.
 Simulated forecasts with a known effect of method, made for targets of varying difficulty and with uneven participation, would show how far the approach separates the forecast-generating from the target-generating process.
 
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188): the paragraph on human involvement in forecasting -->
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd): the paragraph on human involvement in forecasting -->
 <!-- Note: [eval-by-design] is a placeholder citation key; add the reference once eval-by-design has one -->
 Finally, comparative evaluations could be designed with more formality from the start.
 Propensity score methods could weight each forecast by the probability that its model submitted for that target [@kahlert2017], and a fully specified causal estimand would describe both the forecast- and target-generating processes [@hernan2020].
 We set out these design principles for forecast evaluation separately [eval-by-design].
 
 <!-- ## D6 Conclusion -->
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188 M9, #174): the paragraph on matching the formality of design to the hypothesis -->
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd): the paragraph on matching the formality of design to the hypothesis -->
 
 We used a model-based evaluation to separate the effect of model structure from the difficulty of the targets each forecaster chose, across 48 models forecasting COVID-19 in 32 European countries.
 After adjustment, no model structure performed clearly differently from the average, while features of the forecast target explained more of the variation in performance, and individual model rankings shifted.

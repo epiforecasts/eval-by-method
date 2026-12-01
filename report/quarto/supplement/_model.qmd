@@ -175,7 +175,7 @@ plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
 
 ### Model checks
 
-<!-- S what: deviance residuals of exact zeros depend only on the fitted mean, so the 555 zero scores form the band at the foot of @fig-supp-diagnostics (#194); randomised quantile residuals (Dunn & Smyth 1996) place each score at its percentile in the distribution the model predicts for it, uniform if the model is right, shown as a normal quantile -->
+<!-- S what: deviance residuals of exact zeros depend only on the fitted mean, so the 555 zero scores form the band at the foot of @fig-supp-diagnostics; randomised quantile residuals (Dunn & Smyth 1996) place each score at its percentile in the distribution the model predicts for it, uniform if the model is right, shown as a normal quantile -->
 <!-- S finding: away from zero, quantile residuals follow the normal line (@fig-supp-rq); zeros stay in the far lower tail because the fitted Tweedie (p near 2) expects almost none of them (@tbl-supp-zeros) -->
 <!-- S which zeros: perfect forecasts of zero, mostly deaths in Iceland and Liechtenstein and cases in Greece, 365 from one model (USC-SIkJalpha); 0.27% of forecasts, so a local misfit -->
 

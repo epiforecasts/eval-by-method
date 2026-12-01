@@ -11,7 +11,7 @@ Collaborative infectious disease forecast hubs, alongside their aim of supportin
 To learn from evaluating these forecasts, we need to explain variation in a way that points to the processes generating forecast performance.
 We consider that a causal framework of forecast performance should include two such data generating processes: the process of creating a forecast, such as choice of model structure; and the process that creates the observed predictive target, such as epidemic dynamics and observation.
 Distinguishing the two separates what changes to the forecasting process could improve from the limits to predictability set by the target.
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd; #188): @fig-processes and the sentence citing it -->
+<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd): @fig-processes and the sentence citing it -->
 
 So far, there is no clear evidence on which features of the forecasting process improve performance.
 Model structure is the most consistently recorded aspect of the forecasting process, and evidence on it is mixed.

@@ -44,7 +44,7 @@ One of the most unsettled parts of our model specification was how we accounted 
 We have 48 individual models, predicting for any of {1, 2, 3, 4} weeks' horizon.
 
 This is also complicated by finding (rather late) that `r nrow(partial)` of `r nrow(coverage)` models did not forecast all four horizons.
-We originally specified that these would be excluded, but it turns out I hadn't implemented that properly so these have accidentally always been in our analysis (#180).
+We originally specified that these would be excluded, but it turns out I hadn't implemented that properly so these have accidentally always been in our analysis.
 Assuming we now want to keep these in, it makes checking the specification of model/horizon question slightly more relevant.
 
 ## Assumptions
@@ -218,7 +218,7 @@ Before that, horizon had a shared effect only, with no per-model variation.
 +----------------+----------------+--------------------------------------------------------+---------------------------------------------------------------------------------------------------+
 | 55f0c4a        | 2025-02-06     | `s(Horizon, k=3, by=Model)`, numeric                   |                                                                                                   |
 +----------------+----------------+--------------------------------------------------------+---------------------------------------------------------------------------------------------------+
-| d3c3299        | 2025-03-03     | `s(Horizon, k=3, by=Model, bs="sz")`                   | closes #57, which asked for an `fs` or `sz` spline centred against the model intercept            |
+| d3c3299        | 2025-03-03     | `s(Horizon, k=3, by=Model, bs="sz")`                   | the requested `fs` or `sz` spline centred against the model intercept            |
 +----------------+----------------+--------------------------------------------------------+---------------------------------------------------------------------------------------------------+
 | ab1316d        | 2026-01-04     | univariate: `s(Horizon, Model, bs="sz")`               | a genuine `sz` term, univariate model only                                                        |
 +----------------+----------------+--------------------------------------------------------+---------------------------------------------------------------------------------------------------+

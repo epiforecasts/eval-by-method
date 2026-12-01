@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: process_data() defaults to the covariate week; issue numbers removed
+
+`R/process-data.R`, `R/analysis-model.R`, `R/sensitivity/`, `report/quarto/`, `slides/lab-meeting.qmd`, `CLAUDE.md`
+
+`process_data()` now defaults to `covariate_date = "forecast"` (the week ending 8 days before the forecast date), matching the model. Calls that relied on the old target-week default now pass `covariate_date = "target"`, so descriptive tables and figures are unchanged. GitHub issue and PR numbers are removed from code comments, sentence plans and `CLAUDE.md`; `NEWS.md`, `submission/` and `attic/` keep them.
+
 ## Unreleased: Case-mix DAG and text review
 
 `R/dag-check.R`, `report/quarto/`, `report/references.bib`, `_quarto.yml`

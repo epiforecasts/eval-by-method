@@ -21,10 +21,10 @@ m.formula_joint <- wis ~
   s(Method, Epi_target, bs = "re") +
   # Epidemiological outcome (cases, deaths)^
   Epi_target +
-  # Incidence: log of incidence level, one smooth per outcome (#201)
+  # Incidence: log of incidence level, one smooth per outcome
   s(Incidence, by = Epi_target) +
   # Growth: average weekly change in log incidence over the past two
-  # weeks, one smooth per outcome (#201)
+  # weeks, one smooth per outcome
   s(Growth, by = Epi_target) +
   # Location: country location (random effect)
   s(Location, bs = "re") +
@@ -72,7 +72,7 @@ fit_wis <- function(formula, data, family_link = "log", ...) {
 # --- Data ---
 # Forecasts as the joint model sees them. Shared by model_wis() and the
 # sensitivity scripts, so every fit uses the primary's covariate week unless
-# told otherwise (process_data()'s own default is the target week).
+# told otherwise.
 model_data <- function(scoring_scale = "log",
                        covariate_date = "forecast",
                        covariate_lag_weeks = 1) {
@@ -102,7 +102,7 @@ model_data <- function(scoring_scale = "log",
 # and saves results. Takes a spec_label to archive diagnostics for comparison.
 # covariate_date ("target" or "forecast") and covariate_lag_weeks set which
 # week incidence, trend and variant phase describe. The primary model uses the
-# week ending 8 days before the forecast date; see process_data() and #187.
+# week ending 8 days before the forecast date; see process_data().
 # data_filter: optional function taking and returning the model data, applied
 # before fitting (see R/sensitivity/check-anomalies.R).
 model_wis <- function(
@@ -264,7 +264,7 @@ model_wis <- function(
 # --- Randomised quantile residuals (Dunn & Smyth 1996) ---
 # Each score's percentile in the Tweedie distribution the fit predicts for it,
 # as a standard normal quantile. Deviance residuals of exact zeros depend only
-# on the fitted mean and form a band (#194); here a zero takes a random
+# on the fitted mean and form a band; here a zero takes a random
 # percentile between 0 and its predicted probability of zero.
 # Tweedie fits only.
 quantile_residuals <- function(fit, seed = 1) {

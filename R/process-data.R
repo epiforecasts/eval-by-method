@@ -50,7 +50,7 @@ classify_models <- function(file = here("data", "model-classification.csv"),
 #     alone), see report/quarto/supplement/_covariates.qmd
 #   - VariantPhase: dominant variant phase
 # Missing weeks stay missing: Trend and Growth are NA wherever the weeks they
-# read include one. Joined to each forecast by process_data() (#187, #201).
+# read include one. Joined to each forecast by process_data().
 observed_covariates <- function(growth_weeks = c(Cases = 2, Deaths = 2)) {
   stopifnot(setequal(names(growth_weeks), c("Cases", "Deaths")))
   obs <- c(Cases = "case", Deaths = "death") |>
@@ -89,10 +89,9 @@ observed_covariates <- function(growth_weeks = c(Cases = 2, Deaths = 2)) {
 # Get scores for all forecasts; and add explanatory variables in a single dframe
 # covariate_date: which week the target-specific covariates (incidence, trend,
 #   variant phase) describe.
+#   - "forecast" (default): a week before the forecast date, so covariates use
+#     only information available to the forecaster (the forecaster's dilemma)
 #   - "target": the target week being forecast (uses the observed outcome)
-#   - "forecast": a week before the forecast date, so covariates use only
-#     information available to the forecaster. See issue #187 (forecaster's
-#     dilemma).
 # covariate_lag_weeks: with "forecast", how many weeks before the week ending
 #   the day before the forecast date. That week was at best partly reported
 #   when the forecast was made, so the model uses 1: the week ending 8 days
@@ -100,10 +99,10 @@ observed_covariates <- function(growth_weeks = c(Cases = 2, Deaths = 2)) {
 #   the week ending the day before. Ignored with "target".
 # growth_weeks: weeks over which growth is averaged, per outcome; passed to
 #   observed_covariates().
-# The default here is "target", which describes the target week, for the
-# descriptive tables and figures; model_wis() sets its own default.
+# The default matches the model. Descriptive tables and figures that describe
+# the target week pass covariate_date = "target".
 process_data <- function(scoring_scale = "log",
-                         covariate_date = c("target", "forecast"),
+                         covariate_date = c("forecast", "target"),
                          covariate_lag_weeks = 1,
                          growth_weeks = c(Cases = 2, Deaths = 2)) {
   covariate_date <- match.arg(covariate_date)

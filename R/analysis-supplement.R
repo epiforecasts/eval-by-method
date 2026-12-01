@@ -1,7 +1,7 @@
 # Scope: supplementary descriptive tables
 # Load data:
 # source(here("R", "process-data.R"))
-# scores <- process_data(scoring_scale = "log")
+# scores <- process_data(scoring_scale = "log", covariate_date = "target")
 library(here)
 library(dplyr)
 library(purrr)
