@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Case-mix DAG and text review
+
+`R/dag-check.R`, `report/quarto/`, `report/references.bib`, `_quarto.yml`
+
+The causal diagram is reduced to five nodes: team characteristics (unmeasured), model structure, forecasts submitted (conditioned on: joined the Hub, then chose targets), target features (adjusted for), and the score. Teams are not assumed to choose targets for their difficulty; the targets they chose differ in it, so restricting to submitted forecasts links structure to difficulty, as case mix does in hospital comparisons. Adjusting for target features closes that path; team characteristics leave no valid adjustment set, so the text reports a partial association. The figure is drawn with `ggplot2` from `dagitty` coordinates, and single or multi-country and modeller strategy are no longer nodes. Background, Methods, Discussion and the Supplement's covariate selection now use the case-mix framing and separate participation from target choice; the Discussion adds selection on expected difficulty (confounding by indication) as an alternative it cannot rule out. Methods and Results now name the model checks and the anomaly, low-count and covariate-timing sensitivity analyses. A copy-edit pass across the main text and Supplement tightens wording without changing results.
+
 ## Unreleased: Sensitivity code on the primary specification
 
 `R/analysis-model.R`, `R/utils-data.R`, `R/sensitivity/`, `data/anomalies.csv`, `attic/`, `CLAUDE.md`, `R/README.md`

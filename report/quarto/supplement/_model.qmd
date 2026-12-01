@@ -3,7 +3,7 @@ The first aimed to evaluate both model structure and geographic target specifici
 The second substantially revised the aim and scope:
 
 -   Limited aim to developing the use of a modelling approach to evaluate forecast performance
--   Specified a single response (model structure) and treating other covariates as confounding factors
+-   Specified a single exposure (model structure), treating other covariates as confounders
 -   Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
 -   More extensive model checking and diagnostics to address highly skewed residuals
 
@@ -11,27 +11,29 @@ See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-fo
 
 ## Covariate selection
 
-We aimed to assess the direct relationship betwen Method (i.e. model structure), and LWIS.
-We show the assumptions underlying our strategy in the causal diagram in the main text (Figure 1).
-We emphasise that model specification is extremely flexible, and we approach this work is exploratory rather than fully inferential.
+We aimed to estimate the association between model structure and LWIS, under the assumptions in the causal diagram in the main text (Figure 1).
+Model specification is flexible, and we treat this work as exploratory rather than confirmatory.
 
-The epidemiological outcome enters the diagram as a confounder rather than simply a covariate.
-Forecasters chose which outcomes to submit predictions for, and that choice is associated with model structure, opening a backdoor path from structure to the score through modeller strategy.
-The outcome also changes the scale and reporting characteristics of the series being scored.
+Selection into the forecast set had two steps: each team chose whether and when to join the Hub, and then which targets (countries, outcomes and horizons) to forecast while it took part.
+We did not assume that targets were chosen for their difficulty, but they differ in it.
+Because the analysis includes only submitted forecasts, it conditions on submission, a common effect of the team and the target, and so links a team's model structure to the difficulty of the targets it forecast.
+This is the case-mix problem in comparing hospitals, and adjusting for features of the target closes this path.
 
 The joint model therefore adjusts for:
 
--   Forecast target difficulty (which block backdoor paths from epidemic dynamics into the score), as:
+-   Target features (case mix), as:
     -   `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
--   Forecaster strategy, as:
+-   Individual model, as a clustering term:
     -   `Model`
 
-<!-- S DAG redraw pending (whiteboard): rewrite the adjustment-set sentences for the DAG with selection into Hub and into target -->
-We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it reflects the selection of targets rather than a fixed feature of the model.
-It returns no valid adjustment set for the total effect: modeller strategy is unobserved and confounds model structure with the choice of geographic scope, so no set of measured covariates blocks that path.
-This is why we report a partial, direct association throughout rather than a total effect, and why residual confounding by unmeasured forecaster characteristics remains a limitation.
+Unmeasured team characteristics, such as skill and capacity, may affect both the choice of model structure and performance.
+The individual-model term absorbs stable differences between models but not those correlated with structure, so no set of measured covariates closes this path, and the diagram has no valid adjustment set.
+We therefore report the partial association between model structure and LWIS with the measured covariates held fixed at their observed values, and residual confounding by team characteristics remains a limitation.
 
-Adjustment gives the partial association between model structure and LWIS with these covariates held fixed at their observed values.
+We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it is part of the selection rather than a feature of the model.
+
+The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target.
+If it did, selection would act like confounding by indication, and measured target features would only partly capture it.
 
 The joint model also fits an interaction between model structure and the epidemiological outcome, allowing a structure to predict one outcome relatively better than the other.
 This is effect modification rather than confounding.
@@ -61,7 +63,7 @@ Alternative specifications are compared in [`R/sensitivity/check-horizon-spec.qm
 
 ## Model fitting {#model-fitting}
 
-We noted our outcome of LWIS had a strongly skewed PDF.
+LWIS was strongly right-skewed (@fig-supp-fitting-density).
 
 ```{r}
 #| label: fig-supp-fitting-density
@@ -88,9 +90,9 @@ tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
 ```
 
 We therefore compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
-The Gamma and Tweedie families both accommodate a right-skewed positive outcome, and fit this data almost identically.
+The Gamma and Tweedie families both accommodate a right-skewed positive outcome.
 `mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
-The two fit this data almost identically, and both converge.
+The two fit these data almost identically, and both converge.
 We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the `r sum(results$data$wis == 0)` forecasts that score exactly zero to a value set by the size of that constant.
 
 ```{r}
@@ -151,7 +153,7 @@ We used the `mgcv` package v1.9-4 using R 4.5, with the formula:
 
 `r paste(deparse(results$formula), collapse = " ")`
 
-We assessed model fit visually plotting observed-versus-fitted values and inspecting residuals in Q-Q and histogram plots.
+We assessed model fit visually by plotting observed against fitted values and inspecting residuals in Q-Q and histogram plots.
 
 ```{r}
 #| label: fig-supp-diagnostics

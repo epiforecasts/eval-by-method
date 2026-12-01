@@ -5,8 +5,8 @@ We evaluated weekly forecasts of COVID-19 outcomes of incident cases and deaths,
 The Hub solicited real-time forecasts one to four weeks ahead.
 Any forecaster could participate, with no eligibility criteria.
 For this analysis, we excluded forecasts that did not report the full set of 23 quantiles or that were more than four weeks ahead.
-Models could forecast any subset of the four horizons, noting that 8 of 48 did not forecast all four.
-We also excluded the ensemble of all Hubs models.
+Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 48 models did not forecast all four horizons.
+We also excluded the Hub ensemble, which combines the other forecasts.
 Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 #### Outcome
@@ -39,8 +39,8 @@ We also included a random effect for target country, to account for residual pop
 We then considered observable time-varying factors associated with transmission dynamics.
 We included the count of incident outcomes; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
 
-We considered whether these time-varying factors (incidence, growth, and variant phase) should be considered prospectively, from the forecaster's perspective, or retrospectively, from the perspective of the target outcome.
-Here, we included covariates in the week ending eight days before the forecast date, using finalised counts.
+These time-varying factors (incidence, growth, and variant phase) could be measured prospectively, from the forecaster's perspective, or retrospectively, at the target date.
+We measured them in the week ending eight days before the forecast date, using finalised counts.
 This accounted for information available to forecasters as they produced predictions.
 
 <!-- Open comment (review copy): most of this paragraph is really more of a discussion point -->
@@ -50,7 +50,11 @@ This would help demonstrate the difficulty of a target in retrospect.
 However, conditioning on values that were not available in the forecaster's information set would weight scores by realised outcomes, therefore biasing an evaluation of forecaster accuracy independent of that outcome (analogous to the "forecaster's dilemma" [@lerch2017]).
 We intended to account for prospective, predictable difficulty shared among forecasters, therefore we included covariates as known before the forecast date.
 
-We assessed the direct effect of model structure on LWIS, as set out in the directed acyclic graph in @fig-dag.
+We set out our assumptions in a directed acyclic graph (@fig-dag).
+Each team chose whether and when to take part, and which targets to forecast, and those targets differ in difficulty.
+Analysing only submitted forecasts therefore links a team's model structure to the difficulty of its targets; adjusting for features of the target closes this path.
+Unmeasured team characteristics, such as skill and capacity, could affect both model structure and performance, so no set of measured covariates identifies a causal effect of structure.
+We therefore estimated the effect of model structure on LWIS conditional on the measured covariates, and treat residual confounding by team characteristics as a limitation.
 
 ```{r}
 #| label: fig-dag
@@ -58,10 +62,10 @@ We assessed the direct effect of model structure on LWIS, as set out in the dire
 #| message: false
 #| warning: false
 #| fig-cap: >-
-#|   Directed acyclic graph of the processes generating forecast performance.
-#|   The forecast-generating process (model structure, individual model, single or multiple countries, forecast horizon) and the target-generating process (epidemiological outcome, incidence, growth, variant phase, location) each affect the realised score (LWIS).
-#|   Forecasters' choice of targets links the two processes, and unobserved team characteristics may affect both model structure and performance.
-#|   We estimate the direct effect of model structure on LWIS, adjusting for the other observed factors.
+#|   Directed acyclic graph of the assumed causes of forecast performance (LWIS).
+#|   Each team chose whether and when to join the Hub and which targets to forecast, and the analysis includes only submitted forecasts.
+#|   Target features (epidemiological outcome, country, forecast horizon, variant phase, incidence and growth) affect both which targets were forecast and the score, so restricting to submitted forecasts links model structure to target difficulty; adjusting for target features closes this path.
+#|   Unmeasured team characteristics may affect both model structure and performance; the individual-model term absorbs stable differences between models, but not those correlated with structure.
 
 source(here::here("R", "dag-check.R"))
 p
@@ -118,17 +122,16 @@ $f_{\text{Horizon}}$ was a smooth of horizon shared by all models.
 Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
 The two horizon smooths each used four basis functions.
 
-To assess confounding, we also fitted univariate models to provide a comparison between unadjusted and adjusted estimates of the effect of model structure on LWIS.
+To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.
 We report each categorical effect as a ratio: the exponentiated random effect, which multiplies the expected LWIS relative to the average, with all other terms held fixed (a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
 We report each individual model's effect as its average deviation from the shared horizon curve, over the horizons it forecast.
 
-<!-- Note (#194): name the checks run once model-checks merges: randomised quantile residuals, k-index, concurvity, residual clustering by target week; plots in the Supplement -->
-We checked fit by visual inspection of residuals.
+We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
 
 ### Sensitivity analysis
 
-We repeated the analysis on natural-scale WIS; refitted with a Gamma in place of the Tweedie; varied the inclusion of some covariates and the horizon specification; and referenced time-varying covariates to the target date rather than the forecast date.
-We report all sensitivity analysis in the Supplement.
+We repeated the analysis on natural-scale WIS; excluded forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; refitted with a Gamma in place of the Tweedie; varied the inclusion of some covariates and the horizon specification; and measured time-varying covariates in the target week rather than before the forecast date.
+We report all sensitivity analyses in the Supplement.
 
 All data and code are publicly available online [@sherratt2025].

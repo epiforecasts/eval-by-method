@@ -4,7 +4,7 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 ## Partial effects across covariates
 
 Partial effect on forecast performance of key covariates included in the fully adjusted model for additional covariates.
-Partial effects of individual model structure and individual model are presented in the main text.
+Partial effects of model structure and of individual models are presented in the main text.
 
 (A) Country
 
