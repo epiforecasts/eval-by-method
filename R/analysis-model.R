@@ -193,8 +193,11 @@ model_wis <- function(
   # average forecast, on the link (log) scale
   smooths <- outcome_smooth_curves(m.fits_joint, m.data, mean_rows)
 
-  # Extract model checks
-  checks <- k.check(m.fits_joint)
+  # Extract model checks: basis dimension and pairwise concurvity
+  checks <- list(
+    k = k.check(m.fits_joint),
+    concurvity = concurvity(m.fits_joint, full = FALSE)$estimate
+  )
   formula <- m.fits_joint$formula
   results <- list(
     data = m.data,
@@ -212,12 +215,23 @@ model_wis <- function(
   saveRDS(results, here(output_dir, "results.rds"))
 
   # --- Diagnostics ---
-  # Observed vs fitted
+  # Observed vs fitted, residuals, and the keys to group residuals by
+  # target week or forecast origin
   stopifnot(nrow(m.data) == length(m.fits_joint$y))
+  rq <- quantile_residuals(m.fits_joint)
   fit_obs <- tibble::tibble(
     observed = m.fits_joint$y,
     fitted = fitted(m.fits_joint),
-    epi_target = m.data$epi_target
+    linear_predictor = m.fits_joint$linear.predictors,
+    resid_dev = residuals(m.fits_joint, type = "deviance"),
+    resid_rq = rq$resid,
+    p_zero = rq$p_zero,
+    epi_target = m.data$epi_target,
+    Location = m.data$Location,
+    target_end_date = m.data$target_end_date,
+    forecast_date = m.data$forecast_date,
+    Horizon = m.data$Horizon,
+    Model = m.data$Model
   )
   saveRDS(fit_obs, here(output_dir, "fit_obs.rds"))
 
@@ -227,14 +241,61 @@ model_wis <- function(
 
   # Keep a labelled copy plus summary statistics, so this fit stays comparable
   if (!is.null(spec_label)) {
-    archive_diagnostics(m.fits_joint, spec_label, scoring_scale, p)
+    archive_diagnostics(m.fits_joint, spec_label, scoring_scale, p,
+                        resid_rq = rq$resid)
   }
+}
+
+# --- Randomised quantile residuals (Dunn & Smyth 1996) ---
+# Each score's percentile in the Tweedie distribution the fit predicts for it,
+# as a standard normal quantile. Deviance residuals of exact zeros depend only
+# on the fitted mean and form a band (#194); here a zero takes a random
+# percentile between 0 and its predicted probability of zero.
+# Tweedie fits only.
+quantile_residuals <- function(fit, seed = 1) {
+  stopifnot(grepl("^Tweedie", fit$family$family))
+  p <- fit$family$getTheta(TRUE)
+  phi <- fit$sig2
+  y <- fit$y
+  mu <- fitted(fit)
+  lower <- ptweedie_cp(y, mu, phi, p)
+  upper <- ptweedie_cp(y, mu, phi, p, lower.tail = FALSE)
+  p_zero <- ptweedie_cp(0, mu, phi, p)
+  zero <- y == 0
+  set.seed(seed)
+  lower[zero] <- runif(sum(zero), 0, p_zero[zero])
+  # Read each residual from the nearer tail, so extreme scores stay finite
+  tiny <- .Machine$double.xmin
+  low <- lower < 0.5
+  resid <- numeric(length(y))
+  resid[low] <- qnorm(pmax(lower[low], tiny))
+  resid[!low] <- qnorm(pmax(upper[!low], tiny), lower.tail = FALSE)
+  list(resid = resid, p_zero = p_zero)
+}
+
+# Tweedie distribution function (1 < p < 2) as a compound Poisson-gamma:
+# N ~ Poisson(lambda) gamma-distributed jumps, so
+# P(Y <= y) = P(N = 0) + sum_n P(N = n) P(Gamma(n alpha, scale) <= y).
+# tweedie::ptweedie() is too slow, and fails, on the natural-scale scores;
+# this matches it to 1e-5 and returns the upper tail directly.
+ptweedie_cp <- function(y, mu, phi, p, lower.tail = TRUE) {
+  lambda <- mu^(2 - p) / (phi * (2 - p))
+  alpha <- (2 - p) / (p - 1)
+  scale <- phi * (p - 1) * mu^(p - 1)
+  n_max <- qpois(1 - 1e-15, max(lambda)) + 10
+  out <- if (lower.tail) dpois(0, lambda) else numeric(length(mu))
+  for (n in seq_len(n_max)) {
+    out <- out + dpois(n, lambda) *
+      pgamma(y, shape = n * alpha, scale = scale, lower.tail = lower.tail)
+  }
+  out
 }
 
 # --- More diagnostics ---
 # Archive under a stable label to compare successive model specs
 # Appends to output/diagnostics/fit-summary.csv
 archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
+                                resid_rq = NULL,
                                 dir = here("output", "diagnostics")) {
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   ggsave(file.path(dir, paste0(spec_label, "_", scoring_scale, "_check.png")),
@@ -246,6 +307,13 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
   centred <- r - mean(r)
   # Population (biased) moment estimates
   m2 <- mean(centred^2)
+  # Same moments of the randomised quantile residuals, when given
+  rq_moments <- c(skew = NA_real_, kurtosis = NA_real_)
+  if (!is.null(resid_rq)) {
+    q <- resid_rq[is.finite(resid_rq)] - mean(resid_rq[is.finite(resid_rq)])
+    rq_moments <- c(skew = mean(q^3) / mean(q^2)^(3 / 2),
+                    kurtosis = mean(q^4) / mean(q^2)^2)
+  }
   row <- tibble::tibble(
     spec_label = spec_label,
     scale = scoring_scale,
@@ -257,6 +325,8 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
     dev_expl = summary(fit)$dev.expl,
     resid_skew = mean(centred^3) / m2^(3 / 2),
     resid_kurtosis = mean(centred^4) / m2^2,
+    rq_skew = rq_moments[["skew"]],
+    rq_kurtosis = rq_moments[["kurtosis"]],
     fitted_on = as.character(Sys.Date())
   )
 

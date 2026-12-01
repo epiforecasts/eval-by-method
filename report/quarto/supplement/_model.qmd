@@ -170,3 +170,174 @@ knitr::include_graphics(here("output", "log", "plots", "check_joint.png"))
 plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
              scale_label = "LWIS")
 ```
+
+### Model checks
+
+<!-- S what: deviance residuals of exact zeros depend only on the fitted mean, so the 555 zero scores form the band at the foot of @fig-supp-diagnostics (#194); randomised quantile residuals (Dunn & Smyth 1996) place each score at its percentile in the distribution the model predicts for it, uniform if the model is right, shown as a normal quantile -->
+<!-- S finding: away from zero, quantile residuals follow the normal line (@fig-supp-rq); zeros stay in the far lower tail because the fitted Tweedie (p near 2) expects almost none of them (@tbl-supp-zeros) -->
+<!-- S which zeros: perfect forecasts of zero, mostly deaths in Iceland and Liechtenstein and cases in Greece, 365 from one model (USC-SIkJalpha); 0.27% of forecasts, so a local misfit -->
+
+```{r}
+#| label: fit-obs-load
+
+fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
+```
+
+```{r}
+#| label: fig-supp-rq
+#| fig-cap: >-
+#|   Randomised quantile residuals of the fitted model, by epidemiological outcome.
+#|   Left, quantile-quantile plot against the standard normal (1,000 quantiles per
+#|   outcome). Right, residuals against the linear predictor, as counts per bin;
+#|   red points are forecasts scoring exactly zero.
+
+rq_qq <- fit_obs |>
+  group_by(epi_target) |>
+  reframe(probability = ppoints(1000),
+          sample = quantile(resid_rq, probability, names = FALSE),
+          theoretical = qnorm(probability)) |>
+  ggplot(aes(theoretical, sample, colour = epi_target)) +
+  geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey40") +
+  geom_point(size = 0.6) +
+  scale_colour_manual(values = plot_config$epi_colours) +
+  labs(x = "Standard normal quantile", y = "Quantile residual",
+       colour = NULL) +
+  theme(legend.position = "bottom")
+
+rq_lp <- ggplot(fit_obs, aes(linear_predictor, resid_rq)) +
+  geom_bin_2d(bins = 80) +
+  geom_point(data = filter(fit_obs, observed == 0),
+             colour = "red", size = 0.6) +
+  geom_hline(yintercept = 0, lty = 2, colour = "grey40") +
+  scale_fill_gradient(low = "grey85", high = "black", trans = "log10") +
+  facet_wrap(~epi_target, ncol = 1) +
+  labs(x = "Linear predictor", y = "Quantile residual", fill = "Forecasts") +
+  theme(strip.background = element_blank())
+
+rq_qq + rq_lp
+```
+
+```{r}
+#| label: tbl-supp-zeros
+#| tbl-cap: >-
+#|   Forecasts scoring exactly zero, observed and expected under the fitted model.
+#|   Expected is the sum over forecasts of the model's probability of a zero score.
+
+fit_obs |>
+  group_by(Outcome = epi_target) |>
+  summarise(Forecasts = n(),
+            `Zero scores` = sum(observed == 0),
+            `Expected` = round(sum(p_zero), 1)) |>
+  kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
+  kable_styling(full_width = FALSE)
+```
+
+<!-- S what: basis dimension check (k-index below 1 with small p suggests residual pattern the smooth could pick up); low for incidence and growth; k = 20 left it low (0.82-0.83) and made the curves wiggly, so it reflects residuals shared within targets (below), not basis size -->
+<!-- S concurvity: how far each smooth is reproduced by another term; report the pairs that matter for adjustment (incidence with growth, location, variant phase) -->
+
+```{r}
+#| label: tbl-supp-k-check
+#| tbl-cap: >-
+#|   Basis dimension check for the smooth terms: basis size (k'), effective degrees
+#|   of freedom, k-index and its p-value.
+
+results$checks$k |>
+  as.data.frame() |>
+  tibble::rownames_to_column("Term") |>
+  filter(!is.na(`k-index`)) |>
+  transmute(Term, `k'` = .data[["k'"]], EDF = round(edf, 1),
+            `k-index` = round(`k-index`, 2),
+            `p-value` = format.pval(`p-value`, digits = 2, eps = 0.001)) |>
+  kable(align = c("l", "r", "r", "r", "r")) |>
+  kable_styling(full_width = FALSE)
+```
+
+```{r}
+#| label: tbl-supp-concurvity
+#| tbl-cap: >-
+#|   Pairwise concurvity (worst-case estimate) between the incidence and growth
+#|   smooths and the other target-level terms. Each value is the larger of the two
+#|   directions: how far one term can be reproduced by the other, from 0 (none) to 1.
+
+conc <- results$checks$concurvity
+pair_conc <- function(a, b) max(conc[a, b], conc[b, a])
+tribble(
+  ~Outcome, ~a, ~b,
+  "Cases", "s(Incidence):Epi_targetCases", "s(Growth):Epi_targetCases",
+  "Deaths", "s(Incidence):Epi_targetDeaths", "s(Growth):Epi_targetDeaths",
+  "Cases", "s(Incidence):Epi_targetCases", "s(Location)",
+  "Deaths", "s(Incidence):Epi_targetDeaths", "s(Location)",
+  "Cases", "s(Incidence):Epi_targetCases", "s(VariantPhase)",
+  "Deaths", "s(Incidence):Epi_targetDeaths", "s(VariantPhase)",
+  "Cases", "s(Growth):Epi_targetCases", "s(VariantPhase)",
+  "Deaths", "s(Growth):Epi_targetDeaths", "s(VariantPhase)"
+) |>
+  mutate(Concurvity = round(purrr::map2_dbl(a, b, pair_conc), 2),
+         Term = sub(":Epi_target.*", "", a),
+         With = sub(":Epi_target.*", "", b)) |>
+  select(Outcome, Term, With, Concurvity) |>
+  kable(align = c("l", "l", "l", "r")) |>
+  kable_styling(full_width = FALSE)
+```
+
+<!-- S what: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual, as do forecasts made from the same origin (@tbl-supp-clustering) -->
+<!-- S consequence: effective sample much smaller than 208k; intervals for target-level effects (growth, incidence, variant phase, outcome) too narrow; structure intervals already wide; target-week random effect tested and not adopted (absorbs the target-level effects the covariates are there to explain) -->
+<!-- S over time (@fig-supp-resid-target): where the shared residual concentrates, e.g. waves or reporting breaks in particular countries -->
+
+```{r}
+#| label: tbl-supp-clustering
+#| tbl-cap: >-
+#|   Share of the variance of the quantile residuals lying between groups of
+#|   forecasts, against the share expected by chance with that many groups,
+#|   (groups - 1) / (forecasts - 1). Target week is outcome, location and target
+#|   date; forecast origin is outcome, location and forecast date.
+
+between_share <- function(resid, group) {
+  group_mean <- ave(resid, group)
+  sum((group_mean - mean(resid))^2) / sum((resid - mean(resid))^2)
+}
+groupings <- list(
+  "Target week" = c("epi_target", "Location", "target_end_date"),
+  "Forecast origin" = c("epi_target", "Location", "forecast_date"),
+  "Forecast origin and horizon" =
+    c("epi_target", "Location", "forecast_date", "Horizon"),
+  "Model" = "Model"
+)
+purrr::imap(groupings, \(cols, name) {
+  group <- interaction(fit_obs[cols], drop = TRUE)
+  tibble(Grouping = name,
+         Groups = nlevels(group),
+         Share = round(between_share(fit_obs$resid_rq, group), 2),
+         `By chance` = round((nlevels(group) - 1) / (nrow(fit_obs) - 1), 2))
+}) |>
+  purrr::list_rbind() |>
+  kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
+  kable_styling(full_width = FALSE)
+```
+
+```{r}
+#| label: fig-supp-resid-target
+#| fig-cap: >-
+#|   Mean quantile residual of all forecasts for each target week, by
+#|   epidemiological outcome. Grey lines are countries; the coloured line is the
+#|   mean across countries.
+#| fig-height: 6
+
+resid_target <- fit_obs |>
+  group_by(epi_target, Location, target_end_date) |>
+  summarise(resid = mean(resid_rq), .groups = "drop")
+
+resid_target |>
+  ggplot(aes(target_end_date, resid)) +
+  geom_line(aes(group = Location), colour = "grey60", alpha = 0.4,
+            linewidth = 0.3) +
+  geom_line(data = resid_target |>
+              group_by(epi_target, target_end_date) |>
+              summarise(resid = mean(resid), .groups = "drop"),
+            aes(colour = epi_target), linewidth = 0.8) +
+  geom_hline(yintercept = 0, lty = 2, colour = "grey40") +
+  scale_colour_manual(values = plot_config$epi_colours, guide = "none") +
+  facet_wrap(~epi_target, ncol = 1) +
+  labs(x = NULL, y = "Mean quantile residual per target week") +
+  theme(strip.background = element_blank())
+```
