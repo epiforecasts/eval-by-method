@@ -1,0 +1,638 @@
+---
+title: "Selection into the forecast set: what did each model submit?"
+format:
+  html:
+    code-fold: true
+    toc: true
+    embed-resources: true
+execute:
+  warning: false
+  message: false
+---
+
+<!-- Exploratory, not for the paper. Plan: ~/.claude/plans/submission-model.md -->
+<!-- Fits are cached in output/sensitivity/submission/cache/ (gitignored) under a key that includes the primary fit's md5. The first render fits every model; run it detached: -->
+<!-- nohup caffeinate -is quarto render R/sensitivity/check-submission.qmd > outputs/logs/submission_$(date +%F-%H%M).log 2>&1 & -->
+
+```{r setup}
+library(here)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(readr)
+library(lubridate)
+library(arrow)
+library(ggplot2)
+library(mgcv)
+library(knitr)
+source(here("R", "process-data.R"))
+
+out_dir <- here("output", "sensitivity", "submission")
+cache_dir <- file.path(out_dir, "cache")
+dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+
+hub_start <- as.Date("2021-03-07") # first forecast date (Sunday)
+hub_end <- as.Date("2023-03-10")   # last target end date allowed by get_forecasts()
+hub_dates <- seq(hub_start, as.Date("2023-02-26"), by = "week")
+```
+
+## Primary fit fingerprint
+
+The grid is built from the primary fit's data. If that fit changes, the cached grid and fits no longer match it, so the render stops.
+
+```{r fingerprint}
+results_path <- here("output", "log", "results.rds")
+fingerprint <- tibble(
+  n_primary = nrow(readRDS(results_path)$data),
+  md5 = unname(tools::md5sum(results_path))
+)
+fp_path <- file.path(out_dir, "primary-fingerprint.csv")
+if (file.exists(fp_path)) {
+  fp_saved <- read_csv(fp_path, show_col_types = FALSE)
+  if (!identical(fp_saved$md5, fingerprint$md5) ||
+      fp_saved$n_primary != fingerprint$n_primary) {
+    stop("output/log/results.rds has changed since the grid was built: ",
+         "check the change, then delete ", fp_path, " and the cache to rebuild")
+  }
+} else {
+  write_csv(fingerprint, fp_path)
+}
+key <- substr(fingerprint$md5, 1, 8)
+kable(fingerprint)
+```
+
+## 1. At-risk grid
+
+```{r grid}
+grid_path <- file.path(cache_dir, paste0("grid-", key, ".parquet"))
+exclusions_path <- file.path(out_dir, "exclusions.csv")
+
+if (!file.exists(grid_path)) {
+  primary <- readRDS(results_path)$data |>
+    mutate(Model = as.character(Model), Location = as.character(Location))
+  models <- distinct(primary, Model, Method)
+  stopifnot(!anyDuplicated(models$Model))
+
+  # Scored forecasts of these models, before the primary's complete-case
+  # filter on covariates
+  scored_all <- process_data(scoring_scale = "log") |>
+    mutate(Model = as.character(Model), Location = as.character(Location)) |>
+    filter(Model %in% models$Model)
+  scored <- scored_all |>
+    filter(!is.na(wis)) |>
+    distinct(Model, epi_target, Location, Horizon, forecast_date)
+  # Scored with a missing WIS: submitted, but the forecast could not be
+  # scored (dropped by model_data())
+  score_na <- scored_all |>
+    filter(is.na(wis)) |>
+    distinct(Model, epi_target, Location, Horizon, forecast_date) |>
+    mutate(score_na = TRUE)
+
+  # Raw submissions, with get_forecasts()'s validation repeated: a model's
+  # forecast for one outcome, location and date is dropped when it has fewer
+  # than 23 distinct quantile values (counted as get_forecasts() counts them)
+  raw <- read_parquet(here("data", "covid19-forecast-hub-europe.parquet")) |>
+    filter(model %in% models$Model, grepl("inc (case|death)$", target)) |>
+    separate(target, into = c("horizon", "target_variable"),
+             sep = " wk ahead ") |>
+    mutate(horizon = as.numeric(horizon),
+           forecast_date = target_end_date - weeks(horizon) + days(1),
+           epi_target = if_else(target_variable == "inc case",
+                                "Cases", "Deaths")) |>
+    filter(forecast_date >= hub_start, target_end_date <= hub_end,
+           horizon <= 4)
+  raw_cells <- raw |>
+    group_by(model, epi_target, forecast_date, location) |>
+    mutate(invalid = length(unique(quantile)) < 23) |>
+    ungroup() |>
+    filter(horizon %in% 1:4) |>
+    distinct(Model = model, epi_target, Location = location,
+             Horizon = horizon, forecast_date, invalid)
+
+  # Observed truth at the target week
+  truth <- c(Cases = "case", Deaths = "death") |>
+    map(\(x) read_csv(here("data", paste0("observed-", x, ".csv")),
+                      show_col_types = FALSE)) |>
+    list_rbind(names_to = "epi_target") |>
+    transmute(epi_target, Location = location, target_end_date,
+              scorable = !is.na(observed))
+
+  # At-risk cells: each (outcome, location, horizon) a model ever forecast
+  # in the primary data, at every forecast date in the hub period
+  cells <- distinct(primary, Model, epi_target, Location, Horizon)
+  active <- primary |>
+    group_by(Model) |>
+    summarise(first = min(forecast_date), last = max(forecast_date))
+
+  grid <- cells |>
+    cross_join(tibble(forecast_date = hub_dates)) |>
+    left_join(active, by = "Model") |>
+    mutate(target_end_date = forecast_date + weeks(Horizon) - days(1),
+           in_active = forecast_date >= first & forecast_date <= last) |>
+    select(-first, -last) |>
+    left_join(mutate(scored, submitted = 1L),
+              by = c("Model", "epi_target", "Location", "Horizon",
+                     "forecast_date")) |>
+    left_join(raw_cells, by = c("Model", "epi_target", "Location", "Horizon",
+                                "forecast_date")) |>
+    left_join(truth, by = c("epi_target", "Location", "target_end_date")) |>
+    left_join(score_na, by = c("Model", "epi_target", "Location", "Horizon",
+                               "forecast_date")) |>
+    mutate(
+      submitted = coalesce(submitted, 0L),
+      scorable = coalesce(scorable, FALSE),
+      status = case_when(
+        target_end_date > hub_end ~ "outside hub window",
+        submitted == 1 ~ "submitted",
+        invalid %in% TRUE ~ "excluded: failed validation",
+        score_na %in% TRUE ~ "excluded: submitted, WIS missing",
+        !scorable ~ "excluded: not scorable",
+        !is.na(invalid) ~ "excluded: submitted, valid, scorable, not scored",
+        TRUE ~ "not submitted"
+      )
+    )
+
+  # Covariates at the week ending 8 days before the forecast date, as in
+  # process_data(covariate_date = "forecast", covariate_lag_weeks = 1)
+  grid <- grid |>
+    mutate(covariate_end_date = target_end_date - weeks(Horizon + 1)) |>
+    left_join(observed_covariates(),
+              by = c("epi_target", "Location" = "location",
+                     "covariate_end_date" = "target_end_date")) |>
+    select(-covariate_end_date, -Trend) |>
+    mutate(Incidence = log(Incidence + 1)) |>
+    left_join(models, by = "Model") |>
+    mutate(complete = !is.na(Incidence) & !is.na(Growth) &
+             !is.na(VariantPhase))
+
+  # Scored cells of these models that fall outside the grid
+  # (an outcome-location-horizon never in the primary data)
+  off_grid <- anti_join(scored, grid, by = c("Model", "epi_target", "Location",
+                                             "Horizon", "forecast_date"))
+
+  exclusions <- grid |>
+    count(status, in_active) |>
+    pivot_wider(names_from = in_active, values_from = n, values_fill = 0) |>
+    transmute(status, active_period = `TRUE`, whole_hub = `TRUE` + `FALSE`) |>
+    bind_rows(tibble(status = "scored but off the grid",
+                     active_period = nrow(off_grid),
+                     whole_hub = nrow(off_grid)))
+  write_csv(exclusions, exclusions_path)
+
+  grid |>
+    filter(status %in% c("submitted", "not submitted")) |>
+    select(-invalid, -scorable, -score_na, -status) |>
+    write_parquet(grid_path)
+
+  # Check against the primary: same rows, same covariates
+  check <- grid |>
+    filter(submitted == 1, complete) |>
+    full_join(primary |>
+                select(Model, epi_target, Location, Horizon, forecast_date,
+                       Incidence_p = Incidence, Growth_p = Growth,
+                       VariantPhase_p = VariantPhase),
+              by = c("Model", "epi_target", "Location", "Horizon",
+                     "forecast_date"))
+  stopifnot(
+    nrow(check) == nrow(primary),
+    isTRUE(all.equal(check$Incidence, check$Incidence_p)),
+    isTRUE(all.equal(check$Growth, check$Growth_p)),
+    identical(as.character(check$VariantPhase),
+              as.character(check$VariantPhase_p))
+  )
+  set.seed(1)
+  write_csv(slice_sample(check, n = 5) |>
+              select(Model, epi_target, Location, Horizon, forecast_date,
+                     Incidence, Incidence_p, Growth, Growth_p,
+                     VariantPhase, VariantPhase_p),
+            file.path(out_dir, "covariate-spot-check.csv"))
+}
+
+grid <- read_parquet(grid_path) |>
+  mutate(
+    Epi_target = factor(epi_target),
+    Location = factor(Location),
+    Model = factor(Model),
+    Method = factor(Method),
+    Time = as.numeric(forecast_date - hub_start) / 7,
+    ModelDate = factor(paste(Model, forecast_date))
+  )
+grid_active <- filter(grid, in_active)
+exclusions <- read_csv(exclusions_path, show_col_types = FALSE)
+```
+
+Cell status. Only "submitted" and "not submitted" stay in the grid. "Outside hub window" cells have targets after `r hub_end`, which `get_forecasts()` drops for every model.
+
+```{r exclusions}
+kable(exclusions)
+```
+
+```{r verification}
+# Expected rows: per model, active dates x ever-forecast cells, minus
+# cells excluded or outside the window
+cells_per_model <- grid |>
+  distinct(Model, epi_target, Location, Horizon) |>
+  count(Model, name = "cells")
+# Active period as set from the primary data (submitted, complete covariates)
+dates_per_model <- grid |>
+  filter(submitted == 1, complete) |>
+  group_by(Model) |>
+  summarise(first = min(forecast_date), last = max(forecast_date)) |>
+  mutate(dates = as.numeric(last - first) / 7 + 1)
+dropped_active <- sum(exclusions$active_period[
+  exclusions$status != "submitted" & exclusions$status != "not submitted" &
+    exclusions$status != "scored but off the grid"])
+verify <- tibble(
+  check = c("grid rows, active period",
+            "expected: sum of active dates x cells, minus dropped",
+            "submitted cells (any covariates)",
+            "submitted cells with complete covariates",
+            "primary fit rows",
+            "at-risk rows with missing covariates (bam drops), active",
+            "at-risk rows with missing covariates (bam drops), whole hub"),
+  n = c(nrow(grid_active),
+        sum(cells_per_model$cells * dates_per_model$dates) - dropped_active,
+        sum(grid$submitted),
+        sum(grid$submitted[grid$complete]),
+        fingerprint$n_primary,
+        sum(!grid_active$complete),
+        sum(!grid$complete))
+)
+kable(verify)
+stopifnot(verify$n[1] == verify$n[2], verify$n[4] == verify$n[5])
+kable(read_csv(file.path(out_dir, "covariate-spot-check.csv"),
+               show_col_types = FALSE),
+      caption = "Spot check: grid covariates against the primary data")
+```
+
+## 2. Describe
+
+```{r counts}
+n_models <- grid |>
+  distinct(Model, Method) |>
+  count(Method, name = "models")
+method_labels <- with(n_models, setNames(paste0(Method, " (", models, ")"),
+                                         Method))
+
+structure_counts <- grid |>
+  group_by(Method) |>
+  summarise(
+    models = n_distinct(Model),
+    forecasts = sum(submitted),
+    locations = n_distinct(Location[submitted == 1]),
+    active_weeks = n_distinct(ModelDate[in_active]),
+    cells_active = sum(in_active),
+    share_active = mean(submitted[in_active]),
+    cells_whole = n(),
+    share_whole = mean(submitted)
+  )
+write_csv(structure_counts, file.path(out_dir, "structure-counts.csv"))
+kable(structure_counts, digits = 3,
+      caption = "Per structure. active_weeks: model-weeks in each model's active period")
+```
+
+Growth and incidence quintiles are within outcome.
+
+```{r shares}
+grid_q <- grid |>
+  filter(complete) |>
+  group_by(epi_target) |>
+  mutate(growth_q = ntile(Growth, 5), incidence_q = ntile(Incidence, 5)) |>
+  ungroup()
+
+share_by <- function(data, var) {
+  data |>
+    mutate(level = as.character(.data[[var]])) |>
+    group_by(variable = var, level) |>
+    summarise(cells_active = sum(in_active),
+              share_active = mean(submitted[in_active]),
+              cells_whole = n(),
+              share_whole = mean(submitted), .groups = "drop")
+}
+shares <- c("Method", "epi_target", "Horizon", "growth_q", "incidence_q") |>
+  map(\(v) share_by(grid_q, v)) |>
+  list_rbind()
+write_csv(shares, file.path(out_dir, "shares.csv"))
+kable(shares, digits = 3)
+```
+
+```{r fig-growth-quintile}
+#| fig-cap: "Share of at-risk cells submitted by growth quintile (within outcome), a line per structure (models in brackets). Solid: active period; dashed: whole hub period."
+#| fig-width: 9
+#| fig-height: 4.5
+rate_growth <- grid_q |>
+  group_by(epi_target, Method, growth_q) |>
+  summarise(`Active period` = mean(submitted[in_active]),
+            `Whole hub` = mean(submitted), .groups = "drop") |>
+  pivot_longer(c(`Active period`, `Whole hub`), names_to = "denominator",
+               values_to = "share")
+p_growth <- ggplot(rate_growth,
+                   aes(growth_q, share, colour = Method,
+                       linetype = denominator)) +
+  geom_line() +
+  geom_point(size = 1) +
+  facet_wrap(~epi_target) +
+  scale_colour_viridis_d(labels = method_labels, end = 0.9) +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(x = "Growth quintile (1 = fastest decline)",
+       y = "Share of at-risk cells submitted",
+       colour = "Structure (models)", linetype = NULL) +
+  theme_minimal()
+ggsave(file.path(out_dir, "share-by-growth-quintile.png"), p_growth,
+       width = 9, height = 4.5, dpi = 200)
+p_growth
+```
+
+## 3. Model submission
+
+Logistic GAMM per at-risk cell. `ModelDate` (model by forecast date) holds the batch decision a team makes each week. `CountryTargets` is left out: it is defined from what each model submitted.
+
+```{r fit-helpers}
+formula_main <- submitted ~ Epi_target +
+  s(Growth, by = Epi_target) + s(Incidence, by = Epi_target) +
+  s(VariantPhase, bs = "re") + s(Location, bs = "re") +
+  s(Horizon, k = 4) + s(Time) +
+  s(Method, bs = "re") + s(Model, bs = "re") + s(ModelDate, bs = "re")
+
+# fs gives each structure its own growth curve and level, so the separate
+# s(Method, bs = "re") is dropped
+formula_method <- update(formula_main, . ~ . - s(Method, bs = "re") +
+                           s(Growth, Method, bs = "fs", k = 5))
+
+# Fit once and cache; reuse when formula and n match
+fit_cached <- function(label, formula, data, family = binomial()) {
+  path <- file.path(cache_dir, paste0(label, "-", key, ".rds"))
+  data <- droplevels(data)
+  if (file.exists(path)) {
+    fit <- readRDS(path)
+    if (identical(deparse(formula(fit)), deparse(formula)) &&
+        length(fit$y) == nrow(data)) {
+      return(fit)
+    }
+  }
+  message("fitting ", label, " on ", nrow(data), " rows")
+  fit <- bam(formula, data = data, family = family, method = "fREML",
+             discrete = TRUE, nthreads = 2)
+  saveRDS(fit, path)
+  fit
+}
+
+# Odds ratio over a covariate, relative to a reference value, holding the
+# other terms fixed and leaving out the random effects. CIs from the
+# difference of linear-predictor matrices, so they carry the reference's
+# uncertainty
+or_curve <- function(fit, data, var, at, ref, by = list()) {
+  re_terms <- c("s(VariantPhase)", "s(Location)", "s(Model)",
+                "s(ModelDate)", "s(Method)")
+  re_terms <- intersect(re_terms, map_chr(fit$smooth, "label"))
+  # One row with every predictor: numeric at its median, factors at their
+  # first level (only random-effect factors are left at that, and those
+  # terms are excluded); growth 0 and horizon 2 where present
+  vars <- all.vars(fit$pred.formula)
+  base <- map(set_names(vars), \(v) {
+    x <- data[[v]]
+    if (is.factor(x)) factor(levels(x)[1], levels = levels(x)) else median(x)
+  }) |>
+    as_tibble()
+  if ("Growth" %in% vars) base$Growth <- 0
+  if ("Horizon" %in% vars) base$Horizon <- 2
+  if (length(by) == 0) by <- list(.dummy = 1)
+  combos <- expand_grid(!!!by)
+  pmap(combos, \(...) {
+    cond <- list(...)
+    nd <- base
+    for (nm in setdiff(names(cond), ".dummy")) {
+      nd[[nm]] <- factor(cond[[nm]], levels = levels(data[[nm]]))
+    }
+    nd <- nd[rep(1, length(at) + 1), ]
+    nd[[var]] <- c(ref, at)
+    X <- predict(fit, nd, type = "lpmatrix", exclude = re_terms)
+    D <- sweep(X[-1, , drop = FALSE], 2, X[1, ])
+    est <- drop(D %*% coef(fit))
+    se <- sqrt(rowSums((D %*% vcov(fit)) * D))
+    tibble(!!!cond[names(cond) != ".dummy"], x = at,
+           or = exp(est), lower = exp(est - 1.96 * se),
+           upper = exp(est + 1.96 * se))
+  }) |>
+    list_rbind()
+}
+
+# Odds ratios: Deaths vs Cases, and each random-effect level vs the average
+odds_ratios <- function(fit, label) {
+  fe <- summary(fit)$p.table
+  deaths <- tibble(term = "Epi_target", level = "Deaths vs Cases",
+                   est = fe["Epi_targetDeaths", "Estimate"],
+                   se = fe["Epi_targetDeaths", "Std. Error"])
+  re <- gammit::extract_ranef(fit) |>
+    filter(group_var %in% c("Method", "VariantPhase", "Location")) |>
+    transmute(term = group_var, level = as.character(group), est = value, se)
+  bind_rows(deaths, re) |>
+    transmute(fit = label, term, level, or = exp(est),
+              lower = exp(est - 1.96 * se), upper = exp(est + 1.96 * se))
+}
+
+# Growth and incidence ranges for curves: 1st to 99th percentile per outcome
+ranges <- grid |>
+  filter(complete) |>
+  group_by(Epi_target) |>
+  summarise(g_lo = quantile(Growth, 0.01), g_hi = quantile(Growth, 0.99),
+            i_lo = quantile(Incidence, 0.01), i_hi = quantile(Incidence, 0.99),
+            i_med = median(Incidence))
+```
+
+```{r fits}
+d_active <- droplevels(filter(grid_active, complete))
+d_whole <- droplevels(filter(grid, complete))
+fits <- list(
+  active = fit_cached("main-active", formula_main, d_active),
+  whole = fit_cached("main-whole", formula_main, d_whole),
+  method = fit_cached("method-growth-active", formula_method, d_active)
+)
+
+# Model-date check: share of at-risk cells submitted per model, date and
+# outcome, on mean covariates. quasibinomial for overdispersion
+d_modeldate <- d_active |>
+  group_by(Model, Method, forecast_date, Epi_target, Time) |>
+  summarise(n_sub = sum(submitted), n_risk = n(),
+            Growth = mean(Growth), Incidence = mean(Incidence),
+            .groups = "drop") |>
+  mutate(n_not = n_risk - n_sub)
+formula_md <- cbind(n_sub, n_not) ~ Epi_target +
+  s(Growth, by = Epi_target) + s(Incidence, by = Epi_target) + s(Time) +
+  s(Method, bs = "re") + s(Model, bs = "re")
+fits$modeldate <- fit_cached("modeldate-active", formula_md, d_modeldate,
+                             family = quasibinomial())
+```
+
+### Growth and incidence
+
+Odds of submitting, relative to the same cell at zero growth (growth) or at the median log incidence for that outcome (incidence).
+
+```{r curves}
+curves_for <- function(fit, data, label) {
+  map(levels(data$Epi_target), \(o) {
+    r <- filter(ranges, Epi_target == o)
+    bind_rows(
+      or_curve(fit, data, "Growth", seq(r$g_lo, r$g_hi, length.out = 60),
+               ref = 0, by = list(Epi_target = o)) |>
+        mutate(variable = "Growth"),
+      or_curve(fit, data, "Incidence", seq(r$i_lo, r$i_hi, length.out = 60),
+               ref = r$i_med, by = list(Epi_target = o)) |>
+        mutate(variable = "Incidence (log)")
+    )
+  }) |>
+    list_rbind() |>
+    mutate(fit = label)
+}
+curves <- bind_rows(
+  curves_for(fits$active, d_active, "Cells, active period"),
+  curves_for(fits$whole, d_whole, "Cells, whole hub"),
+  curves_for(fits$modeldate, d_modeldate, "Model-date shares, active period")
+)
+write_csv(curves, file.path(out_dir, "or-curves.csv"))
+```
+
+```{r fig-curves}
+#| fig-cap: "Odds ratio of submitting across growth (reference 0) and log incidence (reference: median), by outcome. Random effects left out. Ribbons: 95% intervals."
+#| fig-width: 10
+#| fig-height: 6
+p_curves <- ggplot(curves, aes(x, or, colour = fit, fill = fit)) +
+  geom_hline(yintercept = 1, colour = "grey60") +
+  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.15, colour = NA) +
+  geom_line() +
+  facet_grid(Epi_target ~ variable, scales = "free_x") +
+  scale_y_log10() +
+  scale_colour_viridis_d(end = 0.8, aesthetics = c("colour", "fill")) +
+  labs(x = NULL, y = "Odds ratio of submitting", colour = NULL, fill = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+ggsave(file.path(out_dir, "or-curves.png"), p_curves,
+       width = 10, height = 6, dpi = 200)
+p_curves
+```
+
+```{r curve-points}
+# Odds ratios at growth quintile midpoints, for the summary
+growth_points <- grid |>
+  filter(complete) |>
+  group_by(Epi_target) |>
+  summarise(p10 = quantile(Growth, 0.1), p90 = quantile(Growth, 0.9))
+or_points <- map(names(fits)[names(fits) != "method"], \(f) {
+  data <- switch(f, active = d_active, whole = d_whole,
+                 modeldate = d_modeldate)
+  map(levels(data$Epi_target), \(o) {
+    gp <- filter(growth_points, Epi_target == o)
+    or_curve(fits[[f]], data, "Growth", c(gp$p10, gp$p90), ref = 0,
+             by = list(Epi_target = o)) |>
+      mutate(percentile = c("p10", "p90"))
+  }) |>
+    list_rbind() |>
+    mutate(fit = f)
+}) |>
+  list_rbind()
+write_csv(or_points, file.path(out_dir, "or-growth-percentiles.csv"))
+kable(or_points, digits = 3,
+      caption = "Odds ratio of submitting at the 10th and 90th percentile of growth, relative to zero growth")
+```
+
+### Categorical terms
+
+```{r odds-ratios}
+ors <- bind_rows(odds_ratios(fits$active, "active"),
+                 odds_ratios(fits$whole, "whole")) |>
+  left_join(n_models |> transmute(term = "Method", level = Method, models),
+            by = c("term", "level"))
+write_csv(ors, file.path(out_dir, "odds-ratios.csv"))
+kable(filter(ors, term != "Location"), digits = 3,
+      caption = "Odds ratios: Deaths vs Cases; random-effect levels vs the average level")
+```
+
+```{r fig-location}
+#| fig-cap: "Location odds ratios vs the average location, active-period fit."
+#| fig-height: 6
+ors |>
+  filter(term == "Location", fit == "active") |>
+  ggplot(aes(or, reorder(level, or))) +
+  geom_vline(xintercept = 1, colour = "grey60") +
+  geom_pointrange(aes(xmin = lower, xmax = upper), size = 0.2) +
+  scale_x_log10() +
+  labs(x = "Odds ratio of submitting", y = NULL) +
+  theme_minimal()
+```
+
+```{r fig-horizon-time}
+#| fig-cap: "Odds ratio of submitting by horizon (reference: 1 week) and calendar time (reference: hub start), active-period fit."
+#| fig-width: 9
+#| fig-height: 3.5
+ht <- bind_rows(
+  or_curve(fits$active, d_active, "Horizon", 1:4, ref = 1) |>
+    mutate(variable = "Horizon (weeks)"),
+  or_curve(fits$active, d_active, "Time", seq(0, max(d_active$Time), 1),
+           ref = 0) |>
+    mutate(variable = "Weeks since hub start")
+)
+ggplot(ht, aes(x, or)) +
+  geom_hline(yintercept = 1, colour = "grey60") +
+  geom_ribbon(aes(ymin = lower, ymax = upper), alpha = 0.2) +
+  geom_line() +
+  facet_wrap(~variable, scales = "free_x") +
+  scale_y_log10() +
+  labs(x = NULL, y = "Odds ratio of submitting") +
+  theme_minimal()
+```
+
+### By model structure
+
+Growth curve per structure (factor smooth), relative to zero growth within each structure. Structures with three models (Agent-based, Judgement) are kept and labelled; the penalty shrinks them towards the shared curve.
+
+```{r method-curves}
+method_curves <- map(levels(d_active$Epi_target), \(o) {
+  r <- filter(ranges, Epi_target == o)
+  or_curve(fits$method, d_active, "Growth",
+           seq(r$g_lo, r$g_hi, length.out = 60), ref = 0,
+           by = list(Epi_target = o, Method = levels(d_active$Method)))
+}) |>
+  list_rbind()
+write_csv(method_curves, file.path(out_dir, "or-curves-by-structure.csv"))
+```
+
+```{r fig-method-curves}
+#| fig-cap: "Odds ratio of submitting across growth (reference 0), per structure (models in brackets), active-period fit. Ribbons: 95% intervals."
+#| fig-width: 10
+#| fig-height: 5
+p_method <- ggplot(method_curves, aes(x, or)) +
+  geom_hline(yintercept = 1, colour = "grey60") +
+  geom_ribbon(aes(ymin = lower, ymax = upper, fill = Epi_target),
+              alpha = 0.2) +
+  geom_line(aes(colour = Epi_target)) +
+  facet_wrap(~Method, nrow = 1, labeller = as_labeller(method_labels)) +
+  scale_y_log10() +
+  scale_colour_viridis_d(end = 0.7, aesthetics = c("colour", "fill")) +
+  labs(x = "Growth", y = "Odds ratio of submitting", colour = NULL,
+       fill = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+ggsave(file.path(out_dir, "or-curves-by-structure.png"), p_method,
+       width = 10, height = 5, dpi = 200)
+p_method
+```
+
+```{r method-points}
+or_points_method <- map(levels(d_active$Epi_target), \(o) {
+  gp <- filter(growth_points, Epi_target == o)
+  or_curve(fits$method, d_active, "Growth", c(gp$p10, gp$p90), ref = 0,
+           by = list(Epi_target = o, Method = levels(d_active$Method))) |>
+    mutate(percentile = rep(c("p10", "p90"), length.out = n()))
+}) |>
+  list_rbind() |>
+  left_join(n_models, by = "Method")
+write_csv(or_points_method,
+          file.path(out_dir, "or-growth-percentiles-by-structure.csv"))
+kable(or_points_method, digits = 3)
+```
+
+## Session
+
+```{r session}
+sessionInfo()
+```

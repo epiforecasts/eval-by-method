@@ -92,3 +92,6 @@ README_files/
 /R/sensitivity/*.html
 /R/sensitivity/*_files/
 attic/*.html
+
+# Submission-model fit cache (fitted bam objects and the at-risk grid)
+/output/sensitivity/submission/cache/
