@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: trend-spec notebook dropped from the site
+
+`_quarto.yml`
+
+- `R/sensitivity/check-trend-spec.qmd` no longer renders with the site or appears in the navbar. Built for the target-date model, it stops on its check that step 0 matches the primary formula, which failed the Pages build. The Supplement's covariate timing section covers the same comparison on the current specification.
+
 ## Unreleased: Table 1 by outcome; participation map to Supplement
 
 `report/quarto/_results.qmd`, `report/quarto/supplement/_data.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `R/analysis-supplement.R`, `report/quarto/_discussion.qmd`
