@@ -19,13 +19,12 @@ knitr::opts_chunk$set(
 source(here("R", "process-data.R"))
 source(here("R", "analysis-descriptive.R"))
 source(here("R", "plot-model-results.R"))
+source(here("R", "analysis-supplement.R"))
 ## to re-run and save model results:
 # source(here("R", "analysis-model.R")) 
 # model_wis(scoring_scale = "log", output_dir = "output")
 
 scores <- process_data(scoring_scale = "log", covariate_date = "target")
-ensemble <- scores |>
-  filter(grepl("EuroCOVIDhub-ensemble", Model))
 scores <- scores |>
   filter(!grepl("EuroCOVIDhub-ensemble", Model))
 ```
@@ -64,26 +63,7 @@ models_per_cell <- scores |>
   count(epi_target, Location, forecast_date, Horizon) |>
   pull(n) |>
   summary()
-```
 
-We evaluated `r n_models` forecasting models from `r nrow(n_teams)` modelling teams participating in the European COVID-19 Forecast Hub over 2021-2023.
-
-#### Selection into the forecast set
-
-```{r}
-#| label: tbl-models
-#| tbl-cap: >-
-#|   Characteristics of models sampled from the European COVID-19 Forecast Hub, March 2021-2023.
-#|   Models (%) shows the number of models and the percentage of that column's total, grouped by which epidemiological outcome(s) a model forecast: cases only, deaths only, both, and all included models combined.
-#|   Participation is the median (IQR) across models in each group of the percentage of the 26,624 available forecast targets a model submitted for.
-
-# Overall participation
-model_forecasts <- scores |>
-  group_by(Model) |>
-  summarise(n_forecasts = n(),
-  p_max = n_forecasts / max_forecasts * 100)
-model_participation <- select(model_forecasts, Model, Participation = p_max)
-model_forecasts <- round(summary(model_forecasts$p_max), 0)
 # Model structures
 structures <- scores |>
   select(Model, Method, agreement) |>
@@ -107,64 +87,79 @@ semi_mech_votes <- classify_models(return_majority = FALSE) |>
 n_semi_mech_split <- n_distinct(
   semi_mech_votes$model[semi_mech_votes$classification == "Statistical"]
 )
-
-# Epi targets
-model_epi_target <- scores |>
-  group_by(Method, Model, .drop = TRUE) |>
-  distinct(epi_target, .keep_all = TRUE) |>
-  summarise(model_epi_target = paste(sort(unique(epi_target)), collapse = " & ")) |>
-  mutate(`Model structure` = as.character(Method)) |>
-  left_join(model_participation, by = "Model")
-gtsummary::tbl_summary(
-  model_epi_target,
-  include = c(`Model structure`, Participation),
-  by = model_epi_target,
-  statistic = list(Participation ~ "{median} ({p25}, {p75})"),
-  digits = list(Participation ~ 1),
-  label = list(Participation ~ "Participation (%)")
-) |>
-  gtsummary::add_overall(last = TRUE, col_label = "All included, N = {N}")
+n_semi_mech_disagree <- sum(!structures$agreement[structures$Method == "Semi-mechanistic"])
+# The Hub baseline's share of statistical forecasts
+p_baseline_statistical <- round(
+  sum(grepl("EuroCOVIDhub-baseline", scores$Model)) /
+    sum(scores$Method == "Statistical") * 100
+)
 ```
 
-Forecasters could participate in any of 26,624 available targets (104 weeks, 32 countries, 4 horizons, 2 epidemiological outcomes).
-Among them, forecasters covered `r p_cells`% of available targets, with a median of `r models_per_cell[["Median"]]` models forecasting each covered target (IQR `r models_per_cell[["1st Qu."]]`-`r models_per_cell[["3rd Qu."]]`, maximum `r models_per_cell[["Max."]]`).
+We evaluated `r n_models` forecasting models from `r nrow(n_teams)` modelling teams participating in the European COVID-19 Forecast Hub over 2021-2023.
+We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
+Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), `r n_semi_mech_split` of which drew one vote for a statistical structure.
+The language model independently agreed with the majority classification for 44 of 48 models.
+Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
+On review, we kept the majority classifications.
+
+#### Selection into the forecast set
+
+```{r}
+#| label: tbl-models
+#| tbl-cap: >-
+#|   Characteristics of models sampled from the European COVID-19 Forecast Hub, March 2021-2023.
+#|   Models (%) shows the number of models forecasting each epidemiological outcome, and all models combined, with the percentage of that column's total.
+#|   Participation is the median % for each model's selection among 26,624 available forecast targets.
+
+# Overall participation, for the text
+model_forecasts <- scores |>
+  group_by(Model) |>
+  summarise(n_forecasts = n(),
+  p_max = n_forecasts / max_forecasts * 100)
+model_forecasts <- round(summary(model_forecasts$p_max), 0)
+print_table1(scores)
+```
+
+Teams could forecast any of 26,624 available targets (104 weeks, 32 countries, 4 horizons, 2 epidemiological outcomes).
+Together, models covered `r p_cells`% of available targets, with a median of `r models_per_cell[["Median"]]` models forecasting each covered target (IQR `r models_per_cell[["1st Qu."]]`-`r models_per_cell[["3rd Qu."]]`, maximum `r models_per_cell[["Max."]]`).
 Coverage was uneven across countries, weeks and model structures (Supplement).
 Median participation was `r model_forecasts[["Median"]]`% of available targets (IQR `r model_forecasts[["1st Qu."]]`-`r model_forecasts[["3rd Qu."]]`%, range `r model_forecasts[["Min."]]` to `r model_forecasts[["Max."]]`).
 Of the `r n_models` models, `r n_single` forecast for a single country on every forecast date and `r n_multi` for multiple countries, of which `r n_multi_consistent` kept the same number of countries throughout (Supplement).
 
-We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
-Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models, `r n_semi_mech_split` of which drew one vote for a statistical structure.
-<!-- Draft (LLM text), for Kath to rewrite; numbers hardcoded from the supplement LLM review (llm-classification PR) -->
-The language model agreed with the majority classification for 44 of 48 models (Cohen's kappa 0.89).
-Where it differed, it labelled three semi-mechanistic models as mechanistic and one statistical model (8 forecasts) as semi-mechanistic; we kept the majority classifications.
-Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week.
+Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week and made `r p_baseline_statistical`% of statistical forecasts.
 Mechanistic and semi-mechanistic models contributed `r p_by_method[["Mechanistic"]]`% and `r p_by_method[["Semi-mechanistic"]]`%, and agent-based and judgement models under 2% each.
 
 ```{r}
 #| label: results-participation-time
+
 active <- scores |>
   distinct(epi_target, forecast_date, Model) |>
   count(epi_target, forecast_date, name = "models") |>
   group_by(epi_target) |>
   summarise(peak = max(models), last = models[which.max(forecast_date)])
-judgement <- scores |> filter(Method == "Judgement")
-n_judgement <- n_distinct(judgement$Model)
-judgement_last <- max(judgement$forecast_date)
-p_omicron <- round(mean(grepl("Omicron", scores$VariantPhase)) * 100)
+last_forecast_date <- max(scores$forecast_date)
+# Models that missed at least one week between their first and last forecast
+model_gaps <- scores |>
+  distinct(Model, forecast_date) |>
+  arrange(Model, forecast_date) |>
+  group_by(Model) |>
+  reframe(gap = as.numeric(diff(forecast_date)) / 7) |>
+  filter(gap > 1)
+n_paused <- n_distinct(model_gaps$Model)
+p_gap_one_week <- round(mean(model_gaps$gap == 2) * 100)
 ```
 
 Participation changed over time (@fig-participation-time).
-The number of models forecasting each week rose to a peak of `r active$peak[active$epi_target == "Cases"]` for cases and `r active$peak[active$epi_target == "Deaths"]` for deaths in mid-2021, then fell steadily to `r active$last[active$epi_target == "Cases"]` and `r active$last[active$epi_target == "Deaths"]` by March 2023, with no rise during later epidemic waves.
-All `r n_judgement` human judgement models stopped forecasting by `r format(judgement_last, "%B %Y")`, so none forecast during the Omicron variant phases, which accounted for `r p_omicron`% of all forecasts.
-Several models paused and resumed forecasting, some at regular intervals.
+The number of models forecasting each week rose to a peak of `r active$peak[active$epi_target == "Cases"]` for cases and `r active$peak[active$epi_target == "Deaths"]` for deaths in mid-2021, then declined to `r active$last[active$epi_target == "Cases"]` and `r active$last[active$epi_target == "Deaths"]` by the last forecast date in `r format(last_forecast_date, "%B %Y")`.
+Of `r n_models` models, `r n_paused` paused submission and missed at least one week before resuming forecasting, with most (`r p_gap_one_week`%) gaps only lasting a single week.
 
 ```{r}
 #| label: fig-participation-time
 #| fig-cap: >-
-#|   Selection into the Hub over time.
-#|   (A) Weekly incidence of cases and deaths summed across 32 countries, each scaled to its own peak.
-#|   (B) Number of models submitting any forecast each week, by epidemiological outcome.
-#|   (C) Weeks in which each model submitted any forecast, one row per model, ordered by model structure and first submission.
+#|   Participation of 48 models in the European COVID-19 Forecast Hub over time.
+#|   (A) Weekly incidence summed across 32 countries, scaled to the timeseries peak, for cases and deaths.
+#|   (B) Number of models submitting any forecast for cases or deaths each week.
+#|   (C) Weeks in which each model submitted any forecast, coloured by model structure.
 #| fig-width: 9
 #| fig-height: 8
 
@@ -193,7 +188,8 @@ model_weeks <- scores |>
   mutate(Model = factor(Model, levels = rev(unique(Model))))
 
 date_axis <- scale_x_date(limits = range(c(obs_europe$target_end_date,
-                                           model_weeks$forecast_date)))
+                                           model_weeks$forecast_date)),
+                          date_labels = "%b %Y")
 
 p_epi <- obs_europe |>
   ggplot(aes(x = target_end_date, y = scaled, linetype = epi_target)) +
@@ -211,6 +207,7 @@ p_swim <- model_weeks |>
   ggplot(aes(x = forecast_date, y = Model, fill = Method)) +
   geom_tile(width = 7, height = 0.8) +
   date_axis +
+  scale_structure("fill") +
   labs(x = "Forecast date", y = NULL, fill = "Model structure") +
   theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
 
@@ -221,96 +218,17 @@ p_swim <- model_weeks |>
   theme(legend.position = "bottom")
 ```
 
-```{r}
-#| label: results-sparsity
-
-# How thin the sample becomes once cross-classified by the categorical
-# covariates, i.e. what a stratified analysis would have to work with.
-# The model uses continuous growth; a stratified analysis would have to
-# bin it, so the strata use the +/-5% categorical trend in its place.
-# Uses the covariates as the model does: a week before the forecast date,
-# forecasts missing a covariate dropped (as in model_wis()).
-strata_vars <- c("epi_target", "Horizon", "Location", "Trend",
-                 "VariantPhase", "CountryTargets", "Method")
-strata_data <- process_data(scoring_scale = "log",
-                            covariate_date = "forecast") |>
-  filter(!grepl("EuroCOVIDhub-ensemble", Model), !is.na(wis),
-         !is.na(Incidence), !is.na(Trend), !is.na(VariantPhase))
-strata_possible <- prod(sapply(strata_data[strata_vars], n_distinct))
-strata_obs <- count(strata_data, across(all_of(strata_vars)))
-strata_filled <- round(nrow(strata_obs) / strata_possible * 100)
-strata_median <- median(strata_obs$n)
-strata_thin <- round(mean(strata_obs$n < 5) * 100)
-```
-
-To assess the sparse-data problem for these forecasts, we cross-classified them by epidemiological outcome, forecast horizon, location, epidemic trend (rising, stable or falling by a ±5% rule), variant phase, single or multiple countries, and model structure.
-This gives `r format(strata_possible, big.mark = ",")` possible strata, of which `r strata_filled`% contain any forecast.
-Among these, each non-empty stratum holds a median of only `r strata_median` forecasts and `r strata_thin`% hold fewer than five.
-
 <!-- S (submission model, plan ~/.claude/plans/submission-model.md): whether submission depended on target features, and differently by structure; whether models stopped after poor performance (Supplement) -->
-
-#### Forecast performance
-
-```{r}
-#| label: fig-error-vs-obs
-#| fig-cap: >-
-#|   Log-transform weighted interval score (LWIS), against the magnitude of observed incidence per 100,000 population in the target week, for COVID-19 cases and deaths across 32 European countries.
-#|   Lower LWIS indicates better performance.
-#|   Ribbons show the 5th, 25th, and 75th percentiles of LWIS (y axis), summarised within increasing bands of observed incidence spaced across the log scale (x axis).
-#|   Ribbons are coloured by forecast horizon.
-#|   Both axes are shown on the log scale.
-#| fig-height: 4
-#| fig-width: 8
-
-plot_error_vs_obs_bands(scores)
-```
 
 ```{r}
 #| label: results-describe-performance
 
-# Median LWIS by outcome and by variant phase, to describe unadjusted
-# performance without fitting anything
+# Median LWIS by outcome, for the scale of the adjusted ratios
 median_by_target <- scores |>
   group_by(epi_target) |>
   summarise(median = sprintf("%.2f", median(wis, na.rm = TRUE))) |>
   (\(x) setNames(x$median, x$epi_target))()
-median_by_phase <- scores |>
-  group_by(VariantPhase) |>
-  summarise(median = median(wis, na.rm = TRUE)) |>
-  arrange(median)
-phase_best <- as.character(median_by_phase$VariantPhase[1])
-phase_worst <- as.character(median_by_phase$VariantPhase[nrow(median_by_phase)])
-median_by_horizon <- scores |>
-  group_by(epi_target, Horizon) |>
-  summarise(median = sprintf("%.2f", median(wis, na.rm = TRUE)), .groups = "drop") |>
-  (\(x) setNames(x$median, paste(x$epi_target, x$Horizon)))()
-
-# The Hub ensemble is excluded from the fit because it is built from the
-# forecasts it would be compared against; it is kept here as a reference point
-ensemble_median <- ensemble |>
-  group_by(epi_target) |>
-  summarise(median = sprintf("%.2f", median(wis, na.rm = TRUE))) |>
-  (\(x) setNames(x$median, x$epi_target))()
-beat_ensemble <- scores |>
-  group_by(epi_target, Model) |>
-  summarise(median = median(wis, na.rm = TRUE), .groups = "drop") |>
-  left_join(
-    ensemble |>
-      group_by(epi_target) |>
-      summarise(ensemble = median(wis, na.rm = TRUE)),
-    by = "epi_target"
-  ) |>
-  group_by(epi_target) |>
-  summarise(n_models = n(), n_better = sum(median < ensemble))
 ```
-
-Aggregated performance varied with the epidemiological outcome, its magnitude, the variant phase and the forecast horizon.
-Case forecasts scored a median LWIS of `r median_by_target[["Cases"]]` against `r median_by_target[["Deaths"]]` for deaths.
-For deaths in particular, scores varied non-linearly with the magnitude of the outcome being predicted (@fig-error-vs-obs).
-Across variant phases, forecasts were most accurate during the `r phase_best` phase and least accurate during `r phase_worst`, the period of steepest change in reported incidence.
-Scores worsened with forecast horizon (@fig-error-vs-obs), from a median LWIS of `r median_by_horizon[["Cases 1"]]` at one week to `r median_by_horizon[["Cases 4"]]` at four weeks for cases, and `r median_by_horizon[["Deaths 1"]]` to `r median_by_horizon[["Deaths 4"]]` for deaths.
-Against the Hub ensemble, constructed from the median of the forecasts we assess in this analysis, `r beat_ensemble$n_better[beat_ensemble$epi_target == "Cases"]` of `r beat_ensemble$n_models[beat_ensemble$epi_target == "Cases"]` models achieved a lower median LWIS for cases (ensemble `r ensemble_median[["Cases"]]`) and `r beat_ensemble$n_better[beat_ensemble$epi_target == "Deaths"]` of `r beat_ensemble$n_models[beat_ensemble$epi_target == "Deaths"]` for deaths (ensemble `r ensemble_median[["Deaths"]]`).
-
 
 #### Effect of model structure
 
@@ -333,97 +251,46 @@ table_effects <- results$effects |>
                             exp(value), exp(lower_2.5), exp(upper_97.5)),
          group = paste(model, group, sep = "_")) |>
   column_to_rownames("group")
+ratio_of <- function(model, group) table_effects[paste(model, group, sep = "_"), "ratio_ci"]
 
-effects_comp <- results$effects |> 
-  pivot_longer(cols = c(value, lower_2.5, upper_97.5, se)) |> 
-  pivot_wider(names_from = model) |> 
-  mutate(diff = Adjusted - Unadjusted,
-  diff_percent = diff / Unadjusted * 100) |> 
-  filter(group_var %in% c("Method"))
 ```
 
-After adjustment, no model structure was clearly different from the average (@tbl-structure, @fig-structure-effects).
-The largest shifts under adjustment were among agent-based and human judgement models, while adjustment shrank the standard errors throughout.
+After adjustment, no model structure was clearly different from the average (@tbl-structure).
+The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
+This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
 
 ```{r}
 #| label: tbl-structure
 #| tbl-cap: >-
-#|   Adjusting for features of the forecasting context alters the interpretation of variation.
 #|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
-#|   Performance measured as LWIS (weighted interval score of log-transformed forecasts and observations), and estimated from univariate (unadjusted) and adjusted generalised additive mixed models.
-#|   Adjustment included: the interaction of model structure with epidemiological outcome; weekly incidence, trend, variant phase, location and forecast horizon; whether a model forecast for one or many locations; and an individual model-specific effect.
+#|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
+#|   In the adjusted model, model structure was fit as an interaction with epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
+#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast horizon; and a horizon curve for each individual model.
+#|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
 #|   95% CI = 95% confidence interval.
 
 print_table2(results$effects)
 ```
 
-```{r}
-#| label: results-method-target
-
-mbt <- results$method_by_target
-mbt_ratio <- setNames(
-  sprintf(
-    "%.2f (%.2f-%.2f)",
-    exp(mbt$value), exp(mbt$lower_2.5), exp(mbt$upper_97.5)
-  ),
-  paste(mbt$Method, mbt$Epi_target, sep = "_")
-)
-# case minus death effect on the log scale; negative indicates a structure
-# performed relatively better on cases than on deaths
-mbt_diff <- vapply(
-  split(mbt, mbt$Method),
-  \(x) x$value[x$Epi_target == "Cases"] - x$value[x$Epi_target == "Deaths"],
-  numeric(1)
-)
-mbt_widest <- names(which.max(abs(mbt_diff)))
-# How much data the widest-separating structure rests on, per outcome
-mbt_widest_n <- scores |>
-  filter(Method == mbt_widest) |>
-  group_by(epi_target) |>
-  summarise(
-    n_models = n_distinct(Model),
-    n_forecasts = format(n(), big.mark = ","),
-    .groups = "drop"
-  )
-```
-
-Differences between model structures were modified by epidemiological outcome (@fig-structure-effects; Supplement).
-The widest separation was among `r tolower(mbt_widest)` models, which were the worst-performing model structure for case forecasts but the best for death forecasts (cases ratio `r mbt_ratio[[paste0(mbt_widest, "_Cases")]]`; deaths ratio `r mbt_ratio[[paste0(mbt_widest, "_Deaths")]]`), while their pooled estimate sits close to the average.
-This contrast rests on `r mbt_widest_n$n_models[mbt_widest_n$epi_target == "Cases"]` models and `r mbt_widest_n$n_forecasts[mbt_widest_n$epi_target == "Cases"]` forecasts for cases, and `r mbt_widest_n$n_models[mbt_widest_n$epi_target == "Deaths"]` models and `r mbt_widest_n$n_forecasts[mbt_widest_n$epi_target == "Deaths"]` forecasts for deaths, so the structure-level estimate is close to a statement about individual models, even with a model-specific effect in the fit.
-
-The other structures differed less between outcomes, each performing slightly better on cases than on deaths.
-For agent-based, mechanistic and statistical models, case and death effects fell either side of the average, so their pooled estimates sat close to 1.
-
-```{r}
-#| label: fig-structure-effects
-#| fig-cap: >-
-#|   No model structure performed meaningfully differently from the average after adjustment for features of the epidemiological prediction target.
-#|   Showing performance ratio (95% CI) by model structure, as the exponentiated random effect, which multiplies the expected LWIS relative to the population mean for model structure; a ratio below 1 indicates better-than-average performance.
-#|   LWIS = weighted interval score of log-transformed forecasts and observations.
-#| fig-height: 3
-#| fig-width: 4
-
-plot_method_target(results$method_by_target)
-```
-
 #### Epidemic context of forecast performance
 
-Features of the forecast target were associated with larger differences in performance than model structure.
-<!-- S replaces the stable/increasing trend sentence: growth effect by outcome (@fig-growth); quote growth_ratios (chunk below) at each outcome's growth quartiles, e.g. growth_ratios["Cases_q25", "ratio_ci"]; shape: opposite by outcome, case forecasts worse in decline (q25 1.05, q75 0.90) and death forecasts worse in growth (q25 0.94, q75 1.03); intervals too narrow given residuals shared within target weeks -->
+Features of the forecast target were associated with larger differences in performance than model structure (@fig-covariate-smooths; Supplement).
 
 ```{r}
-#| label: fig-growth
+#| label: fig-covariate-smooths
 #| fig-cap: >-
-#|   Adjusted performance by epidemic growth before the forecast date, for
-#|   cases and deaths. Growth: average weekly change in log incidence over the
-#|   two weeks to the week ending eight days before the forecast date.
-#|   Ratio of expected LWIS to each outcome's average (95% CI), over the central
-#|   98% of observed growth.
-#| fig-height: 3
+#|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
+#|   Incidence: log(count + 1) in the week ending eight days before the forecast date.
+#|   Growth: average weekly change in log incidence over the two weeks to that week.
+#|   Ratio of expected LWIS to each outcome's average (95% CI) from the fully adjusted model (@tbl-structure), over the central 98% of observed values.
+#| fig-height: 6
 #| fig-width: 6
 
-plot_covariate_smooth(results$smooths, results$data, "Growth") +
-  labs(x = "Weekly growth in log incidence")
+(plot_covariate_smooth(results$smooths, results$data, "Incidence") +
+   labs(x = "Log incidence, log(count + 1)")) /
+  (plot_covariate_smooth(results$smooths, results$data, "Growth") +
+     labs(x = "Weekly growth in log incidence")) +
+  plot_annotation(tag_levels = "A")
 # Ratios at each outcome's own growth quartiles, e.g.
 # growth_ratios["Cases_q25", "ratio_ci"]; growth value in column `at`
 growth_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
@@ -432,10 +299,13 @@ growth_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
   tibble::column_to_rownames("key")
 ```
 
-Performance was better in the earlier Alpha and Delta phases (ratios `r table_effects["Adjusted_Alpha","ratio_ci"]` and `r table_effects["Adjusted_Delta","ratio_ci"]`) and worst under Omicron BA.1 (ratio `r table_effects["Adjusted_Omicron-BA.1","ratio_ci"]`), and death forecasts scored lower than case forecasts (ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`).
-We report the total set of modelled effects in the Supplement.
+Epidemic growth before the forecast date was associated with the performance of case and death forecasts in opposite directions (@fig-covariate-smooths B).
+Case forecasts performed worse when incidence had been falling and better when it had been rising (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth), while death forecasts performed better when incidence had been falling and worse when it had been rising (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
+These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model checks).
 
-Most of the difference in performance between individual models remained unexplained (@fig-model-variation A).
+Performance was better in the Alpha phase (ratio `r table_effects["Adjusted_Alpha","ratio_ci"]`) and worst under Omicron BA.1 (ratio `r table_effects["Adjusted_Omicron-BA.1","ratio_ci"]`).
+Death forecasts scored lower than case forecasts (ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
+We report the total set of modelled effects in the Supplement.
 
 ```{r}
 #| label: results-ranks
@@ -446,17 +316,18 @@ ranks <- rank_models(results$effects)
 rank_summary <- summarise_ranks(ranks)
 ```
 
+Individual models still showed substantial variation in performance, after adjustment for their model structure and difficulty of the target (@fig-model-variation A).
 Ranking individual models by their performance before and after adjustment gave a Spearman correlation of `r round(rank_summary$spearman, 2)`.
 `r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-variation B; Supplement).
 
 ```{r}
 #| label: fig-model-variation
 #| fig-cap: >-
-#|   Individual models differ in performance after adjustment, so which models look best depends on how the evaluation is designed.
+#|   Individual models differed in performance after adjustment.
 #|   (A) Adjusted performance ratio (95% CI) for each model, ordered by effect and labelled by the model's unadjusted rank.
-#|   The ratio is the exponentiated deviation of each model from the shared horizon curve, averaged over the horizons it forecast, which multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted for model structure by epidemiological outcome, forecast horizon, incidence, epidemic growth, variant phase and location.
+#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon (averaged over the horizons for which it forecast).
+#|   This multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted as in @tbl-structure.
 #|   (B) Rank of each model before and after adjustment, with the diagonal marking no change in rank and grey lines marking rank quartiles, coloured by model structure.
-#|   LWIS = weighted interval score of log-transformed forecasts and observations.
 #| fig-height: 8
 #| fig-width: 11
 
@@ -467,6 +338,7 @@ plot_model_variation(results$effects, ranks = ranks)
 
 ```{r}
 #| label: results-model-checks
+
 fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
 rq <- fit_obs$resid_rq
 rq_centred <- rq - mean(rq)
@@ -477,24 +349,50 @@ rq_sd_range <- function(group) {
   group_sd <- tapply(rq, droplevels(as.factor(group)), sd)
   sprintf("%.2f to %.2f", min(group_sd), max(group_sd))
 }
-n_zero <- sum(fit_obs$observed == 0)
-n_zero_expected <- sum(fit_obs$p_zero)
 ```
 
-Randomised quantile residuals had heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution; Supplement).
-The dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), but the model fits one Tweedie dispersion shared by all forecasts.
-Residuals were also clustered, with one-third of residual variance shared by forecasts of the same target week, and similarly for forecasts from the same origin date (Supplement), which our model does not account for.
-Zero scores fit particularly badly, because the Tweedie expects almost none: `r n_zero` forecasts scored zero, against `r sprintf("%.1f", n_zero_expected)` expected (Supplement).
+We noted some difficulty fitting to clustered data.
+This showed as randomised quantile residuals with heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution).
+While we modelled one Tweedie dispersion shared by all forecasts, the dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), affecting model fit.
+Residuals were also clustered by target week and forecast date, which our model does not account for (full diagnostics reported in Supplement).
 
 #### Sensitivity analysis
 
 ```{r}
 #| label: results-natural-scale
+
 results_natural <- readRDS(here("output", "natural", "results.rds"))
 semi_natural <- results_natural$effects |>
   filter(model == "Adjusted", group_var == "Method",
          group == "Semi-mechanistic")
+
+# Refits reversing each covariate or horizon choice that differed between
+# model versions (R/sensitivity/check-covariates.R)
+covariate_fits <- list.files(here("output", "sensitivity", "covariates"),
+                             pattern = "\\.rds$", full.names = TRUE) |>
+  map(readRDS) |>
+  (\(x) set_names(x, map_chr(x, "label")))()
+primary_structure <- filter(results$effects, model == "Adjusted",
+                            group_var == "Method")
+primary_models <- filter(results$effects, model == "Adjusted",
+                         group_var == "Model")
+structure_shift <- function(x) {
+  inner_join(primary_structure, x$structure, by = "group") |>
+    with(max(abs(exp(value.y - value.x) - 1)))
+}
+model_rho <- function(x, models = primary_models$group) {
+  inner_join(primary_models, x$models, by = "group") |>
+    filter(group %in% models) |>
+    with(cor(value.x, value.y, method = "spearman"))
+}
+is_horizon <- grepl("^horizon", names(covariate_fits))
+covariate_max_shift <- max(map_dbl(covariate_fits[!is_horizon], structure_shift))
+covariate_min_rho <- min(map_dbl(covariate_fits[!is_horizon], model_rho))
 ```
 
-Repeating the analysis on the natural scale, semi-mechanistic models performed worse than average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`), and intervals for the other structures spanned 1 (Supplement).
-Varying the inclusion of some covariates, excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week each left the effects of model structure essentially unchanged, and individual model effects correlated at 0.98 or above with the primary fit (Supplement).
+We repeated the analysis on the natural scale.
+Semi-mechanistic models performed worse than average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`), and intervals for the other structures spanned 1 (Supplement).
+Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged.
+Reversing each covariate choice that differed between model versions produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
+We also considered alternative specifications of whether forecasts should share the effect of horizon.
+All sensitivity analyses are reported in the Supplement.

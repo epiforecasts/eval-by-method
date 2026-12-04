@@ -10,10 +10,6 @@ Katharine Sherratt (1), Rok Grah (2), Bastian Prasse (2), Friederike Becker (3),
 
 Email: katharine.sherratt\@lshtm.ac.uk
 
-::: {.callout-caution}
-**Under development**
-:::
-
 ### Abstract
 
 {{< include /report/quarto/_abstract.qmd >}}

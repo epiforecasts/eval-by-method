@@ -1,98 +1,72 @@
 <!-- ## D1 Summary -->
 
-Adjusting for the targets each forecaster chose to predict changed how we would interpret variation in performance among 48 models forecasting COVID-19 across European countries.
-Before adjustment, human judgement models appeared to perform better than average and semi-mechanistic models worse; after adjustment, no model structure was distinguishable from the average.
-Features of the forecast target, such as epidemic growth and the dominant variant, carried more of the variation in performance than model structure.
-Individual model rankings also shifted with adjustment, while substantial differences between individual models remained unexplained.
+Across 48 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
+We described selection explicitly, set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
+This used every forecast, and separated the effect of model structure from differences between individual models.
+After adjusting for the targets each team chose to forecast, no model structure was distinguishable from the average, and rankings of individual models changed.
+Substantial differences between individual models remained unexplained.
 
-<!-- ## D2 Comparison with other studies -->
+Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
+Our unadjusted comparison did not show a statistical advantage.
+This does not rule out an effect of model structure, as our sample held few models of each structure [@johansson2019].
 
-Our findings agree with evaluations that found no consistent difference between structures [@carlson2018; @viboud2018; @reich2019], and do not reproduce the advantage for statistical structures reported in forecasting challenges for chikungunya, influenza and dengue [@delvalle2018; @mcgowan2019; @johansson2019].
-The closest analogue to those evaluations is our unadjusted comparison, which also showed no advantage for statistical models, and instead better performance among human judgement models.
-The disagreement is therefore unlikely to come from our adjustment alone, and may partly reflect the other pathogens and settings those evaluations covered.
+The importance of the epidemic target is consistent with other evidence.
+Some pathogens and seasons may be intrinsically harder to forecast than others [@white2025; @bay2026], and predictability is limited, particularly around epidemic turning points [@castro2020; @scarpino2019].
+Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
 
-Features of the epidemiological target instead made substantial differences to performance.
-This is consistent with evidence that particular pathogens and seasons are intrinsically harder to forecast than others [@white2025], and with concerns that the complexity of infectious disease dynamics limits predictability.
-The turning point and end of an expanding epidemic may not be precisely forecastable [@castro2020], and predictability itself is bounded, more tightly for endemic-epidemic outbreaks than for others [@scarpino2019].
-For COVID-19 in Europe, features of the target explained more of the variation we could attribute than model structure did.
-However, much of the difference between individual models remained unexplained, and methods not represented in this sample might handle what current models missed.
+Recent evaluations have identified target characteristics, such as epidemic phase or dominant strain, as open questions in explaining when model types perform well [@hines2026; @qin2026].
+We note caution where these characteristics are only fully identified in retrospect, such as growth or peak.
+Assessing prospective forecasts against these risks biasing evaluation, known as the "forecaster's dilemma" [@lerch2017].
+For example, evaluating only the periods later identified as epidemic growth would overly reward models that always predict growth.
+Covariates measured at the target date describe the conditions a forecast turned out to face, which may help explain why models vary.
+Covariates measured before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
 
-Forecast hubs typically rank models by relative skill against a baseline model [@bracher2021], an indirect standardisation whose rankings depend on the chosen reference [@stapper].
-Comparing forecasters resembles comparing hospitals, where each treats its own mix of patients, so crude outcomes combine the quality of care with the risk of the patients treated.
-Hospital comparisons adjust for this case mix, by standardisation or by regression on patient risk, and the choice of adjustment can change which hospitals appear best [@iezzoni1997].
-Our model adjusts for features of the target by regression.
-We found that rankings by unadjusted LWIS also shifted when adjusting for the targets each model predicted.
+Forecast Hubs face the challenge of comparing models with uneven contributions across varying forecast targets.
+Evaluations typically rank models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
+However, this approach accounts for difficulty only where models forecast the same targets.
+Elsewhere, this implicitly estimates how a model would have performed on targets it did not forecast.
+This makes resulting rankings depend on the choice of baseline [@bosse2022; @stapper].
+Hubs usually limit this by evaluating only models that forecast some proportion of targets [@cramer2022; @hines2026], which discards forecasts from the remaining models.
 
-<!-- ## D3 Strengths and limitations -->
+Regression has been used to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019], and to describe how performance varies with epidemic phase [@lopez2024].
+However, we have not seen evaluations that explicitly consider teams' choice of targets as a selection bias within the estimation.
+Hubs more often limit selective submission by design, for example through eligibility thresholds or retrospective forecasts [@gozzi2026; @fiandrino2026].
+Adjustment can also sit inside the score, through transformation [@bosse2023] or threshold weighting [@lerch2017], rather than after scoring as here.
 
-Our approach used every forecast, rather than only those within a stratum or matched set.
-We adjusted for features of the target measured before the forecast date, avoiding conditioning on outcomes unavailable to forecasters [@lerch2017], and we separated the effect of model structure from differences between individual models.
+Adjustment addresses selection only as far as the measured target features capture differences in difficulty.
+Each team chose whether and when to take part, and which targets to forecast.
+For example, all human judgement models stopped forecasting before the Omicron variant phases (@fig-participation-time).
+This means part of their unadjusted advantage may reflect when they took part rather than how they forecast.
+We could not observe why teams joined, paused, or stopped.
+If teams stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
+If teams chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
+Unobserved team characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
+The model-specific random effect absorbs stable differences between models, but not those correlated with structure.
 
-Analysing only the forecasts each team chose to submit may have introduced collider bias into comparisons between model structures.
-Each team chose whether and when to take part and which targets to forecast, and those targets differ in difficulty, so conditioning on submission can link a model's structure to the difficulty of its targets.
-For example, all human judgement models stopped forecasting before the Omicron variant phases (@fig-participation-time), so part of their unadjusted advantage may reflect when they took part rather than how they forecast.
-Adjusting for observed target features closes this path only as far as those features capture differences in difficulty.
-We could not observe why forecasters joined, paused or stopped.
-If models stopped submitting after poor performance, or paused when they expected targets to be hard, the remaining forecasts would overstate their structure's performance; if forecasters joined during surges, they would understate it.
-We assumed that teams did not choose targets for their expected difficulty.
-If they did, selection would act like confounding by indication, where treatment is chosen by prognosis, and adjustment for measured target features would only partly address it.
-Unobserved team characteristics, such as capacity, infrastructure or experience, may also shape both the choice of structure and performance.
-The model-specific random effect separates structure from other stable differences between models, but cannot remove confounding where those differences are correlated with structure.
+We had little insight into the methods behind each model beyond its structure.
+Hub metadata was limited to a brief voluntary description of methods.
+We did not track changes to each model's methods over time, and raters disagreed on most semi-mechanistic models.
+Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
 
-Our characterisation of the forecasting process was coarse, because we had little access to model metadata.
-Features beyond structure, such as model specification and implementation, are rarely or inconsistently documented in enough detail to support comparison.
-Without them, we could not identify which characteristics of the sample drove selection, or adjust for them.
-We pre-specified five structures by their inclusion of mechanism, raters disagreed on most semi-mechanistic models, and we did not track changes to each model's methods over time.
-A more detailed view of the forecasting process could point towards ways to improve forecast accuracy.
+The focus of this work was selection, and we left other issues in forecast evaluation out of scope.
+Real-time data were revised retrospectively, differently between national surveillance systems.
+This may introduce bias in either direction where the data used to create a forecast were not those used to evaluate it [@reich2019; @bracher2026leakage], and future evaluations could include the size of revisions among the features of the target.
+Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
+We developed the model specification over several iterations.
+Simulated forecasts with a known effect of model structure, made for targets of varying difficulty and with uneven participation, could test how far any effect can be recovered by handling such issues.
 
-Other problems in hub evaluation fell outside our focus on selection, and we addressed them only partly.
-Residuals were correlated among forecasts of the same target week (Supplement), which we did not model, so intervals for target-level effects understate uncertainty.
-Real-time data were frequently updated retrospectively, with different frequencies and magnitudes between national surveillance and reporting systems [@holcomb2023], so the target a forecast was scored against was not always the target available when it was made; we did not model these revisions.
-Model-based evaluation is flexible, and we developed the specification here over several iterations (Supplement) and do not consider it final.
-Varying the inclusion of some covariates, or excluding forecasts around data anomalies or with low counts, left the effects of model structure essentially unchanged (Supplement).
-Our comparison of model rankings also counted every change in rank equally, including between models whose performance was indistinguishable; ranking distances that account for uncertainty in each model's performance would be more robust [@carterette2009].
-We also compared adjusted rankings only against rankings by unadjusted LWIS, not against relative skill against a baseline model, the ranking hubs typically report.
-<!-- S independence: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual (share of residual variance, @tbl-supp-clustering); so intervals for target-level effects (growth, incidence, variant phase, outcome) understate uncertainty, while structure intervals are already wide; a target-week random effect would absorb the target-level effects the covariates are there to explain -->
-<!-- S zeros: perfect forecasts of zero (0.27%, mostly deaths in the smallest countries, mostly one model) are more frequent than the Tweedie expects (@tbl-supp-zeros); a local misfit; the low-count refit, which drops 99% of them, left structure effects unchanged -->
+Like multi-model climate ensembles [@tebaldi2007], the Hub we evaluated was an ensemble of opportunity, recruiting teams without a specific sampling strategy.
+With substantial investment in Hubs [@rivers2019; @reich2022], there is growing interest in using them to identify which parts of the forecasting process are associated with performance [@hines2026].
+Future Hubs could support this.
+Asking every team to forecast the same full set of targets would remove selection by design, while encouraging methodological diversity [@dudley2025] would widen the range of model structures available to compare.
+Alternatively, recording how teams choose targets, when they join or leave, and how they revise their methods [@pollett2020] would allow better accounting for selection effects, for example by weighting each forecast by the probability that its model submitted for that target [@kahlert2017].
 
-Our findings come from a single pathogen, collaborative project, and set of two outcomes over two years in Europe, and we did not test whether the same balance between target and method holds elsewhere.
+Our framework could also support model development.
+Testing influential choices in the forecasting process might include variation in key assumptions, or choice of analytical implementation [@brockhaus2023; @funk2020]; how data latency or temporal granularity affect performance; or whether forecast skill improves over time [@bay2026].
+Meanwhile, forecast users selecting or weighting individual models by their past performance should check whether rankings from unadjusted comparisons hold after adjusting for the targets each model forecast [@sherratt2023; @cramer2022].
 
-<!-- ## D4 Implications for forecast hubs and users -->
-
-Public health agencies selecting or weighting individual models by their past performance could check whether rankings from unadjusted comparisons hold after adjusting for the targets each model predicted [@sherratt2023; @cramer2022].
-
-Forecast hubs could support more detailed evaluation by encouraging methodological diversity and collating structured metadata, such as methodology and model revisions, alongside predictions [@pollett2020].
-
-Beyond ranking models, hubs could be designed to learn why models perform well.
-Recording how forecasters choose targets, when they join or leave, and how they revise their methods would let evaluations model selection into the forecast set, rather than only adjust for the targets it covers.
-Asking every forecaster to predict the same full set of targets would remove selection by design, and reduce the sparse overlap that limits comparison between structures.
-
-<!-- ## D5 Further work -->
-
-Further work could first address the limitations of this analysis.
-There are likely many additional interactions between the effects explored here.
-For example, different model structures may be more or less well equipped to predict at each interval of the one to four week forecast horizon.
-Those able to incorporate underlying epidemic mechanisms may be less responsive to shorter term data artefacts, but relatively better able to capture the impact of longer term dynamics.
-We allowed each individual model its own deviation from a shared horizon curve, which may have absorbed these structural differences.
-Combining several collaborative efforts would increase the sample of independent models, enough to assess such interactions and finer components of the forecasting process, such as forecasters' resources, capacity, or motivation.
-
-The error distribution could also be modelled more closely.
-We assumed one relationship between the expected score and its variance for every forecast, while performance may follow different distributions where transmission is sporadic, with mostly zero counts and occasional outbreaks, and where it circulates continuously.
-A mixture model could let each forecast's error arise from one of several latent distributions, as in latent class analysis, with membership depending on the target, the model, or both.
-
-Simulation could then test whether a model-based evaluation recovers known differences between forecasters.
-Simulated forecasts with a known effect of method, made for targets of varying difficulty and with uneven participation, would show how far the approach separates the forecast-generating from the target-generating process.
-
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd): the paragraph on human involvement in forecasting -->
-<!-- Note: [eval-by-design] is a placeholder citation key; add the reference once eval-by-design has one -->
-Finally, comparative evaluations could be designed with more formality from the start.
-Propensity score methods could weight each forecast by the probability that its model submitted for that target [@kahlert2017], and a fully specified causal estimand would describe both the forecast- and target-generating processes [@hernan2020].
-We set out these design principles for forecast evaluation separately [eval-by-design].
-
-<!-- ## D6 Conclusion -->
-<!-- Moved to eval-by-design (sources/eval-by-method-argument.qmd): the paragraph on matching the formality of design to the hypothesis -->
-
-We used a model-based evaluation to separate the effect of model structure from the difficulty of the targets each forecaster chose, across 48 models forecasting COVID-19 in 32 European countries.
-After adjustment, no model structure performed clearly differently from the average, while features of the forecast target explained more of the variation in performance, and individual model rankings shifted.
-Comparing forecasters beyond an overall ranking therefore needs methods that adjust for selection: which targets each forecaster chose to predict.
-Forecast hubs could support this by designing collaborative efforts, and recording forecasters' methods, team characteristics and how they choose targets, so that evaluation can learn why models perform well rather than only rank them.
+In epidemiological terms, a Hub is a cohort with self-selected exposure.
+Teams choose both their model structure and the targets they forecast, with neither of these assigned in a design powered to robustly compare resulting differences.
+This leaves comparisons between model structures open to both bias and confounding.
+Instead, comparing models becomes an observational study with a need for suitable methods, including adjustment for selection, models for clustered data, and an explicit statement of what is being estimated [@hernan2020].
+Accounting for this would support the interpretation of forecast performance, and enable forecasters to learn and improve in future collaborative forecasting efforts.

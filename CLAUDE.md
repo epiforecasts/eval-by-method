@@ -6,22 +6,23 @@ This is an R-based research project analysing COVID-19 forecast accuracy across 
 
 Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that file changes.
 
-Evaluations of infectious disease forecasts aim to learn which forecasting methods perform well.
-Most rank forecasters by scores aggregated over the targets each chose to predict, or stratify by a few features of those targets.
-Performance depends both on how a forecast was made and on how hard its target was to predict.
-Forecasters choose which targets to predict, so each is evaluated on a self-selected set of forecasts and aggregate rankings conflate the two; however, stratifying by every relevant factor leaves too few forecasts to compare.
-This is selection in high-dimensional observational data, so we propose a regression model that adjusts for features of the forecast and its target together.
+Improving forecasting methods depends on evaluating and identifying which among many methodological choices influence resulting predictive accuracy.
+Recent investment in infectious disease modelling has enabled many modelling teams to contribute predictions for pre-specified targets, creating a potential dataset for this evaluation.
+However, when forecasting teams contribute opportunistically, comparisons between their forecasts are open to both bias and confounding by mixing the forecasting method with the difficulty of the forecast target.
+With both high-dimensional data and potential selection effects, evaluation then requires suitable methods for adjustment.
+We propose a regression model that jointly adjusts for features of the forecast and its target together.
 
-We evaluated 207,905 forecasts of weekly COVID-19 cases and deaths from 48 models over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
+We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
-No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
-Instead, performance was driven by factors varying between forecast targets, such as recent epidemic growth.
-Substantial variation between individual models remained unexplained.
-When ranking individual models by their performance relative to others in the sample, we noted an individual model's ordinal position was only weakly persistent before-and-after adjustment (Spearman's rank correlation 0.39).
-Adjustment addressed selection only on measured features of the targets, and the characteristics of forecasting teams went unrecorded, so we call for forecast hubs designed to learn why models perform well, not only to rank them.
 
-Evaluating forecast performance beyond overall rankings needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustering, which are not yet widely used in infectious disease forecast evaluation.
-Evaluating across multiple forecast targets requires explicit accounting for the variation producing each target, before considering what varies within the forecasting process.
+No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
+Instead, performance was associated more with features of the forecast target, such as recent epidemic growth.
+Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.39 between unadjusted and adjusted rankings).
+
+Forecast Hubs could be better designed to explain causes of variation behind model performance.
+Where a Hub is not designed for comparison, comparing its models is an observational study.
+This needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustered data, which are not yet widely used in infectious disease forecast evaluation.
+In particular, comparing a sparse set of forecasts across multiple targets first requires accounting for the epidemiological conditions generating each target.
 
 
 ## Project Structure
@@ -65,6 +66,7 @@ Evaluating across multiple forecast targets requires explicit accounting for the
 - **check-family.R**: Gamma and Tweedie error families compared on the primary specification (Gaussian dropped as misspecified)
 - **check-anomalies.R**: Primary refitted without forecasts around Hub-flagged data anomalies (`drop_anomalies()`, flags in `data/anomalies.csv`)
 - **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
+- **check-covariates.R**: Primary refitted with each covariate choice that differed between model versions reversed in turn (add single or multi-country, categorical trend in place of growth, no variant phase, one structure effect instead of structure by outcome) and each alternative horizon term (the earlier separate per-model curves; unpenalised `sz` deviations). Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
 - **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week. The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-trend-spec.qmd**: Covariate timing and epidemic growth, exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary); to be reworked with the sensitivity refits. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match

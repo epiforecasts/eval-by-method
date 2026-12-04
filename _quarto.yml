@@ -13,7 +13,7 @@ bibliography: report/references.bib
 csl: report/plos-computational-biology.csl
 
 website:
-  title: "Selection bias in multi-model forecast evaluation"
+  title: "Accounting for selection effects when learning from multi-model forecast evaluation"
   navbar:
     left:
       - text: "Manuscript"
