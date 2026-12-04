@@ -77,7 +77,7 @@ p
 ### Model-based analysis
 
 We fitted a hierarchical model to estimate LWIS.
-LWIS is continuous, non-negative and strongly right-skewed, with some forecasts scoring exactly zero, so for each forecast $i$, we treated its LWIS as Tweedie-distributed.
+LWIS is continuous and non-negative, with some forecasts scoring exactly zero, and its spread grows with its expected value, so for each forecast $i$, we treated its LWIS as Tweedie-distributed.
 With a power parameter $p$ between 1 and 2, the Tweedie combines a point mass at zero with a continuous, right-skewed distribution for positive scores.
 The estimated power was close to 2, so the fit admitted the exact zeros without displacing them, but predicted very few of them (Supplement).
 
@@ -92,6 +92,9 @@ We used a log link, so that the linear predictor $\eta_i$ acts multiplicatively 
 $$
   \log \mu_i = \eta_i
 $$
+
+Much of the right skew in LWIS across forecasts comes from differences in expected score, which we assumed arise from the multiplicative combination of covariate and model effects.
+The Tweedie, itself right-skewed, describes the spread of each forecast's score around its expected value.
 
 On the log scale, each forecast's expected score was the sum of: an overall intercept; a fixed difference between deaths and cases; random effects, giving one adjustment for each level of the categorical covariates (model structure by outcome, country, and variant phase); and four smooth terms for continuous covariates (incidence and growth, each by outcome; a horizon curve shared by all models; and each model's deviation from it):
 

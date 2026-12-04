@@ -463,6 +463,29 @@ Ranking individual models by their performance before and after adjustment gave 
 plot_model_variation(results$effects, ranks = ranks)
 ```
 
+#### Model checks
+
+```{r}
+#| label: results-model-checks
+fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
+rq <- fit_obs$resid_rq
+rq_centred <- rq - mean(rq)
+rq_skew <- mean(rq_centred^3) / mean(rq_centred^2)^(3 / 2)
+rq_kurtosis <- mean(rq_centred^4) / mean(rq_centred^2)^2
+# Spread of quantile residuals within each model and each country
+rq_sd_range <- function(group) {
+  group_sd <- tapply(rq, droplevels(as.factor(group)), sd)
+  sprintf("%.2f to %.2f", min(group_sd), max(group_sd))
+}
+n_zero <- sum(fit_obs$observed == 0)
+n_zero_expected <- sum(fit_obs$p_zero)
+```
+
+Randomised quantile residuals had heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution; Supplement).
+The dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), but the model fits one Tweedie dispersion shared by all forecasts.
+Residuals were also clustered, with one-third of residual variance shared by forecasts of the same target week, and similarly for forecasts from the same origin date (Supplement), which our model does not account for.
+Zero scores fit particularly badly, because the Tweedie expects almost none: `r n_zero` forecasts scored zero, against `r sprintf("%.1f", n_zero_expected)` expected (Supplement).
+
 #### Sensitivity analysis
 
 ```{r}

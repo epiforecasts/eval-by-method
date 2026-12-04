@@ -63,19 +63,8 @@ Alternative specifications are compared in [`R/sensitivity/check-horizon-spec.qm
 
 ## Model fitting {#model-fitting}
 
-LWIS was strongly right-skewed (@fig-supp-fitting-density).
-
-```{r}
-#| label: fig-supp-fitting-density
-#| fig-cap: >-
-#|   The LWIS is strongly right-skewed, which is what the choice of error family
-#|   has to accommodate. Density of the LWIS across all scored forecasts.
-
-m.data <- results$data
-m.data |>
-  ggplot(aes(x = wis)) +
-  geom_density()
-```
+LWIS was strongly right-skewed across all forecasts, but much of this skew comes from differences in expected score between forecasts, which the log link and covariates model.
+The error family describes the spread of each score around its expected value, which we checked with randomised quantile residuals (@fig-supp-rq).
 
 ```{r}
 #| label: supplement-tweedie-p
@@ -89,8 +78,8 @@ tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
   (\(x) as.numeric(sub(".*p=([0-9.]+).*", "\\1", x)))()
 ```
 
-We therefore compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
-The Gamma and Tweedie families both accommodate a right-skewed positive outcome.
+We compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
+Both allow the spread of scores to grow with the expected score.
 `mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
 The two fit these data almost identically, and both converge.
 We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the `r sum(results$data$wis == 0)` forecasts that score exactly zero to a value set by the size of that constant.
