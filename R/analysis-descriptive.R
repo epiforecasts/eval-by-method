@@ -155,10 +155,7 @@ style_kable <- function(k, collapse = NULL) {
 print_table_method_target <- function(method_by_target) {
   method_by_target |>
     mutate(
-      ratio = paste0(
-        round(exp(value), 2),
-        " (", round(exp(lower_2.5), 2), ", ", round(exp(upper_97.5), 2), ")"
-      )
+      ratio = format_ratio(value, lower_2.5, upper_97.5)
     ) |>
     select(Method, Epi_target, ratio) |>
     pivot_wider(names_from = Epi_target, values_from = ratio) |>
@@ -177,10 +174,7 @@ print_table2 <- function(effects, show_ratio = TRUE) {
     mutate(
       # Exponentiate point estimate and both CI bounds: multiplicative ratio
       # of the expected LWIS relative to the average level of the factor
-      ratio = paste0(
-        round(exp(value), 2),
-        " (", round(exp(lower_2.5), 2), ", ", round(exp(upper_97.5), 2), ")"
-      )
+      ratio = format_ratio(value, lower_2.5, upper_97.5)
     ) |>
     select(group_var, group, model, ratio) |>
     pivot_wider(
@@ -192,17 +186,16 @@ print_table2 <- function(effects, show_ratio = TRUE) {
       group_var = factor(group_var)
     ) |>
     select(
-      group_var, group,
+      group,
       Unadjusted, Adjusted
     ) |>
     rename(
-      "Variable" = group_var,
-      "Group" = group,
+      "Model structure" = group,
       "Unadjusted ratio (95% CI)" = Unadjusted,
       "Adjusted ratio (95% CI)" = Adjusted
     ) |>
     kable(
-      align = c("l", "l", "r", "r")
+      align = c("l", "r", "r")
     ) |>
-    style_kable(collapse = 1)
+    style_kable()
 }

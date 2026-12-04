@@ -15,11 +15,21 @@ plot_config <- list(
   method_colours = c("Judgement" = "#0c2c84",
                      "Statistical" = "#225ea8",
                      "Semi-mechanistic" = "#1d91c0",
-                     "Mechanistic" = "#7fcdbb",
-                     "Agent-based" = "#c7e9b4"),
+                     "Mechanistic" = "#41b6c4",
+                     "Agent-based" = "#41ab5d"),
   method_levels = c("Judgement", "Statistical", "Semi-mechanistic",
                     "Mechanistic", "Agent-based")
 )
+
+# One colour (and shape) per model structure, for every plot that maps structure
+scale_structure <- function(aesthetics = "colour") {
+  scale_discrete_manual(aesthetics, values = plot_config$method_colours,
+                        breaks = plot_config$method_levels)
+}
+scale_structure_shape <- function() {
+  scale_shape_manual(values = c(16, 17, 15, 18, 8),
+                     breaks = plot_config$method_levels)
+}
 
 # Fit vs observed
 plot_fit_obs <- function(fit_obs, scale_label = "WIS") {
@@ -82,13 +92,11 @@ plot_covariate_smooth <- function(smooths, data, covariate = "Growth",
     ggplot(aes(x = x, y = exp(.estimate))) +
     geom_hline(yintercept = 1, lty = 2, alpha = 0.4) +
     geom_ribbon(aes(ymin = exp(.estimate - 1.96 * .se),
-                    ymax = exp(.estimate + 1.96 * .se), fill = Epi_target),
-                alpha = 0.3) +
-    geom_line(aes(colour = Epi_target)) +
+                    ymax = exp(.estimate + 1.96 * .se)),
+                fill = "grey70", alpha = 0.6) +
+    geom_line() +
     facet_wrap(~Epi_target, scales = "free_x") +
     scale_y_log10(breaks = c(0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 2)) +
-    scale_colour_manual(values = plot_config$epi_colours, guide = "none") +
-    scale_fill_manual(values = plot_config$epi_colours, guide = "none") +
     labs(x = covariate, y = "Adjusted performance ratio") +
     theme(strip.background = element_blank())
 }
@@ -163,7 +171,8 @@ plot_models <- function(random_effects, ranks = NULL, x_labels = TRUE) {
   if (is.null(ranks)) ranks <- rank_models(random_effects)
   effects <- random_effects |>
     filter(group_var == "Model") |>
-    left_join(select(ranks, group, rank_unadjusted), by = "group") |>
+    left_join(select(ranks, group, rank_unadjusted, classification),
+              by = "group") |>
     mutate(label = paste("Unadjusted rank", rank_unadjusted))
   # Levels run from worst to best adjusted effect: coord_flip() then puts the
   # best-performing model at the top.
@@ -173,16 +182,17 @@ plot_models <- function(random_effects, ranks = NULL, x_labels = TRUE) {
     pull(label)
   plot <- effects |>
     mutate(label = factor(label, levels = label_levels)) |>
-    ggplot(aes(x = label, col = rank_unadjusted)) +
-    geom_point(aes(y = exp(value))) +
-    geom_linerange(aes(ymin = exp(lower_2.5), ymax = exp(upper_97.5))) +
+    ggplot(aes(x = label, colour = classification, shape = classification)) +
+    geom_linerange(aes(ymin = exp(lower_2.5), ymax = exp(upper_97.5)),
+                   linewidth = 2, alpha = 0.4) +
+    geom_point(aes(y = exp(value)), size = 1.8) +
     geom_hline(yintercept = 1, lty = 2) +
     labs(y = "Adjusted performance ratio", x = "",
-         colour = "Unadjusted rank (1 = best)") +
+         colour = NULL, shape = NULL) +
     scale_y_log10() +
-    scale_colour_viridis_b() +
-    guides(colour = guide_colourbar(barwidth = 10, barheight = 0.5,
-                                    title.position = "top")) +
+    scale_structure() +
+    scale_structure_shape() +
+    guides(colour = guide_legend(nrow = 2), shape = guide_legend(nrow = 2)) +
     theme(
       legend.position = "bottom",
       legend.margin = margin(t = 0, b = 0),
@@ -277,10 +287,8 @@ plot_model_ranks <- function(ranks) {
       limits = c(1, n_models),
       breaks = c(1, seq(10, n_models, by = 10))
     ) +
-    scale_colour_manual(values = plot_config$method_colours,
-                       breaks = plot_config$method_levels) +
-    scale_shape_manual(values = c(16, 17, 15, 18, 8),
-                      breaks = plot_config$method_levels) +
+    scale_structure() +
+    scale_structure_shape() +
     coord_equal() +
     labs(
       x = "Unadjusted rank (1 = best)",
@@ -306,9 +314,11 @@ plot_model_variation <- function(effects, ranks = NULL) {
     model == "Adjusted" | group_var != "Model"
   )
 
-  (plot_models(effects_adjusted, ranks = ranks) |
+  # one legend, from panel B: panel A's keys differ, so collect would keep both
+  (plot_models(effects_adjusted, ranks = ranks) +
+     guides(colour = "none", shape = "none", fill = "none") |
     plot_model_ranks(ranks)) +
-    patchwork::plot_layout(widths = c(1.6, 1)) +
+    patchwork::plot_layout(widths = c(1.6, 1), guides = "collect") +
     patchwork::plot_annotation(tag_levels = "A") &
     theme(legend.position = "bottom")
 }

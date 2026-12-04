@@ -61,6 +61,7 @@ rsconnect/
 # Rendered manuscript output
 report/manuscript.html
 report/manuscript_files/
+report/manuscript.docx
 
 # Rendered README output
 README.html

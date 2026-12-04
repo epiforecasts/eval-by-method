@@ -3,6 +3,40 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: DAG neutral fills swapped
+
+`R/dag-check.R`
+
+- Observed nodes are now off-white and latent nodes white (still dashed), in the figure and its key.
+
+## Unreleased: DAG redrawn as two processes meeting at the score
+
+`R/dag-check.R`, `report/quarto/_methods.qmd`
+
+- Forecasting (forecast producer, model structure, forecasting process, forecast) and the epidemic (epidemic dynamics, observation process, target data) are drawn as separate processes that meet only at forecast performance.
+- Selection runs Forecast producer → Forecast unit (country, horizon, outcome) → Epidemic dynamics, closed by adjusting for the forecast unit. Submitted, Participation period and Reporting are removed.
+- Target characteristics (incidence, growth, variant phase) are children of the epidemic and observation processes, and are marked as adjusted for precision: given the forecast unit they are d-separated from structure.
+- Forecasting process stands for the individual-model term; Producer → Forecasting process → Forecast stays open, so there is still no valid adjustment set.
+- Rounded boxes, one width, mirrored layout, roles by fill and latent nodes dashed; caption rewritten to match. Methods text and the Supplement's selection paragraph still describe the previous graph.
+
+## Unreleased: DAG redrawn to separate target choice from target difficulty
+
+`R/dag-check.R`
+
+- Score has two parents only: the forecast and the observed target data.
+- Choice: Team → Submitted ← Chosen targets (outcome, country, horizon), Participation period. Only target identity points into Submitted. Previously "Target features", which included incidence and growth, pointed into it, implying that teams chose targets by difficulty.
+- Difficulty: chosen targets and period → latent Epidemic and Reporting → observed target data. Reporting also → Forecast, for revisions to the data forecasters saw. Incidence, growth and variant phase are drawn as measured proxies of the epidemic.
+- Open paths, given the adjustment set: team skill (Team → Forecast), and the participation period, which reaches the score through the epidemic (proxies only) and through reporting (not adjusted).
+- Edges stop at each label's edge, computed from per-node box sizes.
+
+## Unreleased: Covariate choices from earlier model versions refitted
+
+`R/sensitivity/check-covariates.R`, `R/sensitivity/run-refits.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `CLAUDE.md`
+
+The primary model is refitted on the log scale with each covariate choice that differed between model versions reversed in turn: adding single or multi-country, a categorical trend (`s(Trend, bs = "re")`) in place of growth by outcome, removing variant phase, and one effect per model structure in place of structure by outcome. Only the joint model is fitted; each fit is cached under `output/sensitivity/covariates/`. Methods names the choices and the refits; Results adds a clause; the Supplement's covariate-selection table, which mixed changes across versions that also differed in data, covariate week and family, is replaced by a table of the choices and the assumption behind each, and a table of structure ratios and individual-model correlations from the refits. Methods no longer says covariate inclusion was varied without a refit to cite.
+
+The same refits cover the horizon term: the earlier `s(Horizon, by = Model, bs = "sz")`, which `mgcv` fits as separate thin-plate curves per model because it ignores `bs = "sz"` with `by =`, and genuine sum-to-zero deviations, `s(Model, Horizon, bs = "sz")`, in place of the penalised `fs` deviations. Individual model effects in these refits are every term involving the model, averaged over its forecast horizons (`model_specific_effects()`, identical to `model_horizon_effects()` under `fs`). The Supplement subsection is renamed Covariate and horizon choices; Methods replaces "alternative horizon specifications", which pointed at reduced-model fits from an older specification, with these two refits. Separate curves moved no structure ratio by more than 2%; individual model effects correlated at 0.99 among the 40 models forecasting all four horizons but moved for the 8 forecasting fewer, as the notebook predicts. Unpenalised deviations leave structure unidentified (every ratio 1.00, identical intervals), because each model's unpenalised level absorbs it; the Supplement reports this as a reason for penalising the deviations, and Results reports only the separate-curve refit.
+
 ## Unreleased: Link and error family justified separately; model checks in Results (#191, #194)
 
 `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_model.qmd`

@@ -1,108 +1,197 @@
-# Define DAG: model structure -> score
+# Define DAG: model structure -> forecast performance
 #
-# Case mix. Each team chose whether and when to join the Hub and, within it,
-# which targets to forecast (countries, outcomes, horizons). Targets were not
-# chosen for their difficulty, but they differ in it. Analysing only submitted
-# forecasts conditions on submission, a collider between the team and the
-# target, so it links a team's model structure to the difficulty of its targets:
+# Unit: one submitted forecast. Two processes, neither causing the other, meet
+# at the score (LWIS), which is a function of the forecast and the target data:
 #
-#   Model structure <- Team -> [Forecasts submitted] <- Target features -> Score
+# - Forecasting: Forecast producer -> Model structure -> Forecast, and
+#   Forecast producer -> Forecasting process -> Forecast.
+# - Epidemic and observation: Epidemic dynamics -> Observation process ->
+#   Target data.
 #
-# Adjusting for target features (outcome, country, horizon, variant phase,
-# incidence and growth) closes this path, as case-mix adjustment does when
-# comparing hospitals that each treat their own catchment.
+# Selection: each producer chose its forecast units (country, horizon,
+# outcome), and each unit has its own epidemic. So Model structure <- Forecast
+# producer -> Forecast unit -> Epidemic dynamics -> ... -> performance links
+# structure to how hard its targets were. Adjusting for the forecast unit
+# closes this path.
 #
-# Team -> Score stays open: unmeasured team characteristics (skill, capacity)
-# affect both structure and performance. The individual-model term absorbs
-# stable differences between models, but not those correlated with structure,
-# so no set of measured covariates identifies the effect of structure, and
-# adjustmentSets() returns none. We report a partial, direct association.
+# Precision: target characteristics (incidence, growth, variant phase) are read
+# from the observation process in the week ending eight days before the forecast
+# date. Given the forecast unit they are independent of structure, so they
+# narrow uncertainty about performance rather than remove bias.
 #
-# Not drawn, assumed absent: submission depending on recent performance or on
-# expected difficulty (which would make selection act like confounding by
-# indication), and forecasts withdrawn when they looked off.
+# Forecasting process: what an individual model does beyond its structure. The
+# individual-model term pools these differences and assumes they are unrelated
+# to structure. A producer's skill and capacity affect both, so
+# Model structure <- Forecast producer -> Forecasting process -> Forecast stays
+# open, and adjustmentSets() returns none.
+#
+# Not drawn, assumed absent:
+# - Producer -> forecast date: participation over time does not differ by
+#   structure. Forecast date is therefore left out.
+# - Epidemic dynamics -> Forecast unit: units were not chosen for their
+#   incidence, growth or variant, or for recent performance.
+# - Forecast unit -> Forecast (horizon widens the forecast) and Forecast unit ->
+#   Target characteristics (outcome picks the series, country the population):
+#   both closed by adjusting for the forecast unit.
 #
 # The structure-by-outcome interaction is effect modification. A DAG encodes
 # conditional independence, not effect modification, so it does not appear here.
 library(dagitty)
 library(ggplot2)
+library(ggforce)
 library(dplyr)
 
+# Positions: forecasting on the top row, epidemic and observation on the
+# bottom row; the latent forecasting process above and the measured target
+# characteristics below mirror each other. dagitty's y axis points down.
 dag <- dagitty('
 dag {
-"Team characteristics" [latent,pos="0,1"]
-"Model structure" [exposure,pos="1,0"]
-"Forecasts submitted" [adjusted,pos="1,2"]
-"Target features" [adjusted,pos="2.6,2"]
-Score [outcome,pos="2.6,0"]
-"Team characteristics" -> "Model structure"
-"Team characteristics" -> "Forecasts submitted"
-"Team characteristics" -> Score
-"Model structure" -> Score
-"Target features" -> "Forecasts submitted"
-"Target features" -> Score
+"Forecast producer" [latent,pos="0,0"]
+"Model structure" [exposure,pos="2.8,0"]
+Forecast [pos="5.6,0"]
+"Forecast performance" [outcome,pos="8.4,0"]
+"Forecasting process" [latent,pos="4.2,-1.25"]
+"Forecast unit" [adjusted,pos="0,1.6"]
+"Epidemic dynamics" [latent,pos="2.8,1.6"]
+"Observation process" [latent,pos="5.6,1.6"]
+"Target data" [pos="8.4,1.6"]
+"Target characteristics" [adjusted,pos="4.2,2.85"]
+"Forecast producer" -> "Model structure"
+"Forecast producer" -> "Forecasting process"
+"Forecast producer" -> "Forecast unit"
+"Model structure" -> Forecast
+"Forecasting process" -> Forecast
+Forecast -> "Forecast performance"
+"Forecast unit" -> "Epidemic dynamics"
+"Epidemic dynamics" -> "Observation process"
+"Epidemic dynamics" -> "Target characteristics"
+"Observation process" -> "Target characteristics"
+"Observation process" -> "Target data"
+"Target data" -> "Forecast performance"
 }
 ')
 
-# adjustmentSets(dag) is empty: Team -> Score cannot be blocked.
+# adjustmentSets(dag) is empty: Producer -> Forecasting process cannot be
+# blocked. Given the forecast unit, target characteristics are d-separated
+# from structure: dseparated(dag, "Target characteristics", "Model structure",
+# "Forecast unit") is TRUE.
 
 dag_roles <- c(
-  "Model structure" = "Exposure or outcome",
-  "Score" = "Exposure or outcome",
-  "Target features" = "Adjusted for",
-  "Forecasts submitted" = "Conditioned on (sample)",
-  "Team characteristics" = "Unmeasured"
+  "Model structure" = "Exposure",
+  "Forecast performance" = "Outcome",
+  "Forecast unit" = "Adjusted for confounding",
+  "Target characteristics" = "Adjusted for precision",
+  "Forecast" = "Observed",
+  "Target data" = "Observed",
+  "Forecast producer" = "Latent",
+  "Forecasting process" = "Latent",
+  "Epidemic dynamics" = "Latent",
+  "Observation process" = "Latent"
 )
+role_levels <- c("Exposure", "Outcome", "Adjusted for confounding",
+                 "Adjusted for precision", "Observed", "Latent")
 dag_labels <- c(
   "Model structure" = "Model structure",
-  "Score" = "Score (LWIS)",
-  "Target features" = "Target features",
-  "Forecasts submitted" = "Forecasts submitted\n(joined Hub, chose targets)",
-  "Team characteristics" = "Team characteristics"
+  "Forecast performance" = "Forecast performance\n(LWIS)",
+  "Forecast unit" = "Forecast unit\n(country, horizon,\noutcome)",
+  "Target characteristics" = "Target characteristics\n(incidence, growth,\nvariant phase)",
+  "Forecast" = "Forecast",
+  "Target data" = "Target data",
+  "Forecast producer" = "Forecast producer",
+  "Forecasting process" = "Forecasting process",
+  "Epidemic dynamics" = "Epidemic dynamics",
+  "Observation process" = "Observation process"
 )
 
-coords <- coordinates(dag)
+# Box half-width and half-height from the label, in data units (coord_fixed,
+# so one unit is the same length on both axes). All boxes share one width, and
+# boxes in a row share a height.
+char_w <- 0.078
+line_h <- 0.19
 dag_nodes <- tibble(
-  name = names(coords$x),
-  x = coords$x,
-  y = -coords$y,
-  role = factor(dag_roles[name], levels = unique(dag_roles)),
+  name = names(coordinates(dag)$x),
+  x = coordinates(dag)$x,
+  y = -coordinates(dag)$y,
+  role = factor(dag_roles[name], levels = role_levels),
   label = dag_labels[name]
-)
-# Shorten each edge so the arrowhead stops short of the label
+) |>
+  mutate(
+    lines = strsplit(label, "\n"),
+    n_char = vapply(lines, \(l) max(nchar(l)), numeric(1)),
+    n_line = lengths(lines),
+    hw = max(n_char) * char_w / 2 + 0.2
+  ) |>
+  group_by(y) |>
+  mutate(hh = max(n_line) * line_h / 2 + 0.16) |>
+  ungroup() |>
+  select(-lines)
+
+# Corners of each box, for rounded rectangles drawn with geom_shape()
+dag_boxes <- dag_nodes |>
+  rowwise() |>
+  reframe(
+    name, role,
+    bx = x + c(-hw, hw, hw, -hw),
+    by = y + c(-hh, -hh, hh, hh)
+  )
+
+# Distance from a box centre to its edge along direction (ux, uy)
+edge_dist <- function(ux, uy, hw, hh) {
+  pmin(hw / pmax(abs(ux), 1e-9), hh / pmax(abs(uy), 1e-9))
+}
+gap <- 0.05
 dag_edges <- as_tibble(edges(dag)[, c("v", "w")]) |>
-  left_join(select(dag_nodes, v = name, x, y), by = "v") |>
-  left_join(select(dag_nodes, w = name, xend = x, yend = y), by = "w") |>
+  left_join(select(dag_nodes, v = name, x, y, hw_v = hw, hh_v = hh), by = "v") |>
+  left_join(select(dag_nodes, w = name, xend = x, yend = y, hw_w = hw, hh_w = hh),
+            by = "w") |>
   mutate(
     dx = xend - x, dy = yend - y, len = sqrt(dx^2 + dy^2),
-    pad = if_else(abs(dy) > abs(dx), 0.28, 0.45),
-    pad_end = if_else(w == "Forecasts submitted" & abs(dx) > abs(dy), 0.65, pad),
-    x = x + dx / len * pad, y = y + dy / len * pad,
-    xend = xend - dx / len * pad_end, yend = yend - dy / len * pad_end
+    ux = dx / len, uy = dy / len,
+    pad = edge_dist(ux, uy, hw_v, hh_v) + gap,
+    pad_end = edge_dist(ux, uy, hw_w, hh_w) + gap,
+    x = x + ux * pad, y = y + uy * pad,
+    xend = xend - ux * pad_end, yend = yend - uy * pad_end
   )
+
+role_fill <- c(
+  "Exposure" = "#9fd5bd",
+  "Outcome" = "#cdbbe6",
+  "Adjusted for confounding" = "#f7c99e",
+  "Adjusted for precision" = "#a9cbea",
+  "Observed" = "grey96",
+  "Latent" = "white"
+)
+role_line <- c(
+  "Exposure" = "solid", "Outcome" = "solid",
+  "Adjusted for confounding" = "solid", "Adjusted for precision" = "solid",
+  "Observed" = "solid", "Latent" = "22"
+)
 
 p <- ggplot() +
   geom_segment(
     data = dag_edges,
     aes(x = x, y = y, xend = xend, yend = yend),
-    arrow = arrow(length = unit(2.5, "mm"), type = "closed"),
-    colour = "grey30"
+    arrow = arrow(length = unit(2.2, "mm"), type = "closed"),
+    colour = "grey35", linewidth = 0.45
   ) +
-  geom_label(
+  geom_shape(
+    data = dag_boxes,
+    aes(x = bx, y = by, group = name, fill = role, linetype = role),
+    radius = unit(2, "mm"), colour = "grey30", linewidth = 0.4
+  ) +
+  geom_text(
     data = dag_nodes,
-    aes(x = x, y = y, label = label, fill = role),
-    size = 3.5, label.padding = unit(2.5, "mm"), lineheight = 0.9,
-    key_glyph = draw_key_rect
+    aes(x = x, y = y, label = label),
+    size = 3.3, lineheight = 0.9, colour = "grey10"
   ) +
-  scale_fill_manual(
-    values = c(
-      "Exposure or outcome" = "#f4c7d0",
-      "Adjusted for" = "#c6dbef",
-      "Conditioned on (sample)" = "#fde9a9",
-      "Unmeasured" = "grey92"
-    ),
-    name = NULL
-  ) +
-  coord_cartesian(xlim = c(-0.5, 3.1), ylim = c(-2.4, 0.3)) +
+  scale_fill_manual(values = role_fill, name = NULL, drop = FALSE) +
+  scale_linetype_manual(values = role_line, name = NULL, drop = FALSE) +
+  guides(fill = guide_legend(nrow = 1), linetype = guide_legend(nrow = 1)) +
+  coord_fixed(clip = "off") +
   theme_void() +
-  theme(legend.position = "bottom")
+  theme(
+    legend.position = "bottom",
+    legend.text = element_text(size = 9),
+    legend.key.size = unit(4, "mm"),
+    plot.margin = margin(4, 4, 4, 4)
+  )
