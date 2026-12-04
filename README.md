@@ -13,49 +13,26 @@ Becker (3), Jamie McLean (1), Sam Abbott (1), Sebastian Funk (1)
 2)  European Centre for Disease Prevention and Control
 3)  Institute of Statistics, Karlsruhe Institute of Technology
 
-<details>
-
-<summary>
 
 Abstract
-</summary>
 
-Forecasters predicting infectious disease outbreaks have met with
-varying success. Some of this variation in performance comes from the
-method used to make a forecast, when different models are better or
-worse at prediction. The rest comes from the target being forecast, when
-some outbreaks are easier or harder to predict than others. However,
-when many forecasters each predict many different targets, it becomes
-difficult to trace the impact of these factors shaping performance. Here
-we use a regression model to separate the effect of the forecasting
-method, from the difficulty of the target, in forecast performance.
+Improving forecasting methods depends on evaluating and identifying which among many methodological choices influence resulting predictive accuracy.
+Recent investment in infectious disease modelling has enabled many modelling teams to contribute predictions for pre-specified targets, creating a potential dataset for this evaluation.
+However, when forecasting teams contribute opportunistically, comparisons between their forecasts are open to both bias and confounding by mixing the forecasting method with the difficulty of the forecast target.
+With both high-dimensional data and potential selection effects, evaluation then requires suitable methods for adjustment.
+We propose a regression model that jointly adjusts for features of the forecast and its target together.
 
-We evaluated forecasts of weekly COVID-19 cases and deaths over two
-years across 32 European countries, scoring them against observed data
-with the Weighted Interval Score (WIS). We expected a model’s structure
-to shape how well it predicted, so we classified 48 models by structure
-(agent-based, mechanistic, semi-mechanistic, statistical, or human
-judgement) and estimated how much structure alone affected performance.
-A generalised additive mixed model let us adjust for everything that
-makes a target easier or harder to predict: the outcome being forecast,
-its level and trend, the dominant variant, the country, the forecast
-horizon, and differences between individual models.
+We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
+We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
 
-Once we accounted for the difficulty of the target, no single type of
-model performed best. That overall result concealed structures that
-predicted one outcome relatively well and the other relatively poorly,
-differences that cancelled out when we averaged across case and death
-forecasts. Differences in European COVID-19 forecast performance were
-driven more by which targets were hard to predict than by which
-modelling approach a forecaster used.
+No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
+Instead, performance was associated more with features of the forecast target, such as recent epidemic growth.
+Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.39 between unadjusted and adjusted rankings).
 
-This approach sits between informal and fully formal ways of handling
-bias in evaluation studies. As infectious disease forecasting grows, we
-encourage evaluators to choose from a wider range of study designs,
-matching the formality of the method to the question, so they can
-isolate the part of performance they actually want to measure.
-
-</details>
+Forecast Hubs could be better designed to explain causes of variation behind model performance.
+Where a Hub is not designed for comparison, comparing its models is an observational study.
+This needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustered data, which are not yet widely used in infectious disease forecast evaluation.
+In particular, comparing a sparse set of forecasts across multiple targets first requires accounting for the epidemiological conditions generating each target.
 
 ------------------------------------------------------------------------
 
@@ -149,6 +126,3 @@ A guide to the codebase:
 ### Project docs
 
 - [Authorship](https://docs.google.com/spreadsheets/d/18mt6c47MCzLdMAKth6Bv2PC7b10KYgWieExHHWLnP3Q/edit?gid=0#gid=0)
-- [Slide
-  deck](https://docs.google.com/presentation/d/1BSdTEuZ_zKdU8tBFuRMmP7GwHht1D0oZSkaFWovz9ao/edit?slide=id.p#slide=id.p)
-  — high-level context
