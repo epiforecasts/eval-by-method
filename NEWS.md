@@ -9,6 +9,37 @@ Newest first.
 
 - Observed nodes are now off-white and latent nodes white (still dashed), in the figure and its key.
 
+## Unreleased: manuscript revised for the author's voice
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `supplement/_data.qmd`, `CLAUDE.md`, `submission/voice-profile.md`
+
+- Voice profile built from the author's PhD commentary and Sherratt et al. 2023 (`submission/voice-profile.md`): lexicon, sentence patterns, phrase bank and a watchlist.
+- Terms made consistent: "Hub" capitalised; "teams" or "modelling teams" for the people who choose targets, "models" for the units scored; "identify" or "interpret" in place of "learn".
+- Discussion rewritten in that voice, adopting short phrases from the author's earlier work; long semicolon sentences split; closing line made understated.
+- Abstract aligned with the revised Discussion: association rather than cause for target features, the call for designed Hubs before the observational-study conclusion. CLAUDE.md copy resynced.
+- Grammar fixes: Methods confounding sentence, "Alternatively", contractions removed.
+
+## Unreleased: Discussion restructured and references updated
+
+`report/quarto/_discussion.qmd`, `_background.qmd`, `_methods.qmd`, `report/references.bib`
+
+- Discussion rewritten in five parts (summary; comparison with other studies; strengths and limitations; implications and further work; conclusion) and cut; overlap with Results removed.
+- Comparison section draws on recent hub evaluations: relative skill and its dependence on overlap and baseline, regression adjustment in earlier challenges, shared errors across model structures, and the choice between covariates known before the forecast date and at the target date.
+- Points from GitHub issue review added: scoped opening claim, methodological diversity, adjustment inside versus after scoring, other uses of the framework, consistent use of "structure", comparison of unadjusted results with earlier studies, data revisions, and iterative development of the specification.
+- Citation fixes: relative skill now cites `cramer2022` and `bosse2022` (not `bracher2021`); `carlson2018` and `holcomb2023` no longer cited for accuracy comparisons or data revisions; Background names regression-adjusted precedents (`mcgowan2019`, `johansson2019`); Methods cites `mcgowan2019` for Gamma regression of scores.
+- New references: `hines2026`, `mathis2024`, `bay2026`, `gozzi2026`, `fiandrino2026`, `qin2026`, `dudley2025`, `brockhaus2023`. Supporting evidence in `submission/discussion-literature-review.md`.
+
+## Unreleased: author edits from the Word draft applied
+
+`report/quarto/_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `supplement/_data.qmd`, `supplement/_estimates.qmd`, `report/references.bib`, `R/plot-model-results.R`, `R/analysis-descriptive.R`
+
+- Background, Methods and Discussion text revised as edited; Discussion cites the data-revision leakage preprint (`bracher2026leakage`).
+- Results: classification paragraph moved to the opening; stratum-sparsity paragraph, crude-performance paragraph and figure (LWIS by incidence), ensemble comparison, and the structure-by-outcome paragraphs and figure removed.
+- Participation tile plot (models per country and week, by structure) moved from the Supplement into Results; the adjusted incidence smooth joins the growth smooth as a two-panel figure.
+- Model checks and sensitivity paragraphs shortened; sensitivity summary for covariate choices given as one bracketed range.
+- Table 2 drops the Variable column; Group relabelled Model structure.
+- One structure colour scale and shape set (`scale_structure()`, `scale_structure_shape()`) across the participation swimlane and both panels of the individual-model figure; month-year date labels.
+
 ## Unreleased: DAG redrawn as two processes meeting at the score
 
 `R/dag-check.R`, `report/quarto/_methods.qmd`
@@ -18,6 +49,19 @@ Newest first.
 - Target characteristics (incidence, growth, variant phase) are children of the epidemic and observation processes, and are marked as adjusted for precision: given the forecast unit they are d-separated from structure.
 - Forecasting process stands for the individual-model term; Producer → Forecasting process → Forecast stays open, so there is still no valid adjustment set.
 - Rounded boxes, one width, mirrored layout, roles by fill and latent nodes dashed; caption rewritten to match. Methods text and the Supplement's selection paragraph still describe the previous graph.
+
+## Unreleased: Word render of the manuscript fixed
+
+`report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_discussion.qmd`, `report/references.bib`, `R/analysis-descriptive.R`, `.gitignore`
+
+`quarto render index.qmd --to docx`, copied to `report/manuscript.docx` (ignored by git).
+
+- Closed the unterminated notes comment at the end of the Discussion, which printed the notes into the manuscript.
+- Added the missing `hyndman2020` and `tebaldi2007` references; fixed a broken citation bracket and two missing spaces in the Background, and a typo in Methods.
+- Methods subsections moved one heading level down, under Methods.
+- DAG figure given its own size, so boxes no longer overlap or clip; the linear predictor equation is set over three lines to fit the page.
+- Proper nouns protected in reference titles and in "van Leeuwen".
+- Structure tables report ratios to two decimal places, through `format_ratio()`.
 
 ## Unreleased: DAG redrawn to separate target choice from target difficulty
 
@@ -36,6 +80,36 @@ Newest first.
 The primary model is refitted on the log scale with each covariate choice that differed between model versions reversed in turn: adding single or multi-country, a categorical trend (`s(Trend, bs = "re")`) in place of growth by outcome, removing variant phase, and one effect per model structure in place of structure by outcome. Only the joint model is fitted; each fit is cached under `output/sensitivity/covariates/`. Methods names the choices and the refits; Results adds a clause; the Supplement's covariate-selection table, which mixed changes across versions that also differed in data, covariate week and family, is replaced by a table of the choices and the assumption behind each, and a table of structure ratios and individual-model correlations from the refits. Methods no longer says covariate inclusion was varied without a refit to cite.
 
 The same refits cover the horizon term: the earlier `s(Horizon, by = Model, bs = "sz")`, which `mgcv` fits as separate thin-plate curves per model because it ignores `bs = "sz"` with `by =`, and genuine sum-to-zero deviations, `s(Model, Horizon, bs = "sz")`, in place of the penalised `fs` deviations. Individual model effects in these refits are every term involving the model, averaged over its forecast horizons (`model_specific_effects()`, identical to `model_horizon_effects()` under `fs`). The Supplement subsection is renamed Covariate and horizon choices; Methods replaces "alternative horizon specifications", which pointed at reduced-model fits from an older specification, with these two refits. Separate curves moved no structure ratio by more than 2%; individual model effects correlated at 0.99 among the 40 models forecasting all four horizons but moved for the 8 forecasting fewer, as the notebook predicts. Unpenalised deviations leave structure unidentified (every ratio 1.00, identical intervals), because each model's unpenalised level absorbs it; the Supplement reports this as a reason for penalising the deviations, and Results reports only the separate-curve refit.
+
+## Unreleased: Pooled structure effect described as an average
+
+`report/quarto/_methods.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_estimates.qmd`
+
+- The pooled effect of each structure is now called the average of its two outcome effects, not a contrast (a contrast's weights sum to zero; these sum to one).
+- Methods: dropped the repeated statement that the outcome effect is unpenalised, and moved the remaining one next to the crossing rationale. Ratios are described as exponentiated effects, not random effects, since the pooled and outcome ratios are not single random effects.
+
+## Unreleased: Results claims and captions checked against outputs
+
+`report/quarto/_results.qmd`
+
+Each Results claim was checked against `output/log/results.rds`, the sensitivity outputs and the scored data. Corrections:
+
+- Ensemble comparison now uses the targets each model forecast: 6 of 43 models beat the ensemble for cases and 5 of 39 for deaths, not 14 and 17 (the old comparison set each model's own targets against all ensemble targets).
+- Delta's adjusted interval spans 1 (0.92, 0.83-1.02), so only Alpha is reported as better than average.
+- Adjustment moved human judgement models furthest, then statistical models; agent-based came third.
+- "Most of the difference between individual models remained unexplained" replaced by the adjusted range (0.59 to 1.61) and the 27 of 48 models whose intervals exclude 1.
+- Case scores, not death scores, were U-shaped against observed incidence; death scores rose and levelled off.
+- Dropped unsupported claims: Omicron BA.1 as the period of steepest change (median absolute growth was similar across phases), no rise in participation in later waves (cases rose from 20 to 25 models in early 2022), pauses at regular intervals (now 28 of 48 models paused, 81% of gaps one week), and covariate inclusion as a sensitivity analysis.
+- Growth result written from the sentence plan, with quartile ratios inline and a note that intervals are too narrow given clustered residuals.
+- Structure shift, pooled agent-based ratio, baseline share of statistical forecasts, semi-mechanistic disagreement and the target-versus-structure ranges are computed inline.
+
+Captions: Table 2 now names the unadjusted model, states that the adjusted ratio averages cases and deaths, adds outcome to the adjustment set, describes the per-model horizon curve and the covariate week, and fixes a duplicated word. The structure-by-outcome figure headline no longer claims no difference (agent-based deaths 0.79, 0.65-0.95) and names colour as outcome. The incidence figure describes its two percentile bands and the omitted sparse bands. Table 1 notes the 50% ceiling for single-outcome models. The growth and model-variation figures point to Table 2 for the adjustment set.
+
+## Unreleased: Background follows its sentence plan
+
+`report/quarto/_background.qmd`
+
+Sentences reordered, wording unchanged. Each `Point` comment now heads the paragraphs it covers. "There is little clear evidence..." moved after the introduction of model structure, opening the paragraph on previous evidence.
 
 ## Unreleased: Link and error family justified separately; model checks in Results (#191, #194)
 

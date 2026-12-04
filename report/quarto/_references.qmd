@@ -1,6 +1,10 @@
 ::: {#refs}
 :::
 
+### Acknowledgements
+
+We thank contributors to the European COVID-19 Forecast Hub and collaborators at the ECDC.
+
 ### Supporting Information
 
 **S1 Text.** Supplementary methods, results and sensitivity analyses.

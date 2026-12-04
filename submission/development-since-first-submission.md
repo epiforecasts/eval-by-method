@@ -24,7 +24,7 @@ Internal record for co-authors, 25 August 2026.
 The paper moved from an empirical question to a methodological one.
 The structure result is now the demonstration case, not the finding.
 
-- Retitled, from "The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts" to "Interpreting variation in infectious disease forecast performance with model-based evaluation" ([index.qmd:2](../index.qmd#L2)).
+- Retitled, from "The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts" to "Accounting for selection effects when learning from multi-model forecast evaluation" ([index.qmd:2](../index.qmd#L2)).
 - New question: how should comparative evaluation be designed when forecasters choose their own targets. The old question was which model structures forecast better, answered with a null.
 - Two processes separated: forecast-generating and target-generating ([_background.qmd:4](../report/quarto/_background.qmd#L4), with a new diagram). Named the two problems participatory hubs create — repeated forecasts from one model are not independent (pseudoreplication), and aggregating across targets conflates method with target difficulty.
 - Study-design table ([_background.qmd:68-79](../report/quarto/_background.qmd#L68-L79)): forecast-evaluation practice on one axis of observational-study tools, from unadjusted comparison through inclusion criteria, matching, stratification and indirect standardisation to regression adjustment. Built at nine rows on two axes, cut to six on one.
