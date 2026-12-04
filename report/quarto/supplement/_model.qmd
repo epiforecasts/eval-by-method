@@ -11,42 +11,23 @@ See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-fo
 
 ## Covariate selection
 
-We aimed to estimate the association between model structure and LWIS, under the assumptions in the causal diagram in the main text (Figure 1).
-Model specification is flexible, and we treat this work as exploratory rather than confirmatory.
+We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1), and treat this work as exploratory rather than confirmatory.
+The joint model adjusts for:
 
-Selection into the forecast set had two steps: each team chose whether and when to join the Hub, and then which targets (countries, outcomes and horizons) to forecast while it took part.
-We did not assume that targets were chosen for their difficulty, but they differ in it.
-Because the analysis includes only submitted forecasts, it conditions on submission, a common effect of the team and the target, and so links a team's model structure to the difficulty of the targets it forecast.
-Adjusting for features of the target closes this path.
-
-The joint model therefore adjusts for:
-
--   Target features, as:
-    -   `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
--   Individual model, as a clustering term:
-    -   `Model`
-
-Unmeasured team characteristics, such as skill and capacity, may affect both the choice of model structure and performance.
-The individual-model term absorbs stable differences between models but not those correlated with structure, so no set of measured covariates closes this path, and the diagram has no valid adjustment set.
-We therefore report the partial association between model structure and LWIS with the measured covariates held fixed at their observed values, and residual confounding by team characteristics remains a limitation.
+-   Target features: `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
+-   Individual model, as a clustering term: `Model`
 
 We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it is part of the selection rather than a feature of the model.
-
-The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target.
-If it did, selection would act like confounding by indication, and measured target features would only partly capture it.
-
-The joint model also fits an interaction between model structure and the epidemiological outcome, allowing a structure to predict one outcome relatively better than the other.
-This is effect modification rather than confounding.
-A causal diagram encodes conditional independence and not effect modification, so the interaction does not appear in the diagram and does not change the adjustment set.
+The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target (main text, Discussion).
+The interaction between model structure and epidemiological outcome is effect modification rather than confounding, so it does not appear in the diagram and does not change the adjustment set.
 
 ## Why no separate structure main effect
 
 The crossed term `s(Method, Epi_target, bs = "re")` is an unconstrained zero-mean effect over all structure-by-outcome cells, so its average across outcomes is what a structure main effect would represent.
 With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left the fit and residuals unchanged.
-We therefore fit the crossed term alone and recover the pooled per-structure effect as a contrast averaging a structure's two cells.
+We therefore fit the crossed term alone and recover the pooled per-structure effect as the average of a structure's two cells.
 
 The same aliasing applies to the epidemiological outcome, whose main effect is the average of the crossed effects within an outcome.
-Here only one of the two terms is penalised, so the unpenalised fixed effect takes the component common to all structures and the crossed term keeps only departures from it.
 In the fitted model the crossed effects average to zero within each outcome to numerical precision, so the whole deaths-versus-cases difference sits in the fixed coefficient.
 This is emergent rather than imposed: the smooth retains all ten coefficients, so no centring constraint was applied.
 We did not treat the outcome as a random effect, which with two levels gives no basis for estimating a variance and would shrink a large, well-identified contrast toward zero.
@@ -59,7 +40,7 @@ It therefore also carries the individual model effect, and there is no separate 
 We report a model's effect as its deviation averaged over the horizons it forecast, so no model is judged on horizons it did not forecast.
 The same deviation at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
 
-Alternative specifications are compared in [`R/sensitivity/check-horizon-spec.qmd`]{.content-visible when-format="pdf"}[[Sensitivity: horizon](../../R/sensitivity/check-horizon-spec.html)]{.content-visible unless-format="pdf"}.
+Alternative specifications on a reduced model are compared in [`R/sensitivity/check-horizon-spec.qmd`]{.content-visible when-format="pdf"}[[Sensitivity: horizon](../../R/sensitivity/check-horizon-spec.html)]{.content-visible unless-format="pdf"}.
 
 ## Model fitting {#model-fitting}
 
@@ -82,7 +63,7 @@ We compared the Gamma and Tweedie families on this specification, holding the fo
 Both allow the spread of scores to grow with the expected score.
 `mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
 The two fit these data almost identically, and both converge.
-We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the `r sum(results$data$wis == 0)` forecasts that score exactly zero to a value set by the size of that constant.
+We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the forecasts that score exactly zero to a value set by the size of that constant.
 
 ```{r}
 #| label: tbl-supp-family-comparison
@@ -130,9 +111,7 @@ fmt_arm <- function(arm, col, digits) {
 }
 ```
 
-A small share of forecasts (`r sum(results$data$wis == 0)`, or `r round(100 * mean(results$data$wis == 0), 2)`%) score exactly zero: perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
-Gamma has no support at zero, so fitting it requires displacing these scores by a small constant.
-A Tweedie family with power parameter between 1 and 2 has a point mass at zero and admits them directly, so the primary model retains the exact zeros and adds no constant.
+The `r sum(results$data$wis == 0)` forecasts scoring exactly zero (`r round(100 * mean(results$data$wis == 0), 2)`%) are perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
 With the power estimated near 2, the fit admits these zeros but predicts very few of them, so they sit in the far lower tail of the residuals.
 Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
 

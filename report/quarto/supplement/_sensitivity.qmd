@@ -19,20 +19,17 @@ Deaths per 100,000 were below 1 in most country-weeks, where log(x + 1) is nearl
 
 ### Natural scale WIS
 
-We present results from scoring forecast error on the natural scale (difference between observation and prediction in count of case or death incidence), from which the WIS is then calculated and the analysis repeated.
+We repeated the analysis with WIS on the natural scale (incidence per 100,000 population, not log-transformed).
 
 ```{r}
 #| label: tbl-supp-natural-scale
 #| tbl-cap: >-
-#|   Participation and forecasts by model structure and epidemiological
-#|   outcome, scored on the natural scale.
+#|   Estimated effects of model structure with WIS on the natural scale, as in
+#|   main text Table 2, where a ratio below 1 indicates better-than-average
+#|   performance. 95% CI = 95% confidence interval.
 
-scores_natural <- process_data(scoring_scale = "natural", covariate_date = "target")
-ensemble_natural <- scores_natural |>
-  filter(grepl("EuroCOVIDhub-ensemble", Model))
-scores_natural <- scores_natural |>
-  filter(!grepl("EuroCOVIDhub-ensemble", Model))
-print_table1(scores_natural)
+results_natural <- readRDS(here("output", "natural", "results.rds"))
+print_table2(results_natural$effects)
 ```
 
 ### Data anomalies
@@ -141,37 +138,160 @@ knitr::include_graphics(here("output", "sensitivity", "anomalies", "log",
 
 ## Model specification
 
-We tried several alternative model specifications.
+### Covariate and horizon choices
 
-### Covariate selection
+Earlier versions of the model adjusted for different covariates and specified the horizon term differently.
+Each choice reflects a different assumption about what links model structure to the difficulty of the targets forecast, or about how models differ across horizons (@tbl-supp-covariate-choices).
+We refitted the primary model with each choice reversed in turn, holding everything else fixed (@tbl-supp-covariate-effects).
+The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by = Model, bs = "sz")`, but `mgcv` ignores `bs = "sz"` with `by =`, so it fitted a separate curve for each model with no shared curve; we refitted both that term and genuine sum-to-zero deviations, `s(Model, Horizon, bs = "sz")`.
 
-<!-- Growth replaced the categorical Trend (all earlier versions); check V3 label and footnote -->
+| Change from the primary | Assumption behind it | Primary model |
+|---|---|---|
+| Add single or multi-country | Forecasting several countries is a strategy that affects performance | Not adjusted for: it is defined by which targets a model submitted, so it is part of selection, and it is constant within each model, so the individual-model term absorbs it |
+| Categorical trend in place of growth | Difficulty depends on whether incidence was rising, stable or falling (±5%), not on how fast | Continuous growth, one curve per outcome: keeps the rate of change and avoids a fixed cut-off |
+| Remove variant phase | Incidence and growth already carry what variant phase adds | Adjusted for, added at peer review: variants changed transmission and reporting in ways recent incidence need not show |
+| One effect per model structure | A structure performs the same relative to others for cases and deaths | One effect per structure and outcome, since a single effect would average opposite differences towards zero |
+| Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons |
+| Unpenalised deviations from the shared horizon curve | Each model's level and slope can be estimated from its own forecasts alone | Penalised deviations, so a model that forecast few horizons is pulled towards the shared shape rather than extrapolated |
 
-| Domain              | Variable         | Model version | Impact   |
-|---------------------|------------------|---------------|----------|
-| Forecast target     |                  |               |          |
-|                     | `EpiTarget`      | V2\*          | None     |
-|                     | `VariantPhase`   | V2\*          | Some     |
-|                     | `Growth`         | V3            | Untested |
-|                     | `Horizon`        | All           | Untested |
-|                     | `Incidence`      | All           | Untested |
-|                     | `Location`       | All           | Untested |
-| Forecaster strategy |                  |               |          |
-|                     | `CountryTargets` | V1–V3; dropped | None (adjusted ratio 1.00) |
-|                     | `Model`          | All           | Untested |
-| Outcome             | `Method`         | All           |          |
+: Covariate and horizon choices that differed between model versions or were considered, the assumption each reflects, and the choice in the primary model. {#tbl-supp-covariate-choices}
 
-: Covariates considered across model versions, the version in which each was introduced, and their impact on model fit and estimates. {#tbl-supp-covariate-selection}
+```{r}
+#| label: supplement-covariate-specs
+#| include: false
 
-\* Covariates included in V2 were added based on reviewer feedback.
+# Refits from R/sensitivity/check-covariates.R, one per reversed choice
+covariate_labels <- c(
+  "single-country" = "Add single or multi-country",
+  "trend" = "Categorical trend in place of growth",
+  "no-variant" = "Remove variant phase",
+  "no-outcome-interaction" = "One effect per model structure",
+  "horizon-separate" = "Separate horizon curve for each model",
+  "horizon-sz" = "Unpenalised deviations from the shared horizon curve"
+)
+covariate_fits <- map(names(covariate_labels), \(label) {
+  readRDS(here("output", "sensitivity", "covariates", paste0(label, ".rds")))
+}) |>
+  set_names(names(covariate_labels))
+
+primary_structure <- results$effects |>
+  filter(model == "Adjusted", group_var == "Method")
+primary_models <- results$effects |>
+  filter(model == "Adjusted", group_var == "Model")
+
+# Spearman correlation of individual model effects with the primary fit
+covariate_rho <- map_dbl(covariate_fits, \(x) {
+  inner_join(primary_models, x$models, by = "group") |>
+    with(cor(value.x, value.y, method = "spearman"))
+})
+# Largest change in any structure's adjusted ratio, as a ratio
+covariate_max_shift <- map_dbl(covariate_fits, \(x) {
+  inner_join(primary_structure, x$structure, by = "group") |>
+    with(max(abs(exp(value.y - value.x) - 1)))
+})
+is_horizon <- grepl("^horizon", names(covariate_fits))
+
+# Separate horizon curves: model correlation by horizon coverage
+horizons_per_model <- tapply(results$data$Horizon,
+                             as.character(results$data$Model),
+                             \(h) length(unique(h)))
+models_all_horizons <- names(horizons_per_model)[horizons_per_model == 4]
+separate_rho_all4 <- inner_join(
+  primary_models, covariate_fits[["horizon-separate"]]$models, by = "group"
+) |>
+  filter(group %in% models_all_horizons) |>
+  with(cor(value.x, value.y, method = "spearman"))
+```
+
+Reversing any one covariate choice changed no structure's adjusted ratio by more than `r round(max(covariate_max_shift[!is_horizon]) * 100)`%, every interval still spanned 1, and the Spearman correlation of individual model effects with the primary fit was at least `r sprintf("%.2f", min(covariate_rho[!is_horizon]))`.
+Adding single or multi-country changed no estimate, because its effect was shrunk to zero: it is constant within each model, so the individual-model term already carries it.
+
+With a separate horizon curve for each model, structure ratios changed by at most `r round(covariate_max_shift[["horizon-separate"]] * 100)`%.
+Individual model effects correlated at `r sprintf("%.2f", separate_rho_all4)` with the primary fit among the `r length(models_all_horizons)` models forecasting all four horizons, and at `r sprintf("%.2f", covariate_rho[["horizon-separate"]])` overall.
+The difference comes from the `r sum(horizons_per_model < 4)` models forecasting fewer horizons, `r sum(horizons_per_model == 1)` of them only one: a curve fitted to one horizon has no information on its slope, which then absorbs part of the model's level.
+
+With unpenalised deviations from the shared curve, every structure ratio was `r sprintf("%.2f", exp(mean(covariate_fits[["horizon-sz"]]$structure$value)))`, with identical intervals.
+Each model's level was then an unpenalised term, which absorbed the effect of model structure, constant within each model, so structure could not be estimated.
+The categorical trend is missing where a week it reads is missing, so that fit excludes `r format(nrow(results$data) - covariate_fits[["trend"]]$n, big.mark = ",")` forecasts.
+
+```{r}
+#| label: tbl-supp-covariate-effects
+#| tbl-cap: >-
+#|   Adjusted performance ratio (95% interval) by model structure, in the
+#|   primary fit and with each choice in @tbl-supp-covariate-choices
+#|   reversed. Model correlation: Spearman correlation of individual model
+#|   effects with the primary fit, where a model's effect is the sum of every
+#|   term involving that model, averaged over the horizons it forecast.
+#|   Under unpenalised deviations from the shared horizon curve, model
+#|   structure is not identified, so its ratios are not estimates.
+
+ratio_text <- function(x) {
+  transmute(x, group, ratio = sprintf("%.2f (%.2f–%.2f)", exp(value),
+                                      exp(lower_2.5), exp(upper_97.5)))
+}
+c(list(Primary = list(structure = primary_structure, n = nrow(results$data))),
+  set_names(covariate_fits, covariate_labels[names(covariate_fits)])) |>
+  imap(\(x, name) {
+    ratio_text(x$structure) |>
+      mutate(Specification = name,
+             Forecasts = format(x$n, big.mark = ","))
+  }) |>
+  list_rbind() |>
+  pivot_wider(names_from = group, values_from = ratio) |>
+  left_join(tibble(Specification = covariate_labels[names(covariate_rho)],
+                   `Model correlation` = sprintf("%.2f", covariate_rho)),
+            by = "Specification") |>
+  mutate(`Model correlation` = replace_na(`Model correlation`, "")) |>
+  select(Specification, Forecasts, any_of(c("Judgement", "Statistical",
+         "Semi-mechanistic", "Mechanistic", "Agent-based")),
+         `Model correlation`) |>
+  kable(align = c("l", rep("r", 7))) |>
+  kable_styling(full_width = FALSE)
+```
 
 ### Covariate timing
 
-<!-- TODO (Kath to write) -->
-<!-- S1 what: refit with incidence, trend and variant phase in the target week, as in the first submission, instead of the week ending 8 days before the forecast date -->
-<!-- S2 interpretation: target-week covariates adjust for realised difficulty; the primary adjusts for difficulty predictable at the time -->
-<!-- S3 agreement: trend agrees in 38-61% of forecasts and variant phase in 75-91%, falling with horizon (output/sensitivity/covariate-date/covariate-agreement.csv) -->
-<!-- S4 result: structure effects ___; Spearman correlation of individual model effects ___ -->
+```{r}
+#| label: supplement-covariate-timing-setup
+#| include: false
+
+results_target <- readRDS(here("output", "sensitivity", "covariate-date",
+                               "target", "log", "results.rds"))
+timing_keys <- c("epi_target", "Location", "forecast_date", "Horizon", "Model")
+timing_agree <- inner_join(
+  results$data |> select(all_of(timing_keys), Incidence, Growth, VariantPhase),
+  results_target$data |> select(all_of(timing_keys), Incidence, Growth, VariantPhase),
+  by = timing_keys, suffix = c("_primary", "_target")
+) |>
+  group_by(Horizon) |>
+  summarise(
+    incidence = cor(Incidence_primary, Incidence_target,
+                    method = "spearman", use = "complete.obs"),
+    growth = cor(Growth_primary, Growth_target,
+                 method = "spearman", use = "complete.obs"),
+    variant = 100 * mean(as.character(VariantPhase_primary) ==
+                           as.character(VariantPhase_target), na.rm = TRUE)
+  )
+timing_range <- function(x, fmt = "%.2f") {
+  paste(sprintf(fmt, min(x)), "to", sprintf(fmt, max(x)))
+}
+timing_rho <- inner_join(
+  results$effects |> filter(model == "Adjusted", group_var == "Model"),
+  results_target$effects |> filter(model == "Adjusted", group_var == "Model"),
+  by = "group"
+) |>
+  with(cor(value.x, value.y, method = "spearman"))
+semi_target <- results_target$effects |>
+  filter(model == "Adjusted", group_var == "Method", group == "Semi-mechanistic")
+```
+
+We refitted the model with incidence, growth and variant phase measured in the target week, as in the first submission, in place of the week ending eight days before the forecast date.
+Covariates in the target week adjust for the difficulty a target turned out to have, while the primary model adjusts for the difficulty that could be anticipated when the forecast was made (main text, Discussion).
+The two measures of incidence were closely correlated (Spearman correlation `r timing_range(timing_agree$incidence)` across horizons), and variant phase agreed for `r timing_range(timing_agree$variant, "%.0f")`% of forecasts, falling with horizon.
+Growth differed most: growth before the forecast date was only weakly correlated with growth to the target week, from `r sprintf("%.2f", timing_agree$growth[1])` at one week ahead to `r sprintf("%.2f", timing_agree$growth[4])` at four weeks.
+Effects of model structure were essentially unchanged (@fig-supp-covariate-timing).
+Intervals for all structures included 1, although only just for semi-mechanistic models (ratio `r format_ratio(semi_target$value, semi_target$lower_2.5, semi_target$upper_97.5)`).
+The Spearman correlation of individual model effects with the primary fit was `r round(timing_rho, 2)`.
 
 ```{r}
 #| label: fig-supp-covariate-timing
@@ -185,7 +305,7 @@ knitr::include_graphics(here("output", "sensitivity", "covariate-date",
 
 ### Error family
 
-We first fitted a Gaussian family, then, recognising that the process generating LWIS produces its right skew, changed to a Gamma family to model a skewed outcome, and to a Tweedie, which admits scores of exactly zero without adding a constant.
+We first fitted a Gaussian family, then changed to a Gamma to model the right skew of LWIS, and to a Tweedie, which admits scores of exactly zero without adding a constant.
 We avoid using additional data transformations (e.g. an additional log transform) on the outcome (LWIS) as this would violate propriety of the score.
 The Gamma and Tweedie fits are compared under [[Model fitting](#model-fitting)]{.content-visible when-format="pdf"}[[Model fitting](model.html#model-fitting)]{.content-visible unless-format="pdf"} above.
 

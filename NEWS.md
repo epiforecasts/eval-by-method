@@ -3,11 +3,32 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Table 1 by outcome; participation map to Supplement
+
+`report/quarto/_results.qmd`, `report/quarto/supplement/_data.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `R/analysis-supplement.R`, `report/quarto/_discussion.qmd`
+
+- Table 1 is now the Supplement's participation table (`print_table1()`): models per outcome and in total, and median participation, by model structure. Headers read "All models" and "Model structure".
+- The country-by-week participation map moved from the main text to the Supplement (`fig-supp-participation`).
+- The Supplement's natural-scale section now reports structure effects on that scale (`tbl-supp-natural-scale`, as Table 2), replacing the participation table.
+- Figure 3 (incidence and growth smooths) is greyscale; the facets already separate outcomes. Agent-based (`#41ab5d`) and mechanistic (`#41b6c4`) structure colours darkened so they show in every structure-coloured plot.
+- Results: dropped the unadjusted-ratio sentence and the Delta phase clause; Table 1 and Figure 2 captions reworded; Figure 4 caption no longer defines LWIS.
+- Discussion condensed: repeated points cut.
+- Retitled "Accounting for selection effects when learning from multi-model forecast evaluation" (manuscript, supplement, site).
+- Fixed a nested comment in the Discussion notes that leaked "-->" into the rendered text, and a "≥" that dropped from the PDF font.
+
 ## Unreleased: DAG neutral fills swapped
 
 `R/dag-check.R`
 
 - Observed nodes are now off-white and latent nodes white (still dashed), in the figure and its key.
+
+## Unreleased: Supplement slimmed
+
+`report/quarto/supplement/_data.qmd`, `_model.qmd`, `_estimates.qmd`, `_sensitivity.qmd`
+
+- Prose cut by about 18% (3,300 to 2,700 words) by removing repetition of the main-text Methods and Discussion and within the Supplement: the selection and confounding argument in Covariate selection now keeps only what the main text does not say (adjustment list, single or multi-country, the submission assumption, effect modification); the Gamma versus Tweedie and exact-zero explanation is given once, under Model fitting; duplicated pointers and figure-restating sentences removed.
+- Estimates no longer says the main text reports structure effects by outcome (it reports the pooled effect only).
+- Growth window and Covariate timing sections written, with numbers computed inline from the observed data and the saved target-week fit. Covariate timing now reports agreement for continuous growth (the earlier notes described the categorical trend).
 
 ## Unreleased: manuscript revised for the author's voice
 
