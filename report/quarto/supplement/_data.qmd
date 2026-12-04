@@ -22,11 +22,11 @@ Please cite code using:
 
 ## Study participation
 
-Forecasting teams were recruited to the European Covid-19 Forecast Hub using existing networks and ECDC publicity.
-Any forecaster was eligible to participate, and there were no selection criteria.
+Forecasting teams were recruited to the European COVID-19 Forecast Hub using existing networks and ECDC publicity.
+Any modelling team was eligible to participate, and there were no selection criteria.
 All participation was voluntary and unremunerated.
-Forecasters contributed a standard set of metadata describing their team and model, and uploaded forecasts weekly.
-Forecasters could express uncertainty by reporting up to 23 quantiles of a predictive distribution for each prediction.
+Teams contributed a standard set of metadata describing their team and model, and uploaded forecasts weekly.
+Teams could express uncertainty by reporting up to 23 quantiles of a predictive distribution for each prediction.
 Forecasts were checked only for format: valid quantile intervals and positive integer values.
 
 For this study, we collected all forecasts made between 8 March 2021 and 10 March 2023.
@@ -93,7 +93,7 @@ table_metadata(scores) |>
   kable()
 ```
 
-Number of models participating in forecasting 1-week ahead case incidence for each country over the study period.
+Coverage of available targets was uneven across countries, weeks and model structures (@fig-supp-participation).
 
 ```{r}
 #| label: fig-supp-participation
@@ -101,36 +101,22 @@ Number of models participating in forecasting 1-week ahead case incidence for ea
 #|   Participation varied by country and over time, and by model structure.
 #|   Number of models forecasting one week ahead for each country and week, by
 #|   model structure and epidemiological outcome.
+#| fig-width: 9
+#| fig-height: 10
 
-target_matrix <- scores |>
-distinct(epi_target, Location, forecast_date, Horizon) |>
-mutate(across(everything(), as.factor)) |>
-complete(epi_target, Location, forecast_date, Horizon)
-
-target_count <- scores |>
-group_by(epi_target, Location, forecast_date, Horizon) |>
-add_count(Method)
-
-scores_mean_method <- scores |>
-  group_by(epi_target, Location, target_end_date, Horizon, Method) |>
-  summarise(
-    wis_mean_method = mean(wis, na.rm = TRUE),
-    n = n()
-  )
-scores_mean_method |>
+scores |>
   filter(Horizon == 1) |>
+  count(epi_target, Location, target_end_date, Method) |>
   ggplot(aes(x = target_end_date, y = Location, fill = n)) +
   geom_tile() +
   scale_fill_binned(breaks = 0:10, palette = "Viridis") +
+  scale_x_date(date_labels = "%b %Y") +
   labs(x = NULL, y = "Country", fill = "Number of models") +
   facet_grid(rows = vars(Method), cols = vars(epi_target)) +
   theme(legend.position = "bottom")
 ```
 
-We explored how models selected geographic targets over time.
-Forecasters both added and removed targets among the set for which they forecast each week.
-This figure shows number of targets submitted by each model at the 1-week ahead horizon.
-We noted the same variation for 2-4 week forecasts.
+Teams both added and removed countries from the set they forecast each week (@fig-supp-target-count), with the same variation at two to four weeks ahead as at one week.
 
 ```{r}
 #| label: fig-supp-target-count
@@ -154,17 +140,13 @@ labs(x = "Forecast week", y = "Number of target countries") +
 theme(legend.position = "none")
 ```
 
-The main text shows this same relationship as aggregated percentile bands.
-At the level of individual forecasts, the same data show where forecasts actually concentrate and where scores cluster or trail off.
-
 ```{r}
 #| label: fig-supp-error-density
 #| fig-cap: >-
 #|   Density of individual forecasts by observed incidence per 100,000 population and
 #|   weighted interval score (WIS, log scale), for COVID-19 cases and deaths across 32
 #|   European countries, faceted by forecast horizon (columns, weeks ahead). Hexagonal
-#|   bins are coloured by the number of forecasts they contain (log scale). This is the
-#|   forecast-level detail behind the main text's percentile bands of the same relationship.
+#|   bins are coloured by the number of forecasts they contain (log scale).
 #| fig-height: 5
 #| fig-width: 10
 

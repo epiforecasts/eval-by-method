@@ -3,10 +3,7 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 
 ## Partial effects across covariates
 
-Partial effect on forecast performance of key covariates included in the fully adjusted model for additional covariates.
-Partial effects of model structure and of individual models are presented in the main text.
-
-(A) Country
+Partial effects of country and variant phase from the fully adjusted model; those of model structure and individual models are in the main text.
 
 ```{r}
 #| label: fig-supp-plot-spatial-effects
@@ -16,8 +13,6 @@ Partial effects of model structure and of individual models are presented in the
 # TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups. 
 plot_effects(results$effects, variables = "Location")
 ```
-
-(B) Epidemic state
 
 ```{r}
 #| label: fig-supp-plot-temporal-effects
@@ -29,23 +24,9 @@ plot_effects(results$effects, variables = "Location")
 plot_effects(results$effects, variables = "VariantPhase")
 ```
 
-```{r}
-#| label: fig-supp-incidence
-#| fig-cap: >-
-#|   Adjusted performance by log incidence in the week ending eight days before
-#|   the forecast date, for cases and deaths. Ratio of expected LWIS to each
-#|   outcome's average (95% CI), over the central 98% of observed incidence.
-#| fig-height: 3
-#| fig-width: 6
-
-plot_covariate_smooth(results$smooths, results$data, "Incidence") +
-  labs(x = "Log incidence, log(count + 1)")
-```
-
 ## Partial effects on the raw scale
 
-The main-text figures and tables report exponentiated effects (multiplicative ratios of the expected LWIS relative to the average level of each factor).
-The table below gives the underlying raw partial effects from the fully adjusted model.
+Raw partial effects from the fully adjusted model are below, including one effect for each combination of model structure and outcome.
 
 ```{r}
 #| label: tbl-supp-raw-coefficients
@@ -71,9 +52,6 @@ results$effects |>
   collapse_rows(columns = 1, valign = "top") |>
   kable_styling(full_width = FALSE)
 ```
-
-The model structure term is fitted as a single grouping factor crossing structure with epidemiological outcome, so its raw partial effects are one per structure-by-outcome cell.
-The main text reports these exponentiated, and reports a pooled effect per structure derived as a contrast averaging a structure's two cells.
 
 ```{r}
 #| label: tbl-supp-table-method-target
@@ -112,10 +90,8 @@ results$method_by_target |>
 
 ## Model ranking before and after adjustment
 
-Individual models can be ranked by their partial effect on the score, either from a univariate model containing only individual model identity, or from the fully adjusted model.
-The first ranks models by observed performance, and so by a combination of the method used and the difficulty of the targets each model chose to forecast.
-The second ranks them by performance after the target-related covariates are held fixed.
-The comparison is reported in the main text; the tables below give the number of models moving between quartiles of the ranking, and the models that move furthest between the two.
+We ranked individual models by their partial effect in a univariate model containing only model identity, and in the fully adjusted model.
+The tables below give the number of models moving between quartiles of the ranking, and the models that move furthest between the two.
 
 ```{r}
 #| label: supplement-ranks-data

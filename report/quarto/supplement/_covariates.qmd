@@ -49,7 +49,8 @@ variant_phases |>
 
 ## Epidemic growth window
 
-<!-- S why growth is averaged over two weeks: windows of 1-4 weeks compared by how well past growth predicted realised growth over each forecast horizon, using observed data only, not the scores; 4 weeks (matching the longest horizon) worst for both outcomes; 1 week best for cases, 2 weeks for deaths; 2 weeks best single window across both, better than 3 (the four weeks the old +/-5% trend read) for both -->
+We averaged recent growth over two weeks.
+To choose this window, we compared windows of one to four weeks by how well past growth correlated with the growth that followed over each forecast horizon, using observed data only and not forecast scores (@fig-supp-growth-window).
 
 ```{r}
 #| label: fig-supp-growth-window
@@ -141,3 +142,21 @@ growth_window_fit |>
        y = "Spearman correlation with\nrealised growth") +
   theme(strip.background = element_blank())
 ```
+
+```{r}
+#| label: supplement-growth-window-summary
+#| include: false
+
+# Correlation for each window, averaged over horizons
+growth_window_mean <- growth_window_fit |>
+  group_by(epi_target, k) |>
+  summarise(rho = mean(rho), .groups = "drop")
+gw_rho <- function(target, window) {
+  sprintf("%.2f", growth_window_mean$rho[growth_window_mean$epi_target == target &
+                                           growth_window_mean$k == window])
+}
+```
+
+One week correlated best with realised growth for cases, and two weeks for deaths, while a four-week window, matching the longest horizon, was worst for both.
+We used two weeks for both outcomes, which kept the weaker of the two correlations highest (averaged over horizons, `r gw_rho("Cases", 2)` for cases with two weeks, against `r gw_rho("Deaths", 1)` for deaths with one week).
+Two weeks also correlated better than three weeks, the window used before this comparison, for both cases (`r gw_rho("Cases", 2)` against `r gw_rho("Cases", 3)`) and deaths (`r gw_rho("Deaths", 2)` against `r gw_rho("Deaths", 3)`).
