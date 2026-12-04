@@ -153,7 +153,7 @@ print_table1 <- function(scores, caption = NULL) {
   headers_to_add <- c(" " = 1, vapply(
     epi_targets, \(x) sum(grepl(paste0("_", x, "$"), colnames(table1))),
     1L
-  ), "Both outcomes" = 1, " " = 1)
+  ), "All models" = 1, " " = 1)
 
   table1 |>
     select(-group) |>
@@ -164,7 +164,7 @@ print_table1 <- function(scores, caption = NULL) {
     ) |>
     pack_rows(index = c(
       " " = 1,
-      "Method" = 5
+      "Model structure" = 5
     )) |>
     add_header_above(headers_to_add)
 }
