@@ -2,10 +2,10 @@ We developed this work in two major versions.
 The first aimed to evaluate both model structure and geographic target specificity (one or multiple countries) and their effect on model performance.
 The second substantially revised the aim and scope:
 
--   Limited aim to developing the use of a modelling approach to evaluate forecast performance
--   Specified a single exposure (model structure), treating other covariates as confounders
--   Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
--   More extensive model checking and diagnostics to address highly skewed residuals
+- Limited aim to developing the use of a modelling approach to evaluate forecast performance
+- Specified a single exposure (model structure), treating other covariates as confounders
+- Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
+- More extensive model checking and diagnostics to address highly skewed residuals
 
 See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
 
@@ -14,8 +14,8 @@ See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-fo
 We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1), and treat this work as exploratory rather than confirmatory.
 The joint model adjusts for:
 
--   Target features: `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
--   Individual model, as a clustering term: `Model`
+- Target features: `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
+- Individual model, as a clustering term: `Model`
 
 We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it is part of the selection rather than a feature of the model.
 The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target (main text, Discussion).
@@ -70,10 +70,8 @@ We report the Tweedie fit because a Gamma has no support at zero: fitting it req
 #| tbl-cap: >-
 #|   Comparison of error families for the joint model on the log scale.
 #|   Skew and kurtosis are of the deviance residuals for comparison between family.
-#|   Lower absolute skew and kurtosis indicate a
-#|   distributional assumption better matched to the outcome.
-#|   Tweedie is the family used in the primary model,
-#|   fitted without the 1e-7 constant used here (see below).
+#|   Lower absolute skew and kurtosis indicate a distributional assumption better matched to the outcome.
+#|   Tweedie is the family used in the primary model, fitted without the 1e-7 constant used here (see below).
 
 read_csv(here("output", "diagnostics", "fit-summary.csv"),
          show_col_types = FALSE) |>
@@ -124,9 +122,7 @@ We assessed model fit visually by plotting observed against fitted values and in
 ```{r}
 #| label: fig-supp-diagnostics
 #| fig-cap: >-
-#|   Residual diagnostics for the fitted model: quantile-quantile plot of deviance
-#|   residuals, residuals against the linear predictor, histogram of residuals, and
-#|   observed against fitted values.
+#|   Residual diagnostics for the fitted model: quantile-quantile plot of deviance residuals, residuals against the linear predictor, histogram of residuals, and observed against fitted values.
 
 knitr::include_graphics(here("output", "log", "plots", "check_joint.png"))
 ```
@@ -134,8 +130,8 @@ knitr::include_graphics(here("output", "log", "plots", "check_joint.png"))
 ```{r}
 #| label: fig-supp-fit-obs
 #| fig-cap: >-
-#|   Fitted values track observed scores across the range, with the spread widening
-#|   at higher scores. Observed against fitted LWIS, by epidemiological outcome.
+#|   Fitted values track observed scores across the range, with the spread widening at higher scores.
+#|   Observed against fitted LWIS, by epidemiological outcome.
 
 plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
              scale_label = "LWIS")
@@ -143,9 +139,9 @@ plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
 
 ### Model checks
 
-<!-- S what: deviance residuals of exact zeros depend only on the fitted mean, so the 555 zero scores form the band at the foot of @fig-supp-diagnostics; randomised quantile residuals (Dunn & Smyth 1996) place each score at its percentile in the distribution the model predicts for it, uniform if the model is right, shown as a normal quantile -->
-<!-- S finding: away from zero, quantile residuals follow the normal line (@fig-supp-rq); zeros stay in the far lower tail because the fitted Tweedie (p near 2) expects almost none of them (@tbl-supp-zeros) -->
-<!-- S which zeros: perfect forecasts of zero, mostly deaths in Iceland and Liechtenstein and cases in Greece, 365 from one model (USC-SIkJalpha); 0.27% of forecasts, so a local misfit -->
+We assessed model fit with randommised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
+This suggested appropriate fit across the distribution of scores (@fig-supp-rq), except for scores of exactly zero, which were underestimated by the fitted Tweedie (power near 2; @tbl-supp-zeros).
+We noted 555 (0.27%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
 
 ```{r}
 #| label: fit-obs-load
@@ -157,9 +153,8 @@ fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
 #| label: fig-supp-rq
 #| fig-cap: >-
 #|   Randomised quantile residuals of the fitted model, by epidemiological outcome.
-#|   Left, quantile-quantile plot against the standard normal (1,000 quantiles per
-#|   outcome). Right, residuals against the linear predictor, as counts per bin;
-#|   red points are forecasts scoring exactly zero.
+#|   Left, quantile-quantile plot against the standard normal (1,000 quantiles per outcome).
+#|   Right, residuals against the linear predictor, as counts per bin; red points are forecasts scoring exactly zero.
 
 rq_qq <- fit_obs |>
   group_by(epi_target) |>
@@ -202,14 +197,12 @@ fit_obs |>
   kable_styling(full_width = FALSE)
 ```
 
-<!-- S what: basis dimension check (k-index below 1 with small p suggests residual pattern the smooth could pick up); low for incidence and growth; k = 20 left it low (0.82-0.83) and made the curves wiggly, so it reflects residuals shared within targets (below), not basis size -->
-<!-- S concurvity: how far each smooth is reproduced by another term; report the pairs that matter for adjustment (incidence with growth, location, variant phase) -->
+We also checked our choice of basis size for continuous smooths on incidence and growth, with little difference between k=10 or k=20 (k-index 0.82-0.83).
 
 ```{r}
 #| label: tbl-supp-k-check
 #| tbl-cap: >-
-#|   Basis dimension check for the smooth terms: basis size (k'), effective degrees
-#|   of freedom, k-index and its p-value.
+#|   Basis dimension check for the smooth terms: basis size (k'), effective degrees of freedom, k-index and its p-value.
 
 results$checks$k |>
   as.data.frame() |>
@@ -222,12 +215,13 @@ results$checks$k |>
   kable_styling(full_width = FALSE)
 ```
 
+We checked for concurvity (how far each smooth is reproduced by another term).
+
 ```{r}
 #| label: tbl-supp-concurvity
 #| tbl-cap: >-
-#|   Pairwise concurvity (worst-case estimate) between the incidence and growth
-#|   smooths and the other target-level terms. Each value is the larger of the two
-#|   directions: how far one term can be reproduced by the other, from 0 (none) to 1.
+#|   Pairwise concurvity (worst-case estimate) between the incidence and growth smooths and the other target-level terms.
+#| #|   Each value is the larger of the two directions: how far one term can be reproduced by the other, from 0 (none) to 1.
 
 conc <- results$checks$concurvity
 pair_conc <- function(a, b) max(conc[a, b], conc[b, a])
@@ -250,17 +244,15 @@ tribble(
   kable_styling(full_width = FALSE)
 ```
 
-<!-- S what: the model treats forecasts as independent given the covariates, but forecasts of the same target week share a residual, as do forecasts made from the same origin (@tbl-supp-clustering) -->
-<!-- S consequence: effective sample much smaller than 208k; intervals for target-level effects (growth, incidence, variant phase, outcome) too narrow; structure intervals already wide; target-week random effect tested and not adopted (absorbs the target-level effects the covariates are there to explain) -->
-<!-- S over time (@fig-supp-resid-target): where the shared residual concentrates, e.g. waves or reporting breaks in particular countries -->
+Our approach treats forecasts as independent given the covariates.
+However, forecasts of the same target week share a residual, as do forecasts made from the same origin (@tbl-supp-clustering).
+This gives an effective sample much smaller than the >200,000, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
 
 ```{r}
 #| label: tbl-supp-clustering
 #| tbl-cap: >-
-#|   Share of the variance of the quantile residuals lying between groups of
-#|   forecasts, against the share expected by chance with that many groups,
-#|   (groups - 1) / (forecasts - 1). Target week is outcome, location and target
-#|   date; forecast origin is outcome, location and forecast date.
+#|   Share of the variance of the quantile residuals lying between groups of forecasts, against the share expected by chance with that many groups, (groups - 1) / (forecasts - 1).
+#|   Target week is outcome, location and target date; forecast origin is outcome, location and forecast date.
 
 between_share <- function(resid, group) {
   group_mean <- ave(resid, group)
@@ -288,9 +280,8 @@ purrr::imap(groupings, \(cols, name) {
 ```{r}
 #| label: fig-supp-resid-target
 #| fig-cap: >-
-#|   Mean quantile residual of all forecasts for each target week, by
-#|   epidemiological outcome. Grey lines are countries; the coloured line is the
-#|   mean across countries.
+#|   Mean quantile residual of all forecasts for each target week, by epidemiological outcome.
+#|   Grey lines are countries; the coloured line is the mean across countries.
 #| fig-height: 6
 
 resid_target <- fit_obs |>
