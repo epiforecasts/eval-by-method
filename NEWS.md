@@ -3,6 +3,13 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: horizon wording (#180)
+
+`R/plot-model-flow.R`, `output/flowchart.png`, `R/sensitivity/check-horizon-spec.qmd`
+
+- Flowchart step relabelled "Horizons up to 4 weeks" (was "Provided 1:4 week predictions", which read as if all four horizons were required). Counts unchanged.
+- Horizon-spec notebook calls the by-model term the earlier primary specification, not the current one.
+
 ## Unreleased: trend-spec notebook dropped from the site
 
 `_quarto.yml`
