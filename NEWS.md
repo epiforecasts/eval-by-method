@@ -3,6 +3,13 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: log link and propriety (#171)
+
+`report/quarto/_methods.qmd`, `report/quarto/_background.qmd`, `report/references.bib`
+
+- Methods state that the log link models the expected LWIS rather than transforming individual scores, so propriety is kept.
+- Gneiting & Raftery (2007) added to the bibliography and cited for proper scoring (Background, Methods).
+
 ## Unreleased: horizon wording (#180)
 
 `R/plot-model-flow.R`, `output/flowchart.png`, `R/sensitivity/check-horizon-spec.qmd`

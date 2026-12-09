@@ -16,7 +16,7 @@ Before evaluation, we normalised forecasts and observations to incidence per 100
 This supports comparability across varying populations with varying magnitude of incidence across locations and over time.
 The log-transform can also be read as evaluating prediction of the growth rate [@bosse2023].
 
-We scored forecasts with the weighted interval score (WIS), a proper scoring rule and generalisation of the continuous ranked probability score, reflecting a forecast's dispersion, overprediction and underprediction [@bracher2021].
+We scored forecasts with the weighted interval score (WIS), a proper scoring rule and generalisation of the continuous ranked probability score, reflecting a forecast's dispersion, overprediction and underprediction [@bracher2021; @gneiting2007].
 We report this log-transformed data evaluated with the WIS as the LWIS, and separately report the natural-scale WIS in the Supplement.
 
 ##### Classification of model structure
@@ -92,7 +92,7 @@ We handled this using a log link, so that the linear predictor $\eta_i$ acts mul
 $$
   \log \mu_i = \eta_i
 $$
-
+We note that the log link models the expected LWIS, rather than transforming individual scores, which maintains propriety [@gneiting2007].
 On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, random effects for categorical covariates, and smooth terms for continuous covariates:
 
 $$
