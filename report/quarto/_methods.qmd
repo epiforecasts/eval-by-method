@@ -121,10 +121,11 @@ We crossed structure with outcome because a structure could predict one outcome 
 Because the outcome fixed effect is not penalised, it captures the overall difference between deaths and cases, leaving the structure-by-outcome effects to capture how each structure departs from that.
 We report the pooled effect of each structure as the equal average of its two outcome effects (effects per outcome in the Supplement).
 
-For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth, each with ten basis functions.
+For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
+We used 10 basis functions in smooths for incidence and growth (compared with k=20 in Supplement).
 $f_{\text{Horizon}}$ was a smooth of horizon shared by all models.
 Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
-The two horizon smooths each used four basis functions.
+Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
 
 We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
 
