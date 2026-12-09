@@ -20,7 +20,7 @@ source(here("R", "sensitivity", "check-horizon-spec.R"))
 specs <- read_horizon_specs()
 arm_labels <- c(
   "additive" = "No interaction",
-  "by-model" = "Separate curves (current)",
+  "by-model" = "Separate curves (earlier primary)",
   "sz" = "Sum-to-zero deviations",
   "sz + model re" = "Sum-to-zero deviations + model level",
   "fs" = "Penalised deviations",
@@ -105,7 +105,7 @@ However, some models forecast only one or two horizons, so have little or no inf
 #| fig-height: 6
 g <- \(x) 0.55 * log(x) / log(4)
 shared <- \(x) 0.2 + g(x)
-int_labels <- c("No interaction", "Separate curves (current)", "Sum-to-zero deviations",
+int_labels <- c("No interaction", "Separate curves (earlier primary)", "Sum-to-zero deviations",
                 "Penalised deviations", "Horizon as categories")
 lv <- \(d) mutate(d, p = factor(p, int_labels))
 # models A and B: level and slope multiplier per specification
@@ -121,7 +121,7 @@ c_obs <- 0.8
 pivot <- c(x = 2.45, y = shared(2.45))
 c_fun <- list(
   `No interaction` = \(x) c_obs + g(x),
-  `Separate curves (current)` = \(x) c_obs + (pivot[["y"]] - c_obs) * (x - 1) / (pivot[["x"]] - 1),
+  `Separate curves (earlier primary)` = \(x) c_obs + (pivot[["y"]] - c_obs) * (x - 1) / (pivot[["x"]] - 1),
   `Penalised deviations` = \(x) c_obs + g(x),
   `Horizon as categories` = \(x) c_obs + g(x)
 )
@@ -163,7 +163,7 @@ That suggests three requirements for the horizon and model terms:
 +======================================+=========================================================================+========================+===============================================+======================================+
 | No interaction                       | `s(Model, bs="re") + s(Horizon, k=3)`                                   | yes                    | no deviations                                 | yes                                  |
 +--------------------------------------+-------------------------------------------------------------------------+------------------------+-----------------------------------------------+--------------------------------------+
-| Separate curves (current)            | `s(Model, bs="re") + s(Horizon, by=Model, k=3)`                         | no                     | no: linear part unpenalised                   | no, for models with partial coverage |
+| Separate curves (earlier primary)    | `s(Model, bs="re") + s(Horizon, by=Model, k=3)`                         | no                     | no: linear part unpenalised                   | no, for models with partial coverage |
 +--------------------------------------+-------------------------------------------------------------------------+------------------------+-----------------------------------------------+--------------------------------------+
 | Sum-to-zero deviations               | `s(Horizon, k=3) + s(Model, Horizon, k=3, bs="sz")`                     | yes                    | no: intercept and slope per model unpenalised | yes                                  |
 +--------------------------------------+-------------------------------------------------------------------------+------------------------+-----------------------------------------------+--------------------------------------+
@@ -178,7 +178,7 @@ That suggests three requirements for the horizon and model terms:
 
 > Version: mgcv 1.9.4
 
-The current model is `s(Horizon, by=Model, k=3, bs="sz")` .
+The earlier primary model is `s(Horizon, by=Model, k=3, bs="sz")` .
 
 -   This looks like it does the job, but in mgcv `bs="sz"` has no effect with `by=`.
 
@@ -199,7 +199,7 @@ Only penalised deviations (`fs`) meets all three requirements with an ordered ho
 A penalty $\lambda \beta^\top S \beta$ is equivalent to a Gaussian prior $\beta \sim N(0, (\lambda S)^-)$ (Wood 2017, section 5.8).
 $S$ is rank deficient: along its null space, the unpenalised straight-line part of a thin-plate smooth, the prior has infinite variance, a flat improper prior (one that does not integrate to 1).
 An improper prior still gives a proper posterior if the data identify the parameter.
-In the current term, a model that forecast only horizon 1 does not identify its own slope, so that coefficient has an improper posterior; in frequentist terms it is unidentified and absorbs the model's level.
+In the earlier primary term, a model that forecast only horizon 1 does not identify its own slope, so that coefficient has an improper posterior; in frequentist terms it is unidentified and absorbs the model's level.
 `fs` penalises every component of each model's curve, giving each a proper prior.
 :::
 
@@ -287,7 +287,7 @@ vs_ref <- model_sum |>
 ```
 
 ```{r compare-plot}
-#| fig-cap: "Model level (left) and horizon gradient (right) under each specification, against the current specification. Dashed: identity."
+#| fig-cap: "Model level (left) and horizon gradient (right) under each specification, against the earlier primary specification. Dashed: identity."
 #| fig-height: 8
 vs_ref |>
   pivot_longer(c(level, gradient), names_to = "quantity") |>
@@ -297,7 +297,7 @@ vs_ref |>
   geom_abline(linetype = "dashed", colour = "grey50") +
   geom_point(alpha = 0.7) +
   facet_grid(Arm ~ quantity, scales = "free", labeller = label_wrap_gen(18)) +
-  labs(x = "Separate curves (current)", y = "Comparison specification") +
+  labs(x = "Separate curves (earlier primary)", y = "Comparison specification") +
   theme_minimal()
 ```
 
@@ -314,9 +314,9 @@ vs_ref |>
   kable(digits = 2)
 ```
 
-### Models with partial horizon coverage in the primary fit
+### Models with partial horizon coverage under separate curves
 
-In the current specification each model's horizon curve is centred over the horizons of all forecasts, and the linear part of a thin-plate smooth is unpenalised.
+In the earlier primary specification each model's horizon curve is centred over the horizons of all forecasts, and the linear part of a thin-plate smooth is unpenalised.
 For a model that forecast only horizon 1, the curve's value at horizon 1 is therefore unconstrained and absorbs the model's whole level, leaving its model random effect at the prior.
 The primary fit shows this directly:
 
@@ -402,8 +402,8 @@ ggplot(mapping = aes(x, y)) +
 ## Conclusion
 
 Penalised deviations (`fs`) is the specification that matches the rationale: a shared horizon curve, with each model's variation on it penalised towards that curve.
-The current specification has no shared curve and leaves each model's linear deviation unpenalised, which is why the models forecasting only horizon 1 have adjusted effects at the prior.
+The earlier primary specification has no shared curve and leaves each model's linear deviation unpenalised, which is why the models forecasting only horizon 1 have adjusted effects at the prior.
 
-Predicted levels at horizon 1 barely depend on the specification: against the current specification, rank correlations are 0.94 to 0.96 and one of 48 models moves ten or more places.
+Predicted levels at horizon 1 barely depend on the specification: against the earlier primary specification, rank correlations are 0.94 to 0.96 and one of 48 models moves ten or more places.
 The specification matters for how each model's level is split between its model effect and its horizon curve, which is what the main analysis reports and ranks.
 Whether the change reaches the model structure effects and the ranking comparison needs a refit of the full model with penalised deviations.

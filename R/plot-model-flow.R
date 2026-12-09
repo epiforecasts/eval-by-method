@@ -90,7 +90,7 @@ create_model_flow <- function() {
                            label = "Provided 23 quantiles",
                            show_exc = TRUE) |>
                  fc_filter(inc_horizon,
-                           label = "Provided 1:4 week predictions",
+                           label = "Horizons up to 4 weeks",
                            show_exc = TRUE) |>
                  fc_filter(inc_xhub,
                            label = "Not the Hub ensemble",
