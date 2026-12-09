@@ -1,6 +1,6 @@
 The goal of improving prediction is an important motivation for investing in infectious disease modelling [@rivers2019].
 Improving forecasting methods depends on identifying which among many methodological choices influence resulting predictive accuracy.
-This requires forecasts from a sufficient sample of such methods under varying conditions, evaluated consistently against observed data [@hyndman2020].
+This requires forecasts from a sufficient sample of such methods under varying conditions, evaluated consistently against observed data [@gneiting2007; @hyndman2020].
 Recent investment has focused on collaborative forecast Hubs, which collate predictions from many modelling teams for pre-specified targets [@reich2022].
 This creates a potential source of data for standardised forecast evaluation [@pollett2020; @bracher2021].
 At the same time, Hub collaborations balance the interests of many stakeholders, typically creating a self-selected "ensemble of opportunity" rather than a designed sample of forecasting methods [@tebaldi2007].
