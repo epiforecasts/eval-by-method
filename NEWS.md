@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Discussion revised; Becker 2026 and Hernán & Robins cited
+
+`report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`
+
+- Discussion: closing paragraphs reordered (model development, then Hub design, then conclusion) and repetition cut. New points: covariates known at the forecast date can set expectations of accuracy; rankings moved after adjustment, challenging leaderboards; most variation among models lay between individual models, with structure a coarse label; inverse probability weighting named for selection. Conclusion rewritten to sum up the finding, the observational framing and its implication.
+- Becker et al. (2026) added to the bibliography and cited in Background on ensemble performance.
+- Hernán & Robins (2020) cited in Background and Methods (causal diagram) rather than first in the conclusion.
+
 ## Unreleased: log link and propriety (#171)
 
 `report/quarto/_methods.qmd`, `report/quarto/_background.qmd`, `report/references.bib`

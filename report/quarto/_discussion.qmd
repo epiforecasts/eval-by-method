@@ -19,14 +19,16 @@ We note caution where these characteristics are only fully identified in retrosp
 Assessing prospective forecasts against these risks biasing evaluation, known as the "forecaster's dilemma" [@lerch2017].
 For example, evaluating only the periods later identified as epidemic growth would overly reward models that always predict growth.
 Covariates measured at the target date describe the conditions a forecast turned out to face, which may help explain why models vary.
-Covariates measured before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
+Covariates measured at or before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
+In this case, as these conditions are known when a forecast is made, results could also be used to communicate when to expect less accurate forecasts.
 
-Forecast Hubs face the challenge of comparing models with uneven contributions across varying forecast targets.
+In our setting, individual model rankings moved after adjustment (rank correlation 0.39).
+This challenges the leaderboard approach to reporting results from similar voluntary samples of forecasters with uneven contributions across forecast targets.
 Evaluations typically rank models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
 However, this approach accounts for difficulty only where models forecast the same targets.
 Elsewhere, this implicitly estimates how a model would have performed on targets it did not forecast.
 This makes resulting rankings depend on the choice of baseline [@bosse2022; @stapper].
-Hubs usually limit this by evaluating only models that forecast some proportion of targets [@cramer2022; @hines2026], which discards forecasts from the remaining models.
+Hubs usually limit this by evaluating only models that forecast some proportion of targets [@cramer2022; @hines2026], but this discards forecasts from the remaining models.
 
 Regression has been used to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019], and to describe how performance varies with epidemic phase [@lopez2024].
 However, we have not seen evaluations that explicitly consider teams' choice of targets as a selection bias within the estimation.
@@ -43,10 +45,14 @@ If teams chose targets for their expected difficulty, and this differed by model
 Unobserved team characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
 The model-specific random effect absorbs stable differences between models, but not those correlated with structure.
 
-We had little insight into the methods behind each model beyond its structure.
+Among models, most variation lay between individual models rather than between model structures.
+This may partly reflect our use of coarse categories for structure, which covered a range of modelling assumptions and implementations.
+Raters also disagreed on the classification of most semi-mechanistic models, and we did not track changes to each model's methods over time.
 Hub metadata was limited to a brief voluntary description of methods.
-We did not track changes to each model's methods over time, and raters disagreed on most semi-mechanistic models.
+This meant we had little detail within each category of model structure, and no ability to compare more detailed technique.
 Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
+There are likely unrecorded factors, such as in data sources or assumptions of epidemic dynamics, that could better explain the wide range of performance among individual models.
+Structured metadata on methods, updated as models change, would enable future evaluation to test these factors.
 
 The focus of this work was selection, and we left other issues in forecast evaluation out of scope.
 Real-time data were revised retrospectively, differently between national surveillance systems.
@@ -55,18 +61,22 @@ Residuals were correlated among forecasts of the same target week, which we did 
 We developed the model specification over several iterations.
 Simulated forecasts with a known effect of model structure, made for targets of varying difficulty and with uneven participation, could test how far any effect can be recovered by handling such issues.
 
-Like multi-model climate ensembles [@tebaldi2007], the Hub we evaluated was an ensemble of opportunity, recruiting teams without a specific sampling strategy.
-With substantial investment in Hubs [@rivers2019; @reich2022], there is growing interest in using them to identify which parts of the forecasting process are associated with performance [@hines2026].
-Future Hubs could support this.
-Asking every team to forecast the same full set of targets would remove selection by design, while encouraging methodological diversity [@dudley2025] would widen the range of model structures available to compare.
-Alternatively, recording how teams choose targets, when they join or leave, and how they revise their methods [@pollett2020] would allow better accounting for selection effects, for example by weighting each forecast by the probability that its model submitted for that target [@kahlert2017].
+Our framework could support forecast model development.
+Forecasters could account for varying target difficulty while testing influential choices in the forecasting process, such as key assumptions or choice of analytical implementation [@brockhaus2023; @funk2020]; how data latency or temporal granularity affect performance; or whether forecast skill improves over time [@bay2026].
+Forecast users who select or weight individual models by their past performance could also check whether rankings from unadjusted comparisons hold after adjusting for the targets each model forecast [@sherratt2023; @cramer2022].
 
-Our framework could also support model development.
-Testing influential choices in the forecasting process might include variation in key assumptions, or choice of analytical implementation [@brockhaus2023; @funk2020]; how data latency or temporal granularity affect performance; or whether forecast skill improves over time [@bay2026].
-Meanwhile, forecast users selecting or weighting individual models by their past performance should check whether rankings from unadjusted comparisons hold after adjusting for the targets each model forecast [@sherratt2023; @cramer2022].
+With substantial investment in Forecast Hubs [@rivers2019; @reich2022], there is growing interest in using their data to identify which parts of the forecasting process are associated with performance [@hines2026].
+This effort is at risk from an opportunistic approach to recruiting modelling teams, as noted in similar multi-model climate ensembles [@tebaldi2007].
+This could be actively addressed in the design of collaborative infrastructure, by committing each participating forecaster to predicting the full set of targets.
+Meanwhile, encouraging methodological diversity [@dudley2025] would also widen the range of model structures available to compare.
+Selection effects could also be addressed more passively, by recording how teams choose targets, when they join or leave, and how they revise their methods [@pollett2020].
+This would allow better accounting for selection, for example by inverse probability weighting for each model's chance of forecasting that target [@kahlert2017].
 
-In epidemiological terms, a Hub is a cohort with self-selected exposure.
-Teams choose both their model structure and the targets they forecast, with neither of these assigned in a design powered to robustly compare resulting differences.
-This leaves comparisons between model structures open to both bias and confounding.
-Instead, comparing models becomes an observational study with a need for suitable methods, including adjustment for selection, models for clustered data, and an explicit statement of what is being estimated [@hernan2020].
-Accounting for this would support the interpretation of forecast performance, and enable forecasters to learn and improve in future collaborative forecasting efforts.
+We found that European COVID-19 forecast performance was associated more with features of the epidemic forecast target, than with forecasting model structure.
+We collated a cohort of forecasting models, scored their accuracy, and analysed score data as an observational study.
+As teams chose both their model structure and the targets they forecast, this was open to selection effects.
+Comparisons among model structures could be confounded by varying predictability among different targets.
+We adjusted for this with a covariate set that included features of the epidemic target.
+We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.
+Greater use of inferential methods would let collaborative forecasting efforts separate the predictability of forecast targets from the performance of individual models.
+This could inform users' expectations of accuracy, given epidemic conditions at the time of forecasting; and offer forecasters a clearer direction for developing their own methods.

@@ -8,7 +8,7 @@ This makes it challenging to learn about the underlying methods producing observ
 
 The first choice in the forecasting process is of overall model structure, and in multi-model Hubs this is the most commonly documented methodological feature linked to predictive output.
 Forecasting models range from data-driven statistical models to mechanistic models encoding explicit hypotheses about transmission, or a semi-mechanistic blend [@woolhouse2011; @dattner2018].
-While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy], previous evaluations have produced mixed evidence on performance between these structures, with some finding statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others finding no meaningful difference [@viboud2018; @reich2019; @mathis2024].
+While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy; @becker2026], previous evaluations have produced mixed evidence on performance between these structures, with some finding statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others finding no meaningful difference [@viboud2018; @reich2019; @mathis2024].
 However, comparing model structures is complicated by issues recruiting a sufficient effective sample size, and selection effects.
 
 This is especially the case when few modelling teams selectively participate among many possible forecast targets.
@@ -27,7 +27,7 @@ An alternative is to stratify forecast comparisons within each target.
 However, this increases the necessary sample size to ensure sufficient data within each stratum [@greenland2016].
 Instead, Forecast Hubs often compare each model relative to a common baseline model [@cramer2022; @bosse2022], which is analogous to indirect standardisation for case mix [@iezzoni1997].
 Some evaluations have used regression to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019].
-Further observational methods include adjustment for selection on measured features and using models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], which are not widely adopted in comparative forecast evaluation.
+Further observational methods include adjustment for selection on measured features [@hernan2020], or using models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], which are not widely adopted in comparative forecast evaluation.
 
 Here, we propose a regression model that jointly adjusts for features of the forecast and its target together, using all forecasts available in order to avoid additional selection bias or sparsely stratified data.
 We demonstrate this with forecasts from 48 models of weekly COVID-19 cases and deaths across 32 European countries over two years and estimate the effect of model structure on forecast performance.

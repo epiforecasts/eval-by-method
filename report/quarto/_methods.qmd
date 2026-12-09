@@ -32,7 +32,7 @@ We report the prompt and procedure as well as classification by rater in the Sup
 
 ##### Covariate selection: target-generating processes
 
-We set out our assumptions linking model structure to LWIS in a directed acyclic graph (@fig-dag).
+We set out our assumptions linking model structure to LWIS in a directed acyclic graph (@fig-dag) [@hernan2020].
 Each team chose whether and when to take part, and which targets to forecast, and those targets differ in difficulty.
 Analysing only submitted forecasts therefore links a team's model structure to the difficulty of its targets.
 Adjusting for features of the target associated with difficulty closes this path, with our rationale for each feature described below.
