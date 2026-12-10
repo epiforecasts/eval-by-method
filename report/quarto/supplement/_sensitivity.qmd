@@ -166,6 +166,7 @@ covariate_labels <- c(
   "trend" = "Categorical trend in place of growth",
   "no-variant" = "Remove variant phase",
   "no-outcome-interaction" = "One effect per model structure",
+  "no-model-outcome" = "Remove model by outcome",
   "horizon-separate" = "Separate horizon curve for each model",
   "horizon-sz" = "Unpenalised deviations from the shared horizon curve"
 )

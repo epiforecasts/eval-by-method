@@ -20,7 +20,7 @@
 #     in place of the penalised fs deviations
 #
 # Individual model effects are every term involving the model, averaged over
-# the horizons it forecast (model_specific_effects()), so they compare across
+# the horizons and outcomes it forecast (model_specific_effects()), so they compare across
 # horizon specifications; under fs this equals model_horizon_effects().
 #
 # Only the joint model is fitted. Each fit is cached under
@@ -44,6 +44,10 @@ covariate_specs <- list(
   "trend" = update(m.formula_joint,
                    . ~ . - s(Growth, by = Epi_target) + s(Trend, bs = "re")),
   "no-variant" = update(m.formula_joint, . ~ . - s(VariantPhase, bs = "re")),
+  # The primary before #218: no model-by-outcome term, so each model's own
+  # difference between cases and deaths falls to its structure's cell
+  "no-model-outcome" = update(m.formula_joint,
+                              . ~ . - s(Model, Epi_target, bs = "re")),
   "no-outcome-interaction" = update(m.formula_joint,
                                     . ~ . - s(Method, Epi_target, bs = "re") +
                                       s(Method, bs = "re")),
@@ -66,11 +70,14 @@ covariate_specs <- list(
 )
 
 # Individual model effects for any horizon specification: every term involving
-# Model, averaged over the horizons the model forecast, as a linear contrast.
+# Model, averaged over the horizons and outcomes the model forecast, as a linear
+# contrast.
 # Under the fs term this equals model_horizon_effects().
 model_specific_effects <- function(fit, ci_level = 0.95, digits = 3) {
+  # One row per horizon and outcome the model forecast, so model-by-outcome
+  # cells are averaged over the outcomes it forecast
   grid <- fit$model |>
-    group_by(Model, Horizon) |>
+    group_by(Model, Horizon, Epi_target) |>
     slice(1) |>
     ungroup()
   X <- predict(fit, newdata = grid, type = "lpmatrix")

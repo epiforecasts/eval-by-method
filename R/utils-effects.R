@@ -173,14 +173,16 @@ extract_ranef_terms <- function(fit, ci_level = 0.95, digits = 3) {
 }
 
 # Per-model effect under s(Horizon, Model, bs = "fs"): each model's deviation
-# from the shared horizon curve, averaged over horizons. There is no separate
+# from the shared horizon curve, averaged over horizons, plus its cells of
+# s(Model, Epi_target) where the fit has that term. There is no separate
 # s(Model) term, because the fs term already carries each model's level.
 #
-# `horizons = NULL` averages over the horizons each model actually forecast, with
-# equal weight per horizon, so a model is never judged on horizons it did not
-# forecast. A fixed vector (e.g. 1) evaluates every model at those horizons.
-# Each effect is a linear contrast of the fs coefficients, so its interval uses
-# the full posterior covariance.
+# `horizons = NULL` averages over the horizon and outcome combinations each
+# model actually forecast, with equal weight per combination, so a model is
+# never judged on a horizon or outcome it did not forecast. A fixed vector
+# (e.g. 1) evaluates every model at those horizons, over the outcomes it
+# forecast. Each effect is a linear contrast of the fs and model-by-outcome
+# coefficients, so its interval uses the full posterior covariance.
 model_horizon_effects <- function(fit, horizons = NULL, ci_level = 0.95,
                                   digits = 3) {
   fs <- keep(fit$smooth, \(s) inherits(s, "fs.interaction"))
@@ -188,21 +190,31 @@ model_horizon_effects <- function(fit, horizons = NULL, ci_level = 0.95,
     stop("Fit must contain one s(Horizon, Model, bs = \"fs\") term.")
   }
   fs <- fs[[1]]
-  idx <- fs$first.para:fs$last.para
+  # Optional s(Model, Epi_target, bs = "re")
+  mo <- keep(fit$smooth, \(s) inherits(s, "random.effect") &&
+               identical(sort(all.vars(s$form)), c("Epi_target", "Model")))
   models <- levels(droplevels(fit$model$Model))
 
   grid <- if (is.null(horizons)) {
-    distinct(fit$model, Model, Horizon)
+    distinct(fit$model, Model, Horizon, Epi_target)
   } else {
-    expand.grid(Model = models, Horizon = horizons)
+    distinct(fit$model, Model, Epi_target) |>
+      cross_join(tibble(Horizon = horizons))
   }
-  grid <- mutate(grid, Model = factor(Model, levels = levels(fit$model$Model)))
-  X <- PredictMat(fs, grid)
+  grid <- mutate(grid,
+                 Model = factor(Model, levels = levels(fit$model$Model)),
+                 Epi_target = factor(Epi_target,
+                                     levels = levels(fit$model$Epi_target)))
+  blocks <- c(list(fs), mo)
+  X <- map(blocks, \(s) PredictMat(s, grid))
 
   n_coef <- length(coef(fit))
   contrasts <- map(models, function(m) {
     cvec <- numeric(n_coef)
-    cvec[idx] <- colMeans(X[grid$Model == m, , drop = FALSE])
+    for (b in seq_along(blocks)) {
+      idx <- blocks[[b]]$first.para:blocks[[b]]$last.para
+      cvec[idx] <- colMeans(X[[b]][grid$Model == m, , drop = FALSE])
+    }
     cvec
   })
   bind_cols(

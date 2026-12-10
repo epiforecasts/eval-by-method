@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: model-by-outcome term (#218)
+
+`R/analysis-model.R`, `R/utils-effects.R`, `R/sensitivity/check-covariates.R`, `report/quarto/supplement/_sensitivity.qmd`
+
+- Primary model gains `s(Model, Epi_target, bs = "re")`, so each model's own difference between cases and deaths is no longer credited to its structure's cell of `s(Method, Epi_target)`. Models are nested within structure-by-outcome cells, as forecasts are clustered within models.
+- Individual model effects (Figure 4, rank comparison, horizon-1 effects) now add each model's outcome cells, averaged over the outcomes it forecast, to its horizon deviation, as one linear contrast.
+- New covariate sensitivity `no-model-outcome` refits without the term (the previous primary).
+- Primary and all sensitivity fits rerun. Manuscript prose citing the structure ratios and rank correlation to be updated.
+
 ## Unreleased: Discussion revised; Becker 2026 and Hernán & Robins cited
 
 `report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`
