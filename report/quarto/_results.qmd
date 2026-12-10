@@ -253,11 +253,19 @@ table_effects <- results$effects |>
   column_to_rownames("group")
 ratio_of <- function(model, group) table_effects[paste(model, group, sep = "_"), "ratio_ci"]
 
+# Structure effects on each outcome separately (Supplement)
+by_target_span <- with(results$method_by_target,
+                       all(lower_2.5 < 0 & upper_97.5 > 0))
+by_target_range <- sprintf("%.2f to %.2f",
+                           exp(min(results$method_by_target$value)),
+                           exp(max(results$method_by_target$value)))
+
 ```
 
 After adjustment, no model structure was clearly different from the average (@tbl-structure).
 The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
 This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
+Effects of model structure on cases and on deaths separately `r if (by_target_span) "also had intervals spanning 1" else "did not all have intervals spanning 1"` (ratios `r by_target_range`; Supplement).
 
 ```{r}
 #| label: tbl-structure
@@ -265,7 +273,7 @@ This multiplies the expected LWIS relative to the average across model structure
 #|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
 #|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
 #|   In the adjusted model, model structure was fit as an interaction with epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
-#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast horizon; and a horizon curve for each individual model.
+#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
 #|   95% CI = 95% confidence interval.
 
@@ -325,7 +333,7 @@ Ranking individual models by their performance before and after adjustment gave 
 #| fig-cap: >-
 #|   Individual models differed in performance after adjustment.
 #|   (A) Adjusted performance ratio (95% CI) for each model, ordered by effect and labelled by the model's unadjusted rank.
-#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon (averaged over the horizons for which it forecast).
+#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast).
 #|   This multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted as in @tbl-structure.
 #|   (B) Rank of each model before and after adjustment, with the diagonal marking no change in rank and grey lines marking rank quartiles, coloured by model structure.
 #| fig-height: 8
@@ -391,7 +399,7 @@ covariate_min_rho <- min(map_dbl(covariate_fits[!is_horizon], model_rho))
 ```
 
 We repeated the analysis on the natural scale.
-Semi-mechanistic models performed worse than average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`), and intervals for the other structures spanned 1 (Supplement).
+Intervals for all structures spanned 1, with semi-mechanistic models furthest from average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
 Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged.
 Reversing each covariate choice that differed between model versions produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
 We also considered alternative specifications of whether forecasts should share the effect of horizon.

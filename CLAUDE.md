@@ -15,9 +15,9 @@ We propose a regression model that jointly adjusts for features of the forecast 
 We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
 
-No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
+No model structure was clearly different from the overall average (ratios 0.98 to 1.04 of the average LWIS, all intervals spanning 1).
 Instead, performance was associated more with features of the forecast target, such as recent epidemic growth.
-Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.39 between unadjusted and adjusted rankings).
+Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.42 between unadjusted and adjusted rankings).
 
 Forecast Hubs could be better designed to explain causes of variation behind model performance.
 Where a Hub is not designed for comparison, comparing its models is an observational study.

@@ -10,7 +10,9 @@ Newest first.
 - Primary model gains `s(Model, Epi_target, bs = "re")`, so each model's own difference between cases and deaths is no longer credited to its structure's cell of `s(Method, Epi_target)`. Models are nested within structure-by-outcome cells, as forecasts are clustered within models.
 - Individual model effects (Figure 4, rank comparison, horizon-1 effects) now add each model's outcome cells, averaged over the outcomes it forecast, to its horizon deviation, as one linear contrast.
 - New covariate sensitivity `no-model-outcome` refits without the term (the previous primary).
-- Primary and all sensitivity fits rerun. Manuscript prose citing the structure ratios and rank correlation to be updated.
+- Primary and all sensitivity fits rerun. Pooled structure ratios now 0.98 to 1.04 (were 0.93 to 1.12), every per-outcome cell spans 1, rank correlation 0.42 (was 0.39); on the natural scale the semi-mechanistic interval now spans 1.
+- Abstract, Methods (random-effect set, model-by-outcome term, sensitivity list), Results (Table 2 caption, per-outcome sentence, Figure 4 caption, natural-scale sentence), Discussion and Supplement (model, estimates, sensitivity) updated to match.
+- Methods notation: random-effect set labelled Structure, Model, Variant phase, Country to match the text; index functions $o(i)$, $k(i)$, $j_g(i)$ defined before the linear predictor. Per-outcome structure sentence in Results computed inline.
 
 ## Unreleased: Discussion revised; Becker 2026 and Hernán & Robins cited
 
