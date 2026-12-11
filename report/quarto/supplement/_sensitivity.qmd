@@ -151,6 +151,7 @@ The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by
 | Categorical trend in place of growth | Difficulty depends on whether incidence was rising, stable or falling (±5%), not on how fast | Continuous growth, one curve per outcome: keeps the rate of change and avoids a fixed cut-off |
 | Remove variant phase | Incidence and growth already carry what variant phase adds | Adjusted for, added at peer review: variants changed transmission and reporting in ways recent incidence need not show |
 | One effect per model structure | A structure performs the same relative to others for cases and deaths | One effect per structure and outcome, since a single effect would average opposite differences towards zero |
+| Remove model by outcome | An individual model performs the same relative to others for cases and deaths | One effect per model and outcome, so a model's own difference between cases and deaths is not attributed to its structure |
 | Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons |
 | Unpenalised deviations from the shared horizon curve | Each model's level and slope can be estimated from its own forecasts alone | Penalised deviations, so a model that forecast few horizons is pulled towards the shared shape rather than extrapolated |
 
@@ -166,6 +167,7 @@ covariate_labels <- c(
   "trend" = "Categorical trend in place of growth",
   "no-variant" = "Remove variant phase",
   "no-outcome-interaction" = "One effect per model structure",
+  "no-model-outcome" = "Remove model by outcome",
   "horizon-separate" = "Separate horizon curve for each model",
   "horizon-sz" = "Unpenalised deviations from the shared horizon curve"
 )

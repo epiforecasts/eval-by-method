@@ -22,7 +22,7 @@ Covariates measured at the target date describe the conditions a forecast turned
 Covariates measured at or before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
 In this case, as these conditions are known when a forecast is made, results could also be used to communicate when to expect less accurate forecasts.
 
-In our setting, individual model rankings moved after adjustment (rank correlation 0.39).
+In our setting, individual model rankings moved after adjustment (rank correlation 0.42).
 This challenges the leaderboard approach to reporting results from similar voluntary samples of forecasters with uneven contributions across forecast targets.
 Evaluations typically rank models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
 However, this approach accounts for difficulty only where models forecast the same targets.
@@ -43,7 +43,7 @@ We could not observe why teams joined, paused, or stopped.
 If teams stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
 If teams chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
 Unobserved team characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
-The model-specific random effect absorbs stable differences between models, but not those correlated with structure.
+The model-specific terms absorb stable differences between models, but not those correlated with structure.
 
 Among models, most variation lay between individual models rather than between model structures.
 This may partly reflect our use of coarse categories for structure, which covered a range of modelling assumptions and implementations.

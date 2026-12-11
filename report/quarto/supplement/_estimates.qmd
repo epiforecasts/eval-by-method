@@ -154,7 +154,8 @@ ranks |>
 #|   Individual model effects evaluated at one week ahead, the horizon every model
 #|   forecast, against the effect averaged over the horizons each model forecast
 #|   (main text). Each point is a model, as the exponentiated deviation from the
-#|   shared horizon curve; the dashed line marks equality.
+#|   shared horizon curve plus its effect for each outcome; the dashed line marks
+#|   equality.
 #| fig-height: 4
 #| fig-width: 5
 

@@ -15,9 +15,9 @@ We propose a regression model that jointly adjusts for features of the forecast 
 We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast horizon, and differences between individual models.
 
-No model structure was clearly different from the overall average (ratios 0.93 to 1.12 of the average LWIS, all intervals spanning 1).
+No model structure was clearly different from the overall average (ratios 0.98 to 1.04 of the average LWIS, all intervals spanning 1).
 Instead, performance was associated more with features of the forecast target, such as recent epidemic growth.
-Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.39 between unadjusted and adjusted rankings).
+Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Spearman's rank correlation 0.42 between unadjusted and adjusted rankings).
 
 Forecast Hubs could be better designed to explain causes of variation behind model performance.
 Where a Hub is not designed for comparison, comparing its models is an observational study.
@@ -41,7 +41,7 @@ In particular, comparing a sparse set of forecasts across multiple targets first
   - `observed_covariates()`: weekly incidence, trend, growth and variant phase per outcome and location, missing weeks left missing; `process_data()` joins it to each forecast
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
-  - Models WIS adjusting for: incidence and growth (one smooth per outcome), variant phase, location, horizon, model-specific effects
+  - Models WIS adjusting for: incidence and growth (one smooth per outcome), variant phase, location, horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect)
   - Isolates the impact of Method (model structure); single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
   - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`; `checks` holds `k` and `concurvity`), `fit_obs.rds` (observed, fitted, deviance and randomised quantile residuals via `quantile_residuals()`, P(zero), and target-week/origin keys), and diagnostic plots (`plots/check_joint.png`)
@@ -66,7 +66,7 @@ In particular, comparing a sparse set of forecasts across multiple targets first
 - **check-family.R**: Gamma and Tweedie error families compared on the primary specification (Gaussian dropped as misspecified)
 - **check-anomalies.R**: Primary refitted without forecasts around Hub-flagged data anomalies (`drop_anomalies()`, flags in `data/anomalies.csv`)
 - **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
-- **check-covariates.R**: Primary refitted with each covariate choice that differed between model versions reversed in turn (add single or multi-country, categorical trend in place of growth, no variant phase, one structure effect instead of structure by outcome) and each alternative horizon term (the earlier separate per-model curves; unpenalised `sz` deviations). Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
+- **check-covariates.R**: Primary refitted with each covariate choice that differed between model versions reversed in turn (add single or multi-country, categorical trend in place of growth, no variant phase, one structure effect instead of structure by outcome, no model-by-outcome term) and each alternative horizon term (the earlier separate per-model curves; unpenalised `sz` deviations). Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
 - **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week. The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-trend-spec.qmd**: Covariate timing and epidemic growth, exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary); to be reworked with the sensitivity refits. Not rendered on the site: its check that step 0 matches the primary formula fails since the primary changed. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match
