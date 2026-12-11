@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: co-author review edits (#218)
+
+`report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`
+
+- Background: the evidence that target difficulty varies now comes before the paragraph on few teams and case mix, which opens "Comparing between model structures is further complicated…". Hub comparisons described as pairwise on shared targets, a form of matching; indirect standardisation analogy and its citation dropped.
+- Methods: forecast target defined (country, outcome, forecast week, horizon); evaluation data stated as the data the Hub specified; "differ" to "differed".
+- Results: deaths "performed better than case forecasts (lower LWIS…)" in place of "scored lower".
+
 ## Unreleased: model-by-outcome term (#218)
 
 `R/analysis-model.R`, `R/utils-effects.R`, `R/sensitivity/check-covariates.R`, `report/quarto/supplement/_sensitivity.qmd`

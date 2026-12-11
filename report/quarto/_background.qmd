@@ -11,21 +11,21 @@ Forecasting models range from data-driven statistical models to mechanistic mode
 While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy; @becker2026], previous evaluations have produced mixed evidence on performance between these structures, with some finding statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others finding no meaningful difference [@viboud2018; @reich2019; @mathis2024].
 However, comparing model structures is complicated by issues recruiting a sufficient effective sample size, and selection effects.
 
-This is especially the case when few modelling teams selectively participate among many possible forecast targets.
-Sample size is a consideration when the unit of variation is the modelling methodology, as an apparently large number of forecasts does not guarantee sufficient diversity of contributing methods to assess differences [@heffner1996pseudoreplication].
-Selection effects are also evident in the "case mix" across forecast targets, when each participating team forecasts a different set of targets, of which some are inherently harder to predict than others.
-
 There is some evidence that inherent predictive difficulty varies between targets for infectious disease forecasting [@white2025].
 For example, predictability appears easier when forecasting for stable dynamics [@bracher2022]; larger populations [@lopez2024]; with timely, accurate surveillance [@reich2019; @holcomb2023]; leading indicators [@delvalle2018]; or shorter horizons [@cramer2022; @sherratt2023].
 Current evaluations of multi-model forecasts typically summarise performance across this varying difficulty, for example aggregating model scores across targets and comparing ranks.
 This conflates variation in the target with variation among participating teams' methods, potentially biasing a comparison between them.
+
+Comparing between model structures is further complicated when few modelling teams selectively participate among many possible forecast targets.
+Sample size is a consideration when the unit of variation is the modelling methodology, as an apparently large number of forecasts does not guarantee sufficient diversity of contributing methods to assess differences [@heffner1996pseudoreplication].
+Selection effects are also evident in the "case mix" across forecast targets, when each participating team forecasts a different set of targets, of which some are inherently harder to predict than others.
 
 As an inference problem, this could be addressed using methods from observational data analysis.
 One option is to compare only matched units, that is restricting comparisons to only forecasts of the same target.
 This filtering of the sample risks losing information from those teams who did not participate in the selected target.
 An alternative is to stratify forecast comparisons within each target.
 However, this increases the necessary sample size to ensure sufficient data within each stratum [@greenland2016].
-Instead, Forecast Hubs often compare each model relative to a common baseline model [@cramer2022; @bosse2022], which is analogous to indirect standardisation for case mix [@iezzoni1997].
+Instead, Forecast Hubs often compare models pairwise on the targets they share, a form of matching, scaled to a common baseline model [@cramer2022; @bosse2022].
 Some evaluations have used regression to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019].
 Further observational methods include adjustment for selection on measured features [@hernan2020], or using models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], which are not widely adopted in comparative forecast evaluation.
 

@@ -312,7 +312,7 @@ Case forecasts performed worse when incidence had been falling and better when i
 These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model checks).
 
 Performance was better in the Alpha phase (ratio `r table_effects["Adjusted_Alpha","ratio_ci"]`) and worst under Omicron BA.1 (ratio `r table_effects["Adjusted_Omicron-BA.1","ratio_ci"]`).
-Death forecasts scored lower than case forecasts (ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
+Death forecasts performed better than case forecasts (lower LWIS; ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
 We report the total set of modelled effects in the Supplement.
 
 ```{r}
