@@ -9,6 +9,25 @@ Newest first.
 
 - Manuscript and supplement rendered together as one PDF and one Word document, from `main` at 9361a0f. Word converted from the HTML render, since the supplement's kableExtra tables stop a direct docx render.
 
+## Unreleased: co-author review edits (#218)
+
+`report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`
+
+- Background: the evidence that target difficulty varies now comes before the paragraph on few teams and case mix, which opens "Comparing between model structures is further complicated…". Hub comparisons described as pairwise on shared targets, a form of matching; indirect standardisation analogy and its citation dropped.
+- Methods: forecast target defined (country, outcome, forecast week, horizon); evaluation data stated as the data the Hub specified; "differ" to "differed".
+- Results: deaths "performed better than case forecasts (lower LWIS…)" in place of "scored lower".
+
+## Unreleased: model-by-outcome term (#218)
+
+`R/analysis-model.R`, `R/utils-effects.R`, `R/sensitivity/check-covariates.R`, `report/quarto/supplement/_sensitivity.qmd`
+
+- Primary model gains `s(Model, Epi_target, bs = "re")`, so each model's own difference between cases and deaths is no longer credited to its structure's cell of `s(Method, Epi_target)`. Models are nested within structure-by-outcome cells, as forecasts are clustered within models.
+- Individual model effects (Figure 4, rank comparison, horizon-1 effects) now add each model's outcome cells, averaged over the outcomes it forecast, to its horizon deviation, as one linear contrast.
+- New covariate sensitivity `no-model-outcome` refits without the term (the previous primary).
+- Primary and all sensitivity fits rerun. Pooled structure ratios now 0.98 to 1.04 (were 0.93 to 1.12), every per-outcome cell spans 1, rank correlation 0.42 (was 0.39); on the natural scale the semi-mechanistic interval now spans 1.
+- Abstract, Methods (random-effect set, model-by-outcome term, sensitivity list), Results (Table 2 caption, per-outcome sentence, Figure 4 caption, natural-scale sentence), Discussion and Supplement (model, estimates, sensitivity) updated to match.
+- Methods notation: random-effect set labelled Structure, Model, Variant phase, Country to match the text; index functions $o(i)$, $k(i)$, $j_g(i)$ defined before the linear predictor. Per-outcome structure sentence in Results computed inline.
+
 ## Unreleased: Discussion revised; Becker 2026 and Hernán & Robins cited
 
 `report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`

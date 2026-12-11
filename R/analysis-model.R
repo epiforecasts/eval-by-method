@@ -21,6 +21,9 @@ m.formula_joint <- wis ~
   s(Method, Epi_target, bs = "re") +
   # Epidemiological outcome (cases, deaths)^
   Epi_target +
+  # Model x epidemiological target: each model's own difference between
+  # cases and deaths (random effect)^
+  s(Model, Epi_target, bs = "re") +
   # Incidence: log of incidence level, one smooth per outcome
   s(Incidence, by = Epi_target) +
   # Growth: average weekly change in log incidence over the past two
@@ -42,6 +45,10 @@ m.formula_joint <- wis ~
 # cases versus deaths. The pooled per-structure effect is recovered
 # as a contrast across cells (method_pooled_effects()).
 # Epi_target stays as an unpenalised fixed effect, to take the component that's shared by all model structures into a single coefficient
+# s(Model, Epi_target) nests models within each structure-by-outcome cell.
+# Without it, a model's own difference between cases and deaths is credited to
+# its structure's cell, whose interval then reflects the number of forecasts
+# rather than the few models behind it (#218; discussed in #158).
 # ~ Note on the horizon and model terms:
 # Performance is known a priori to worsen with horizon, so s(Horizon) carries
 # one curve shared by all models. bs = "fs" gives each model its own curve,
@@ -50,7 +57,8 @@ m.formula_joint <- wis ~
 # rather than extrapolated. Both terms use k = 4, the maximum basis for four
 # horizons, so the penalty rather than the basis limits their shape. The fs
 # term includes a per-model level, so there is no separate s(Model, bs = "re").
-# A model's effect is its fs deviation averaged over the horizons it forecast
+# A model's effect is its fs deviation averaged over the horizons it forecast,
+# plus its s(Model, Epi_target) cells averaged over the outcomes it forecast
 # (model_horizon_effects()).
 # See R/sensitivity/check-horizon-spec.qmd
 
@@ -178,11 +186,11 @@ model_wis <- function(
   # contrast and the incidence and growth curves (R/utils-effects.R)
   mean_rows <- outcome_mean_rows(m.fits_joint, m.data)
 
-  # Drop the raw interaction cells from `effects`: reported per target
-  # via `method_by_target`
-  # Model effects come from the fs horizon term, not a random effect
+  # Drop the raw interaction cells from `effects`: structure cells are
+  # reported per target via `method_by_target`; model cells are folded into
+  # each model's effect by model_horizon_effects()
   random_effects_joint <- extract_ranef_terms(m.fits_joint) |>
-    filter(group_var != "Method:Epi_target") |>
+    filter(!group_var %in% c("Method:Epi_target", "Model:Epi_target")) |>
     bind_rows(method_pooled_effects(m.fits_joint)) |>
     bind_rows(model_horizon_effects(m.fits_joint)) |>
     mutate(model = "Adjusted") |>
@@ -211,7 +219,7 @@ model_wis <- function(
   # Extract model checks: basis dimension and pairwise concurvity
   checks <- list(
     k = k.check(m.fits_joint),
-    concurvity = concurvity(m.fits_joint, full = FALSE)$estimate
+    concurvity = concurvity_estimate(m.fits_joint)
   )
   formula <- m.fits_joint$formula
   results <- list(
@@ -259,6 +267,40 @@ model_wis <- function(
     archive_diagnostics(m.fits_joint, spec_label, scoring_scale, p,
                         resid_rq = rq$resid)
   }
+}
+
+# --- Pairwise concurvity ---
+# The "estimate" measure of mgcv::concurvity(full = FALSE), the one the
+# supplement reports, computed with mgcv's own formula. mgcv also computes the
+# "worst" measure, which inverts each term's block and fails when one term lies
+# inside another's span: each s(Model, Epi_target) cell of a model forecasting
+# one outcome equals that model's level in the fs horizon term. The estimate
+# needs no inversion, so it is defined for every pair.
+concurvity_estimate <- function(fit) {
+  X <- model.matrix(fit)
+  X <- X[rowSums(is.na(X)) == 0, ]
+  X <- qr.R(qr(X, tol = 0, LAPACK = FALSE))
+  start <- map_int(fit$smooth, "first.para")
+  stop <- map_int(fit$smooth, "last.para")
+  lab <- map_chr(fit$smooth, "label")
+  if (min(start) > 1) {
+    start <- c(1L, start)
+    stop <- c(min(start) - 1L, stop)
+    lab <- c("para", lab)
+  }
+  m <- length(lab)
+  conc <- matrix(1, m, m, dimnames = list(lab, lab))
+  for (i in seq_len(m)) {
+    Xi <- X[, start[i]:stop[i], drop = FALSE]
+    r <- ncol(Xi)
+    for (j in seq_len(m)[-i]) {
+      Xj <- X[, start[j]:stop[j], drop = FALSE]
+      R <- qr.R(qr(cbind(Xi, Xj), LAPACK = FALSE, tol = 0))[, -(1:r),
+                                                            drop = FALSE]
+      conc[i, j] <- sum(R[1:r, ]^2) / sum(R^2)
+    }
+  }
+  conc
 }
 
 # --- Randomised quantile residuals (Dunn & Smyth 1996) ---
