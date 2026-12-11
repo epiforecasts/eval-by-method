@@ -3,6 +3,7 @@
 We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries.
 We evaluated weekly forecasts of COVID-19 outcomes of incident cases and deaths, for 32 European countries between 8 March 2021 and 10 March 2023, collected by the public European COVID-19 Forecast Hub [@euroHub2021].
 The Hub solicited real-time forecasts one to four weeks ahead.
+We defined a forecast target as one combination of country, outcome, forecast week and horizon.
 Any modelling team could participate, with no eligibility criteria.
 For this analysis, we excluded forecasts that did not report the full set of 23 quantiles or that were more than four weeks ahead.
 Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 48 models did not forecast all four horizons.
@@ -11,7 +12,7 @@ Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 ##### Forecast scoring
 
-We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
+We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], the data the Hub specified to teams for evaluation, converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
 Before evaluation, we normalised forecasts and observations to incidence per 100,000 population and log-transformed both.
 This supports comparability across varying populations with varying magnitude of incidence across locations and over time.
 The log-transform can also be read as evaluating prediction of the growth rate [@bosse2023].
@@ -33,7 +34,7 @@ We report the prompt and procedure as well as classification by rater in the Sup
 ##### Covariate selection: target-generating processes
 
 We set out our assumptions linking model structure to LWIS in a directed acyclic graph (@fig-dag) [@hernan2020].
-Each team chose whether and when to take part, and which targets to forecast, and those targets differ in difficulty.
+Each team chose whether and when to take part, and which targets to forecast, and those targets differed in difficulty.
 Analysing only submitted forecasts therefore links a team's model structure to the difficulty of its targets.
 Adjusting for features of the target associated with difficulty closes this path, with our rationale for each feature described below.
 However, no set of measured covariates identifies a causal effect of structure.
