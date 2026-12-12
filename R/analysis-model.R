@@ -102,10 +102,12 @@ model_data <- function(scoring_scale = "log",
   # (process-score.R). Count keeps the raw weekly count for count-based
   # filters (drop_low_count()). Growth stays on counts: population cancels
   # in its ratio, apart from the +1 offset
-  pop <- read_csv(here("data", "populations.csv"), show_col_types = FALSE)
+  populations <- read_csv(here("data", "populations.csv"), show_col_types = FALSE)
+  # lookup rather than join, so Location stays a factor
   m.data <- m.data |>
-    left_join(pop, by = c("Location" = "location")) |>
-    mutate(Count = Incidence,
+    mutate(population = populations$population[match(as.character(Location),
+                                              populations$location)],
+           Count = Incidence,
            Incidence = Incidence / population * 1e5)
   stopifnot(!anyNA(m.data$Incidence))
   # log-transform incidence if scoring on log scale, with the scores' +1 offset
