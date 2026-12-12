@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: tidy attic
+
+`attic/`, `.gitignore`, `CLAUDE.md`
+
+- Removed six attic files whose current versions live in eval-by-design `sources/`: `model-building.qmd`, `ranking-literature-scoping.qmd`, `ranking-literature.bib`, `workflows_10 Simple rules for forecast evaluation.md` (identical there), and `evaluation-design-sketch.qmd`, `workflows_evaluation-vignette-plan.md` (newer there).
+- Untracked the rendered `attic/regime-standardised-scores.html` and its `_files/` libraries; rendered attic output is now ignored.
+- Dropped the stale CLAUDE.md task about the deleted `supplementary-descriptive` branch.
+
 ## Unreleased: combined manuscript and supplement render
 
 `submission/pdf/manuscript-full.pdf`, `submission/pdf/manuscript-full.docx`

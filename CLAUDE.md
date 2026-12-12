@@ -179,7 +179,6 @@ Outstanding issues.
 Status: [ ] not started, [x] done.
 - [x] Update manuscript text to clarify what the structure term reports. Superseded by the structure-by-outcome interaction: the pooled effect is now a contrast across a structure's two cells and carries real estimates, so the text reports imprecision rather than a term shrunk to nothing.
 - [ ] Model fitting outputs are labelled `primary` in `output/diagnostics/fit-summary.csv` (previously `forecast-lag1`, and before that `primary-fs`). Pass that `spec_label` when refitting the primary specification, or the Methods chunk reading the Tweedie power parameter finds no row. Rename once the term for the covariate week is settled.
-- [x] Untrack the Quarto freeze cache on branch `supplementary-descriptive`. Done on that branch only (commit 6553f40, not pushed): 46 files untracked, `/_freeze/` added to `.gitignore`, `NEWS.md` noted. `main` never tracked the cache.
 - [ ] Add `crossref` numbering configuration for the `fig-supp-*`/`tbl-supp-*` labels introduced by the modular supplement split, once the chapter-lettered numbering scheme (so labels match between the web pages and the PDF) is finalised in a local spike.
 
 ### Verification
