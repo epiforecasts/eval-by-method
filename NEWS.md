@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: combined manuscript and supplement render
+
+`submission/pdf/manuscript-full.pdf`, `submission/pdf/manuscript-full.docx`
+
+- Manuscript and supplement rendered together as one PDF and one Word document, from `main` at 9361a0f. Word converted from the HTML render, since the supplement's kableExtra tables stop a direct docx render.
+
 ## Unreleased: co-author review edits (#218)
 
 `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`
