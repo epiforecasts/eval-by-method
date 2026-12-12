@@ -97,3 +97,4 @@ attic/*.html
 /output/sensitivity/refits-done/
 # Quarto intermediates left by failed renders
 /R/sensitivity/*.rmarkdown
+/attic/*_files/
