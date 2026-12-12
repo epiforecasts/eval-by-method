@@ -18,10 +18,11 @@
 library(here)
 source(here("R", "analysis-model.R"))
 
-# Incidence arrives log-transformed, log(count + 1), on the log scale
+# Count is the raw weekly count in the covariate week (Incidence is per
+# 100,000 population, log-transformed on the log scale)
 drop_low_count <- function(data, min_count = 10) {
   data |>
-    filter(Incidence >= log(min_count + 1)) |>
+    filter(Count >= min_count) |>
     droplevels()
 }
 

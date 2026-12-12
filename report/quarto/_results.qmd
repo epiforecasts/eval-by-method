@@ -288,14 +288,14 @@ Features of the forecast target were associated with larger differences in perfo
 #| label: fig-covariate-smooths
 #| fig-cap: >-
 #|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
-#|   Incidence: log(count + 1) in the week ending eight days before the forecast date.
+#|   Incidence: log(x + 1) of incidence per 100,000 population in the week ending eight days before the forecast date.
 #|   Growth: average weekly change in log incidence over the two weeks to that week.
 #|   Ratio of expected LWIS to each outcome's average (95% CI) from the fully adjusted model (@tbl-structure), over the central 98% of each covariate's values across forecasts.
 #| fig-height: 6
 #| fig-width: 6
 
 (plot_covariate_smooth(results$smooths, results$data, "Incidence") +
-   labs(x = "Log incidence, log(count + 1)")) /
+   labs(x = "Log incidence per 100,000, log(x + 1)")) /
   (plot_covariate_smooth(results$smooths, results$data, "Growth") +
      labs(x = "Weekly growth in log incidence")) +
   plot_annotation(tag_levels = "A")

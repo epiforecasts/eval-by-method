@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: incidence per 100,000
+
+`R/analysis-model.R`, `R/sensitivity/check-low-count.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+- The incidence covariate is now incidence per 100,000 population, log(x + 1), the same units and transform as the scores. It was the raw weekly count, so its level mixed epidemic intensity with country size. Scaled in `model_data()`; `process_data()` still returns counts, which the descriptive figures convert themselves.
+- Growth stays on counts: population cancels in the ratio, apart from the +1 offset.
+- `model_data()` keeps the raw count as `Count`; the low-count sensitivity filter and its Supplement share now use it.
+- Primary log fit refitted as `spec_label = "incidence-per-100k"`. Sensitivity caches are keyed on formula and n, both unchanged, so they must be cleared before rerunning `run-refits.R`.
+
 ## Unreleased: Figure 3 caption
 
 `report/quarto/_results.qmd`
