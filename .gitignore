@@ -93,3 +93,7 @@ README_files/
 /R/sensitivity/*.html
 /R/sensitivity/*_files/
 attic/*.html
+# run-refits.R resume markers (local state)
+/output/sensitivity/refits-done/
+# Quarto intermediates left by failed renders
+/R/sensitivity/*.rmarkdown
