@@ -290,7 +290,7 @@ Features of the forecast target were associated with larger differences in perfo
 #|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
 #|   Incidence: log(count + 1) in the week ending eight days before the forecast date.
 #|   Growth: average weekly change in log incidence over the two weeks to that week.
-#|   Ratio of expected LWIS to each outcome's average (95% CI) from the fully adjusted model (@tbl-structure), over the central 98% of observed values.
+#|   Ratio of expected LWIS to each outcome's average (95% CI) from the fully adjusted model (@tbl-structure), over the central 98% of each covariate's values across forecasts.
 #| fig-height: 6
 #| fig-width: 6
 

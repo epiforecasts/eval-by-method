@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Figure 3 caption
+
+`report/quarto/_results.qmd`
+
+- Figure 3 caption: the plotted range is the central 98% of each covariate's values across forecasts, not of observed values, which read as observed scores.
+
 ## Unreleased: tidy attic
 
 `attic/`, `.gitignore`, `CLAUDE.md`
