@@ -323,7 +323,7 @@ model_effects <- model_total_effects(results)
 fmt2 <- function(x) sprintf("%.2f", x)
 model_range <- function(m) {
   x <- exp(model_effects$total[model_effects$model == m])
-  paste(fmt2(min(x)), "to", fmt2(max(x)))
+  paste0(fmt2(min(x)), "–", fmt2(max(x)))
 }
 # Models that forecast only deaths: how many, their unweighted average ratio, and
 # how many were better than average. The text states all were before adjustment
@@ -349,8 +349,8 @@ Nonetheless, adjustment reduced the range of variation in expected performance (
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
 Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but this did not hold after adjustment (average `r deaths_only["Adjusted", "avg"]`).
-In our sample, a model's performance had very little association with its structure.
-Every category of model structure included models that performed both better and worse than average, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
+In our sample, a model's performance had little association with its structure.
+Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
 
 ```{r}
 #| label: fig-model-structure
