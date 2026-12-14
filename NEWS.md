@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: render workflow
+
+`.github/workflows/render-report.yaml`
+
+- TinyTeX install now passes `GH_TOKEN`, so the release lookup no longer fails with a 403 when the runner's anonymous GitHub API limit is used up.
+- The site and supplement PDF now also render on pull requests to `main`, without publishing. Concurrency is per branch, so a pull request cannot cancel a deploy.
+- Updated the `checkout`, `upload-pages-artifact` and `deploy-pages` actions.
+
 ## Unreleased: Figure 3 caption
 
 `report/quarto/_results.qmd`
