@@ -324,6 +324,62 @@ ranks <- rank_models(results$effects)
 rank_summary <- summarise_ranks(ranks)
 ```
 
+```{r}
+#| label: results-model-structure
+#| include: false
+
+model_effects <- model_total_effects(results)
+fmt2 <- function(x) sprintf("%.2f", x)
+model_range <- function(m) {
+  x <- exp(model_effects$total[model_effects$model == m])
+  paste(fmt2(min(x)), "to", fmt2(max(x)))
+}
+# Unweighted average ratio of the models in each structure, e.g.
+# structure_avg("Adjusted", "Judgement")
+structure_avg <- function(m, structure) {
+  x <- filter(model_effects, model == m, Method == structure)
+  fmt2(exp(mean(x$total)))
+}
+# How many of the eight models with the lowest unadjusted ratios forecast only
+# deaths
+n_low_deaths <- model_effects |>
+  filter(model == "Unadjusted") |>
+  slice_min(total, n = 8) |>
+  with(sum(outcomes == "Deaths"))
+judgement_last <- max(scores$forecast_date[scores$Method == "Judgement"])
+# Width of each structure's adjusted model effects, against the width of the
+# structure averages (log scale); the text below states which are wider
+structure_width <- model_effects |>
+  filter(model == "Adjusted") |>
+  group_by(Method) |>
+  summarise(width = diff(range(total)), avg = mean(total))
+stopifnot(identical(
+  as.character(with(structure_width, Method[width <= diff(range(avg))])),
+  "Judgement"
+))
+```
+
+<!-- Draft text, LLM-written: to be revised by KS -->
+Part of the difference between individual models reflected the targets they forecast (@fig-model-structure).
+Ratios ranged from `r model_range("Unadjusted")` before adjustment and from `r model_range("Adjusted")` after.
+Of the eight models with the lowest unadjusted ratios, `r n_low_deaths` forecast only deaths, which had lower LWIS than cases.
+Adjustment changed the order of model structures: statistical models had the highest average ratio before adjustment (`r structure_avg("Unadjusted", "Statistical")`) but were close to average after (`r structure_avg("Adjusted", "Statistical")`), while semi-mechanistic models moved from `r structure_avg("Unadjusted", "Semi-mechanistic")` to `r structure_avg("Adjusted", "Semi-mechanistic")`.
+After adjustment, models within each structure other than human judgement still differed by more than the averages of the five structures.
+The `r n_by_method[["Judgement"]]` human judgement models performed better than average both before and after adjustment (`r structure_avg("Unadjusted", "Judgement")` and `r structure_avg("Adjusted", "Judgement")`), but all had stopped forecasting by `r format(judgement_last, "%B %Y")`.
+
+```{r}
+#| label: fig-model-structure
+#| fig-cap: >-
+#|   Performance of individual models by model structure, before and after adjustment.
+#|   Each point is one model's ratio of expected LWIS to the average across models, where a ratio below 1 indicates better-than-average performance.
+#|   Bars show the unweighted average of models in each structure, and numbers in brackets the number of models.
+#|   Before adjustment, ratios are from a model containing only individual model; after adjustment, they combine the effects of the individual model and its structure from the fully adjusted model (@tbl-structure).
+#| fig-height: 4
+#| fig-width: 9
+
+plot_model_structure(model_effects)
+```
+
 Individual models still showed substantial variation in performance, after adjustment for their model structure and difficulty of the target (@fig-model-variation A).
 Ranking individual models by their performance before and after adjustment gave a Spearman correlation of `r round(rank_summary$spearman, 2)`.
 `r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-variation B; Supplement).

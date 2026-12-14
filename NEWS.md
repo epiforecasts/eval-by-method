@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: individual models by structure, before and after adjustment
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`
+
+- New main-text figure `fig-model-structure`, before the model variation figure: each model's performance ratio by model structure, unadjusted and adjusted, with the unweighted average per structure. `model_total_effects()` and `plot_model_structure()` build it from the saved results; no refit.
+- The adjusted ratio adds the effect of the model's structure to the model's own effect. The model variation figure shows the model's own effect alone; ranking on the combined effect would change the rank correlation from 0.42 to 0.41.
+- Results text on the figure is a draft to be revised.
+
 ## Unreleased: Figure 3 caption
 
 `report/quarto/_results.qmd`

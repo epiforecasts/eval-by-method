@@ -303,6 +303,67 @@ plot_model_ranks <- function(ranks) {
   return(p)
 }
 
+# Each model's difference from average, unadjusted and adjusted, as one value
+# (`total`, log scale). The adjusted value adds the effect of the model's
+# structure to the model's own effect, averaged over the horizon and outcome
+# combinations it forecast, as model_horizon_effects() does. `outcomes` lists
+# the outcomes each model forecast.
+model_total_effects <- function(results) {
+  structure <- results$data |>
+    distinct(Model, Method, Horizon, Epi_target) |>
+    mutate(across(c(Model, Method, Epi_target), as.character)) |>
+    left_join(select(results$method_by_target, Method, Epi_target,
+                     structure_value = value),
+              by = c("Method", "Epi_target")) |>
+    group_by(group = Model, Method) |>
+    summarise(structure_value = mean(structure_value),
+              outcomes = paste(sort(unique(Epi_target)), collapse = " and "),
+              .groups = "drop")
+  stopifnot(!anyNA(structure$structure_value))
+  results$effects |>
+    filter(group_var == "Model") |>
+    left_join(structure, by = "group") |>
+    mutate(total = if_else(model == "Adjusted",
+                           value + structure_value, value))
+}
+
+# Individual models by structure, before and after adjustment. Strip plot: one
+# point per model, a bar at the unweighted average of each structure, and both
+# panels on one log scale. Colour and shape repeat the row (structure) to match
+# plot_model_ranks().
+plot_model_structure <- function(model_effects) {
+  effects <- model_effects |>
+    group_by(Method) |>
+    mutate(label = paste0(Method, " (", n_distinct(group), ")")) |>
+    ungroup() |>
+    mutate(panel = factor(model, levels = c("Unadjusted", "Adjusted"),
+                          labels = c("Before adjustment", "After adjustment")))
+  # first structure at the top
+  labels <- distinct(effects, Method, label) |>
+    arrange(match(Method, plot_config$method_levels)) |>
+    pull(label)
+  effects <- mutate(effects, label = factor(label, levels = rev(labels)))
+  averages <- effects |>
+    group_by(panel, label) |>
+    summarise(total = mean(total), .groups = "drop")
+
+  ggplot(effects, aes(x = exp(total), y = label)) +
+    geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
+    geom_point(aes(colour = Method, shape = Method), size = 2, alpha = 0.8,
+               position = position_jitter(height = 0.15, width = 0, seed = 1)) +
+    geom_point(data = averages, shape = "|", size = 8, colour = "#1a1a1a") +
+    facet_wrap(~panel) +
+    scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 4)) +
+    scale_structure() +
+    scale_structure_shape() +
+    labs(x = "Performance ratio vs average", y = NULL) +
+    theme(legend.position = "none",
+          strip.background = element_blank(),
+          panel.grid.major.y = element_line(colour = "grey90",
+                                            linewidth = 0.3),
+          panel.spacing = unit(1, "lines"))
+}
+
 # Individual-model variation as one figure: adjusted effect per model (A), and
 # what adjustment does to their ranking (B).
 plot_model_variation <- function(effects, ranks = NULL) {
