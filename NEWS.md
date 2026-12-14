@@ -17,6 +17,13 @@ Newest first.
 - New main-text figure `fig-model-structure`, before the model variation figure, in three panels: LWIS of all forecasts by model structure, then each model's performance ratio unadjusted and adjusted. Box height shows the number of forecasts or models. `model_total_effects()` and `plot_model_structure()` build it from the saved results; no refit.
 - The adjusted ratio adds the effect of the model's structure to the model's own effect. The model variation figure shows the model's own effect alone; ranking on the combined effect would change the rank correlation from 0.42 to 0.41.
 - Results text describes the spread of models within each structure, and how the selection of targets widened it before adjustment. The render stops if the statements about deaths-only models, or about structures having models both better and worse than average, no longer hold.
+## Unreleased: render workflow
+
+`.github/workflows/render-report.yaml`
+
+- TinyTeX install now passes `GH_TOKEN`, so the release lookup no longer fails with a 403 when the runner's anonymous GitHub API limit is used up.
+- The site and supplement PDF now also render on pull requests to `main`, without publishing. Concurrency is per branch, so a pull request cannot cancel a deploy.
+- Updated the `checkout`, `upload-pages-artifact` and `deploy-pages` actions.
 
 ## Unreleased: Figure 3 caption
 
