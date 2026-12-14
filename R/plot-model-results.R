@@ -17,8 +17,7 @@ plot_config <- list(
                      "Semi-mechanistic" = "#1d91c0",
                      "Mechanistic" = "#41b6c4",
                      "Agent-based" = "#41ab5d"),
-  method_levels = c("Judgement", "Statistical", "Semi-mechanistic",
-                    "Mechanistic", "Agent-based")
+  method_levels = structure_levels # set in process-data.R
 )
 
 # One colour (and shape) per model structure, for every plot that maps structure
@@ -27,7 +26,9 @@ scale_structure <- function(aesthetics = "colour") {
                         breaks = plot_config$method_levels)
 }
 scale_structure_shape <- function() {
-  scale_shape_manual(values = c(16, 17, 15, 18, 8),
+  scale_shape_manual(values = c("Judgement" = 16, "Statistical" = 17,
+                                "Semi-mechanistic" = 15, "Mechanistic" = 18,
+                                "Agent-based" = 8),
                      breaks = plot_config$method_levels)
 }
 
@@ -52,7 +53,8 @@ plot_fit_obs <- function(fit_obs, scale_label = "WIS") {
 plot_method_target <- function(method_by_target) {
   method_by_target |>
     mutate(
-      Method = factor(Method, levels = plot_config$method_levels),
+      # reversed: coord_flip() puts the first level at the bottom
+      Method = factor(Method, levels = rev(plot_config$method_levels)),
       `Epidemiological target` = factor(Epi_target,
                                         levels = c("Cases", "Deaths"))
     ) |>
@@ -301,6 +303,93 @@ plot_model_ranks <- function(ranks) {
     theme(legend.position = "bottom", strip.background = element_blank())
 
   return(p)
+}
+
+# Each model's difference from average, unadjusted and adjusted, as one value
+# (`total`, log scale). The adjusted value adds the effect of the model's
+# structure to the model's own effect, averaged over the horizon and outcome
+# combinations it forecast, as model_horizon_effects() does. `outcomes` lists
+# the outcomes each model forecast.
+model_total_effects <- function(results) {
+  structure <- results$data |>
+    distinct(Model, Method, Horizon, Epi_target) |>
+    mutate(across(c(Model, Method, Epi_target), as.character)) |>
+    left_join(select(results$method_by_target, Method, Epi_target,
+                     structure_value = value),
+              by = c("Method", "Epi_target")) |>
+    group_by(group = Model, Method) |>
+    summarise(structure_value = mean(structure_value),
+              outcomes = paste(sort(unique(Epi_target)), collapse = " and "),
+              .groups = "drop")
+  stopifnot(!anyNA(structure$structure_value))
+  results$effects |>
+    filter(group_var == "Model") |>
+    left_join(structure, by = "group") |>
+    mutate(total = if_else(model == "Adjusted",
+                           value + structure_value, value))
+}
+
+# Performance by structure in three steps: all forecasts pooled (A), one
+# unadjusted effect per model (B), and fully adjusted (C). Boxplots throughout,
+# with height by the square root of the number of forecasts (A) or models (B, C).
+# Every model is drawn as a point in B and C; A has too many forecasts for
+# points, so it marks each structure's mean. `scores` needs Method and wis,
+# `model_effects` comes from model_total_effects().
+plot_model_structure <- function(scores, model_effects) {
+  # reversed: first structure at the top
+  by_structure <- function(x) factor(x, levels = rev(plot_config$method_levels))
+  structure_box <- function() {
+    geom_boxplot(width = 0.75, varwidth = TRUE, outlier.shape = NA,
+                 fill = "grey95", colour = "grey55", linewidth = 0.35)
+  }
+  structure_theme <- theme(legend.position = "none",
+                           strip.background = element_blank(),
+                           plot.title = element_text(size = 10, hjust = 0.5))
+
+  scores <- mutate(scores, Method = by_structure(Method))
+  means <- scores |>
+    group_by(Method) |>
+    summarise(wis = mean(wis))
+  p_pooled <- scores |>
+    # a log axis cannot show scores of 0; the means include them
+    filter(wis > 0) |>
+    ggplot(aes(x = wis, y = Method)) +
+    structure_box() +
+    # average of the structures, the reference for structure ratios
+    geom_vline(xintercept = exp(mean(log(means$wis))), lty = 2,
+               colour = "grey50") +
+    geom_point(data = means, aes(fill = Method), shape = 23, colour = "white",
+               stroke = 0.4, size = 3) +
+    scale_x_log10(breaks = c(0.01, 0.1, 1),
+                  labels = c("0.01", "0.1", "1")) +
+    # crop to the whiskers: forecasts beyond them are not drawn
+    coord_cartesian(xlim = c(0.002, 5)) +
+    scale_structure("fill") +
+    labs(x = "LWIS", y = NULL, title = "All forecasts") +
+    structure_theme
+
+  effects <- mutate(model_effects, Method = by_structure(Method))
+  x_limits <- range(exp(effects$total))
+  plot_effects_panel <- function(version, title) {
+    effects |>
+      filter(model == version) |>
+      ggplot(aes(x = exp(total), y = Method)) +
+      structure_box() +
+      geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
+      # white edges and transparency keep overlapping models distinct
+      geom_point(aes(fill = Method), shape = 21, colour = "white",
+                 stroke = 0.4, size = 2.4, alpha = 0.75) +
+      scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 4), limits = x_limits) +
+      scale_structure("fill") +
+      labs(x = "Performance ratio vs average", y = NULL, title = title) +
+      structure_theme +
+      theme(axis.text.y = element_blank())
+  }
+
+  p_pooled +
+    plot_effects_panel("Unadjusted", "By model, before adjustment") +
+    plot_effects_panel("Adjusted", "By model, after adjustment") +
+    patchwork::plot_annotation(tag_levels = "A")
 }
 
 # Individual-model variation as one figure: adjusted effect per model (A), and

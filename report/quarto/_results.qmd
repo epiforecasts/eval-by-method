@@ -218,8 +218,6 @@ p_swim <- model_weeks |>
   theme(legend.position = "bottom")
 ```
 
-<!-- S (submission model, plan ~/.claude/plans/submission-model.md): whether submission depended on target features, and differently by structure; whether models stopped after poor performance (Supplement) -->
-
 ```{r}
 #| label: results-describe-performance
 
@@ -309,23 +307,83 @@ growth_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
 
 Epidemic growth before the forecast date was associated with the performance of case and death forecasts in opposite directions (@fig-covariate-smooths B).
 Case forecasts performed worse when incidence had been falling and better when it had been rising (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth), while death forecasts performed better when incidence had been falling and worse when it had been rising (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
-These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model checks).
+These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model diagnostics and sensitivity).
 
 Performance was better in the Alpha phase (ratio `r table_effects["Adjusted_Alpha","ratio_ci"]`) and worst under Omicron BA.1 (ratio `r table_effects["Adjusted_Omicron-BA.1","ratio_ci"]`).
 Death forecasts performed better than case forecasts (lower LWIS; ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
 We report the total set of modelled effects in the Supplement.
 
+#### Remaining between-model variation
+
+```{r}
+#| label: results-model-structure
+#| include: false
+
+model_effects <- model_total_effects(results)
+fmt2 <- function(x) sprintf("%.2f", x)
+model_range <- function(m) {
+  x <- exp(model_effects$total[model_effects$model == m])
+  paste0(fmt2(min(x)), "–", fmt2(max(x)))
+}
+# Models that forecast only deaths: how many, their unweighted average ratio, and
+# how many were better than average. The text states all were before adjustment
+deaths_only <- model_effects |>
+  filter(outcomes == "Deaths") |>
+  group_by(model) |>
+  summarise(n = n(), avg = fmt2(exp(mean(total))), n_better = sum(total < 0)) |>
+  tibble::column_to_rownames("model")
+stopifnot(deaths_only["Unadjusted", "n_better"] == deaths_only["Unadjusted", "n"])
+judgement_last <- max(scores$forecast_date[scores$Method == "Judgement"])
+# The text states that every structure except judgement has models both better
+# and worse than average, before and after adjustment
+one_sided <- model_effects |>
+  group_by(model, Method) |>
+  summarise(one_sided = min(total) >= 0 | max(total) <= 0, .groups = "drop") |>
+  filter(one_sided)
+stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
+          all(one_sided$Method == "Judgement"))
+```
+
+We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure).
+Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
+The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
+<!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
+Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but this did not hold after adjustment (average `r deaths_only["Adjusted", "avg"]`).
+In our sample, a model's performance had little association with its structure.
+Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
+
+```{r}
+#| label: fig-model-structure
+#| fig-cap: >-
+#|   Performance by model structure across all forecasts, and for individual models before and after adjustment.
+#|   (A) 207,905 forecast scores (LWIS, where lower is better performance).
+#|   Diamonds show the mean for each model structure, with a dashed line at the geometric average of the five structures.
+#|   (B) 48 individual models' expected LWIS for their forecasts, as a ratio to the average across models.
+#|   A ratio below 1 indicates better-than-average performance.
+#|   Unadjusted effect from a univariate regression on model, akin to comparing each model's mean LWIS.
+#|   (C) As B, from the fully adjusted model.
+#|   Ratios are still to the average across all models, and combine the effects of the individual model and its structure (as in @tbl-structure).
+#|   Boxplots show the median and interquartile range, with box height proportional to the square root of the number of forecasts (A) or models (B, C).
+#|   In (A), 1% of forecasts beyond the whiskers, and 0.3% of forecasts with an LWIS of 0, are not shown but are included in the means.
+#| fig-height: 4
+#| fig-width: 11
+
+# the caption states these
+stopifnot(nrow(results$data) == 207905,
+          n_distinct(results$data$Model) == 48,
+          mean(results$data$wis == 0) < 0.01)
+plot_model_structure(results$data, model_effects)
+```
+
 ```{r}
 #| label: results-ranks
 #| include: false
 
-# TODO fix panel B
 ranks <- rank_models(results$effects)
 rank_summary <- summarise_ranks(ranks)
 ```
 
-Individual models still showed substantial variation in performance, after adjustment for their model structure and difficulty of the target (@fig-model-variation A).
-Ranking individual models by their performance before and after adjustment gave a Spearman correlation of `r round(rank_summary$spearman, 2)`.
+Ranking individual models by their performance before and after adjustment gave a Spearman correlation of `r round(rank_summary$spearman, 2)` (@fig-model-variation).
 `r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-variation B; Supplement).
 
 ```{r}
@@ -342,7 +400,7 @@ Ranking individual models by their performance before and after adjustment gave 
 plot_model_variation(results$effects, ranks = ranks)
 ```
 
-#### Model checks
+#### Model diagnostics and sensitivity
 
 ```{r}
 #| label: results-model-checks
@@ -359,12 +417,10 @@ rq_sd_range <- function(group) {
 }
 ```
 
-We noted some difficulty fitting to clustered data.
+In our primary analysis, we noted some difficulty fitting to clustered data.
 This showed as randomised quantile residuals with heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution).
 While we modelled one Tweedie dispersion shared by all forecasts, the dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), affecting model fit.
 Residuals were also clustered by target week and forecast date, which our model does not account for (full diagnostics reported in Supplement).
-
-#### Sensitivity analysis
 
 ```{r}
 #| label: results-natural-scale
