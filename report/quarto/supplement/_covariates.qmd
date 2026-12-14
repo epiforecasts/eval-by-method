@@ -11,7 +11,8 @@ model_classifier <- classify_models(return_majority = FALSE) |>
   distinct(model, classification, raters, votes, agreement) |> 
   group_by(model) |>
   mutate(final = classification[which.max(votes)]) |> 
-  pivot_wider(names_from = classification, values_from = votes, values_fill = 0) |> 
+  pivot_wider(names_from = classification, values_from = votes, values_fill = 0,
+              names_sort = TRUE) |> 
   filter(model %in% unique(scores$Model)) |>
   select(Model = model, `Final classification` = final,
          Agreement = agreement, `Total raters` = raters, everything()) |>

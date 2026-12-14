@@ -120,9 +120,17 @@ compare_covariate_date <- function(scale = "log",
   # many individual model and location effects (summarised by correlation)
   focal <- c("Method by outcome", "Method", "Trend", "VariantPhase",
              "CountryTargets", "Epi_target")
+  # Model structures in their usual order from the top, then other groups
+  # alphabetically; groups by outcome read "Structure:Outcome"
+  group_levels <- comparison |>
+    filter(group_var %in% focal) |>
+    distinct(group) |>
+    arrange(match(sub(":.*", "", group), structure_levels), group) |>
+    pull(group)
   plot <- comparison |>
     filter(group_var %in% focal) |>
     mutate(group_var = factor(group_var, levels = focal),
+           group = factor(group, levels = rev(group_levels)),
            covariate_date = factor(covariate_date,
                                    levels = c("target", "primary"),
                                    labels = c("Target week",

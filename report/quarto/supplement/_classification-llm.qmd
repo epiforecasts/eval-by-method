@@ -37,9 +37,7 @@ llm_runs <- read_csv(file.path(llm_dir, "llm-runs.csv"),
   filter(model_abbr %in% llm_models$model_abbr)
 
 raters <- c("KS", "FB", "SF", "JM")
-llm_cats <- c("Agent-based", "Mechanistic", "Semi-mechanistic",
-              "Statistical", "Judgement", "Ensemble",
-              "Insufficient information")
+llm_cats <- c(structure_levels, "Ensemble", "Insufficient information")
 
 # Human votes as entered, except EpiExpert models' votes, recoded to
 # Judgement as classify_models() does for the majority
@@ -104,7 +102,7 @@ fmt_ci <- function(est, ci) sprintf("%.2f (%.2f to %.2f)", est, ci[1], ci[2])
 pct <- function(x, n) sprintf("%d of %d (%d%%)", x, n, round(100 * x / n))
 
 # Category colours and codes, fixed across figures
-cat_code <- set_names(c("AB", "Me", "SM", "St", "Ju", "En", "In", "ML", "Ot"),
+cat_code <- set_names(c("St", "SM", "Me", "AB", "Ju", "En", "In", "ML", "Ot"),
                       c(llm_cats, "Machine Learning", "Other"))
 cat_fill <- set_names(
   c(viridisLite::viridis(5, end = 0.9), "#7f7f7f", "#d4d4d4", "#bdbdbd",
@@ -156,8 +154,8 @@ tibble(
 #|   SF, JM), the human majority used in the analysis, and each of 3 LLM runs.
 #|   Rows are grouped by the human majority; within each group, models where
 #|   the LLM's modal label differs from the majority come first, marked with a
-#|   dot. Codes: AB agent-based, Me mechanistic, SM semi-mechanistic, St
-#|   statistical, Ju judgement, ML machine learning, Ot other; blank, no vote.
+#|   dot. Codes: St statistical, SM semi-mechanistic, Me mechanistic, AB
+#|   agent-based, Ju judgement, ML machine learning, Ot other; blank, no vote.
 #| fig-height: 8.5
 #| fig-width: 6.5
 
@@ -188,8 +186,7 @@ group_lines <- grid_rows |>
 ggplot(grid, aes(col, row_label)) +
   geom_tile(aes(fill = label), colour = "white", linewidth = 0.4) +
   geom_text(aes(label = code,
-                colour = label %in% c("Agent-based", "Mechanistic",
-                                      "Semi-mechanistic")),
+                colour = label %in% llm_cats[1:3]), # darkest fills
             size = 2.2) +
   geom_vline(xintercept = c(4.5, 5.5), colour = "grey10") +
   geom_hline(yintercept = group_lines$lo, colour = "grey50") +
@@ -257,7 +254,7 @@ first_rationale <- llm_runs |>
 llm_compare |>
   filter(!agree | !unanimous) |>
   left_join(first_rationale, by = "model_abbr") |>
-  arrange(agree, majority, tolower(model_abbr)) |>
+  arrange(agree, match(majority, llm_cats), tolower(model_abbr)) |>
   mutate(
     Votes = pmap_chr(pick(all_of(raters)), \(...) {
       v <- c(...)

@@ -7,6 +7,10 @@ library(lubridate)
 source(here("R", "utils-variants.R"))
 source(here("R", "utils-data.R"))
 
+# Order of model structures in every table and figure
+structure_levels <- c("Statistical", "Semi-mechanistic", "Mechanistic",
+                      "Agent-based", "Judgement")
+
 # Metadata ----------------------------------------------------------------
 # Get classification of model types
 classify_models <- function(file = here("data", "model-classification.csv"),
@@ -32,7 +36,10 @@ classify_models <- function(file = here("data", "model-classification.csv"),
   methods <- methods |>
     mutate(classification = ifelse(grepl("EpiExpert", model), "Judgement",
                                    classification),
-           classification = factor(classification)) |>
+           # raters also used two labels that no evaluated model ended up with
+           classification = factor(classification,
+                                   levels = c(structure_levels,
+                                              "Machine Learning", "Other"))) |>
     ungroup()
 
   return(methods)
