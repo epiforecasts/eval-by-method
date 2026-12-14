@@ -3,13 +3,20 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: one order for model structures
+
+`R/process-data.R`, `R/plot-model-results.R`, `R/analysis-descriptive.R`, `R/sensitivity/check-covariate-date.R`, `report/quarto/supplement/`
+
+- Every table and figure in the manuscript and supplement lists model structures as statistical, semi-mechanistic, mechanistic, agent-based, judgement. `structure_levels` in `R/process-data.R` sets the order; previously it varied between data order, alphabetical order and two hard-coded orders.
+- No estimates change and nothing was refitted. The covariate timing figure was redrawn from saved fits. Category colours in the supplement's classification figure moved with the order.
+
 ## Unreleased: individual models by structure, before and after adjustment
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`
 
-- New main-text figure `fig-model-structure`, before the model variation figure: each model's performance ratio by model structure, unadjusted and adjusted, with the unweighted average per structure. `model_total_effects()` and `plot_model_structure()` build it from the saved results; no refit.
+- New main-text figure `fig-model-structure`, before the model variation figure, in three panels: LWIS of all forecasts by model structure, then each model's performance ratio unadjusted and adjusted. Box height shows the number of forecasts or models. `model_total_effects()` and `plot_model_structure()` build it from the saved results; no refit.
 - The adjusted ratio adds the effect of the model's structure to the model's own effect. The model variation figure shows the model's own effect alone; ranking on the combined effect would change the rank correlation from 0.42 to 0.41.
-- Results text on the figure is a draft to be revised.
+- Results text describes the spread of models within each structure, and how the selection of targets widened it before adjustment. The render stops if the statements about deaths-only models, or about structures having models both better and worse than average, no longer hold.
 
 ## Unreleased: Figure 3 caption
 
