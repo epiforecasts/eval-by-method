@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: forecast week in the model
+
+`R/analysis-model.R`
+
+- The joint model adjusts for forecast week: `s(ForecastWeek, Epi_target, bs = "re")`, one effect per week and outcome, shared across countries (208 effects). Producers chose when to forecast and structures forecast at different times (DAG, #231; covariate balance, #230); this closes the path through the forecast date that adjusting for country, horizon and outcome leaves open.
+- A random effect rather than a smooth over time: weeks are treated as unrelated, so there is no basis size to choose. Separate by outcome because leftover weekly variation in cases and deaths barely correlates. Variant phase stays.
+- `model_data()` adds `ForecastWeek` (factor of the forecast date). The weekly effects are saved as `results$forecast_week` and kept out of `results$effects`.
+
 ## Unreleased: forecast date in the DAG
 
 `R/dag-check.R`, `report/quarto/_methods.qmd`

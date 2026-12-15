@@ -33,6 +33,8 @@ m.formula_joint <- wis ~
   s(Location, bs = "re") +
   # VariantPhase: dominant variant phase (random effect)
   s(VariantPhase, bs = "re") +
+  # ForecastWeek: week of the forecast date, by outcome (random effect)+
+  s(ForecastWeek, Epi_target, bs = "re") +
   # Horizon: shared forecast-horizon curve (smooth)~
   s(Horizon, k = 4) +
   # Model: individual model, as a penalised deviation from the shared
@@ -49,6 +51,14 @@ m.formula_joint <- wis ~
 # Without it, a model's own difference between cases and deaths is credited to
 # its structure's cell, whose interval then reflects the number of forecasts
 # rather than the few models behind it (#218; discussed in #158).
+# + Note on the forecast week term:
+# Producers chose when to forecast, and structures forecast at different times
+# (R/dag-check.R; covariate balance in the Supplement), so the forecast week is
+# adjusted for directly, as a fourth part of the forecast unit with country,
+# horizon and outcome. One effect per week and outcome, shared across countries:
+# weeks are treated as unrelated, so there is no basis size to choose, and the
+# cases and deaths effects are separate because their leftover weekly variation
+# barely correlates. Kept out of `effects`; saved as `forecast_week`.
 # ~ Note on the horizon and model terms:
 # Performance is known a priori to worsen with horizon, so s(Horizon) carries
 # one curve shared by all models. bs = "fs" gives each model its own curve,
@@ -97,7 +107,8 @@ model_data <- function(scoring_scale = "log",
     # formula). None missing at the target date; a few before the forecast
     # date, where a week the covariates read had a negative count
     filter(!is.na(Incidence), !is.na(Growth), !is.na(VariantPhase)) |>
-    mutate(Epi_target = as.factor(epi_target))
+    mutate(Epi_target = as.factor(epi_target),
+           ForecastWeek = as.factor(forecast_date))
   # Incidence per 100,000 population, the units the scores are on
   # (process-score.R). Count keeps the raw weekly count for count-based
   # filters (drop_low_count()). Growth stays on counts: population cancels
@@ -202,7 +213,8 @@ model_wis <- function(
   # reported per target via `method_by_target`; model cells are folded into
   # each model's effect by model_horizon_effects()
   random_effects_joint <- extract_ranef_terms(m.fits_joint) |>
-    filter(!group_var %in% c("Method:Epi_target", "Model:Epi_target")) |>
+    filter(!group_var %in% c("Method:Epi_target", "Model:Epi_target",
+                             "ForecastWeek:Epi_target")) |>
     bind_rows(method_pooled_effects(m.fits_joint)) |>
     bind_rows(model_horizon_effects(m.fits_joint)) |>
     mutate(model = "Adjusted") |>
@@ -224,6 +236,13 @@ model_wis <- function(
   model_h1 <- model_horizon_effects(m.fits_joint, horizons = 1) |>
     mutate(model = "Adjusted")
 
+  # Forecast week effects, one row per week and outcome. Kept out of
+  # `effects` so tables that print every group_var do not list them
+  forecast_week <- extract_ranef_terms(m.fits_joint) |>
+    filter(group_var == "ForecastWeek:Epi_target") |>
+    separate_wider_delim(group, ":", names = c("ForecastWeek", "Epi_target")) |>
+    mutate(ForecastWeek = as.Date(ForecastWeek), model = "Adjusted")
+
   # Incidence and growth curves per outcome, relative to that outcome's
   # average forecast, on the link (log) scale
   smooths <- outcome_smooth_curves(m.fits_joint, m.data, mean_rows)
@@ -241,6 +260,7 @@ model_wis <- function(
     effects = random_effects,
     method_by_target = method_by_target,
     model_h1 = model_h1,
+    forecast_week = forecast_week,
     smooths = smooths,
     checks = checks,
     formula = formula
