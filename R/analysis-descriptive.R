@@ -159,7 +159,7 @@ print_table_method_target <- function(method_by_target) {
     ) |>
     select(Method, Epi_target, ratio) |>
     pivot_wider(names_from = Epi_target, values_from = ratio) |>
-    arrange(Method) |>
+    arrange(match(Method, structure_levels)) |>
     rename("Model structure" = Method) |>
     kable(
       align = c("l", "r", "r")
@@ -181,7 +181,7 @@ print_table2 <- function(effects, show_ratio = TRUE) {
       names_from = model,
       values_from = ratio
     ) |>
-    arrange(group_var, group) |>
+    arrange(match(group, structure_levels)) |>
     mutate(
       group_var = factor(group_var)
     ) |>

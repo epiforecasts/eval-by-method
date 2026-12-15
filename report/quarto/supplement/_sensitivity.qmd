@@ -113,6 +113,8 @@ Residual skew was `r sprintf("%.2f", stat_of("exclude-anomalies", "log", "resid_
 fmt_ratio <- function(x) {
   x |>
     filter(model == "Adjusted", group_var %in% c("Method", "Epi_target")) |>
+    # structures in order, then outcomes
+    arrange(match(group, structure_levels)) |>
     transmute(group, ratio = sprintf("%.2f (%.2f–%.2f)", exp(value),
                                      exp(lower_2.5), exp(upper_97.5)))
 }
@@ -244,8 +246,7 @@ c(list(Primary = list(structure = primary_structure, n = nrow(results$data))),
                    `Model correlation` = sprintf("%.2f", covariate_rho)),
             by = "Specification") |>
   mutate(`Model correlation` = replace_na(`Model correlation`, "")) |>
-  select(Specification, Forecasts, any_of(c("Judgement", "Statistical",
-         "Semi-mechanistic", "Mechanistic", "Agent-based")),
+  select(Specification, Forecasts, any_of(structure_levels),
          `Model correlation`) |>
   kable(align = c("l", rep("r", 7))) |>
   kable_styling(full_width = FALSE)

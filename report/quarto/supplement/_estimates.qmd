@@ -45,7 +45,7 @@ results$effects |>
       " (", round(lower_2.5, 3), ", ", round(upper_97.5, 3), ")"
     )
   ) |>
-  arrange(Variable, Group) |>
+  arrange(Variable, match(Group, structure_levels), Group) |>
   kable(
     align = c("l", "l", "r")
   ) |>
@@ -80,7 +80,7 @@ results$method_by_target |>
       " (", round(lower_2.5, 3), ", ", round(upper_97.5, 3), ")"
     )
   ) |>
-  arrange(`Model structure`, Outcome) |>
+  arrange(match(`Model structure`, structure_levels), Outcome) |>
   kable(
     align = c("l", "l", "r")
   ) |>
