@@ -228,10 +228,12 @@ model_wis <- function(
   # average forecast, on the link (log) scale
   smooths <- outcome_smooth_curves(m.fits_joint, m.data, mean_rows)
 
-  # Extract model checks: basis dimension and pairwise concurvity
+  # Extract model checks: basis dimension, pairwise concurvity, and variance
+  # components for intraclass correlations
   checks <- list(
     k = k.check(m.fits_joint),
-    concurvity = concurvity_estimate(m.fits_joint)
+    concurvity = concurvity_estimate(m.fits_joint),
+    vcomp = variance_components(m.fits_joint)
   )
   formula <- m.fits_joint$formula
   results <- list(
@@ -410,4 +412,35 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
   }
   write_csv(summary_table, path)
   invisible(row)
+}
+
+# --- Variance components ---
+# What an intraclass correlation (ICC) table needs, on the log-link scale:
+#   - sd: gam.vcomp() standard deviations with 95% intervals, one row per
+#     penalty (random effects have one; the fs horizon term has three)
+#   - term_var: variance of each term's contribution to the linear predictor,
+#     within each outcome so that a smooth's level shift does not count. Gives
+#     the fs horizon term a single variance, which it has no component for
+#   - var_dist: Tweedie variance on the log scale, ln(1 + phi * mu^(p - 2)) at
+#     the mean fitted value (Nakagawa et al. 2017, latent-scale ICC)
+variance_components <- function(fit) {
+  vc <- gam.vcomp(fit, rescale = FALSE)
+  vc <- if (is.list(vc)) vc$vc else vc
+  sd <- tibble(term = rownames(vc), sd = vc[, "std.dev"],
+               lower = vc[, "lower"], upper = vc[, "upper"])
+  terms <- predict(fit, type = "terms")
+  outcome <- fit$model$Epi_target
+  term_var <- colnames(terms) |>
+    set_names() |>
+    map_dbl(\(term) {
+      x <- terms[, term]
+      sum(tapply(x, outcome, \(v) sum((v - mean(v))^2))) / (length(x) - 1)
+    })
+  p <- fit$family$getTheta(TRUE)
+  phi <- fit$sig2
+  mu <- mean(fitted(fit))
+  list(sd = sd,
+       term_var = term_var,
+       tweedie = c(p = p, phi = phi, mu = mu),
+       var_dist = log(1 + phi * mu^(p - 2)))
 }
