@@ -66,32 +66,32 @@ models_per_cell <- scores |>
 
 # Model structures
 structures <- scores |>
-  select(Model, Method, agreement) |>
+  select(Model, Structure, agreement) |>
   distinct()
 structure_count <- structures |>
-  group_by(Method) |>
+  group_by(Structure) |>
   summarise(agreement = sum(agreement),
             n = n(),
             p = agreement / n)
 # Named lookups so the text below tracks the data rather than hardcoding counts
-n_by_method <- setNames(structure_count$n, as.character(structure_count$Method))
+n_by_method <- setNames(structure_count$n, as.character(structure_count$Structure))
 n_disagree <- sum(!structures$agreement)
 p_disagree <- round(n_disagree / nrow(structures) * 100)
 p_by_method <- scores |>
-  count(Method) |>
+  count(Structure) |>
   mutate(p = round(n / sum(n) * 100)) |>
-  (\(x) setNames(x$p, as.character(x$Method)))()
+  (\(x) setNames(x$p, as.character(x$Structure)))()
 # Semi-mechanistic models that drew at least one statistical vote
 semi_mech_votes <- classify_models(return_majority = FALSE) |>
-  filter(model %in% structures$Model[structures$Method == "Semi-mechanistic"])
+  filter(model %in% structures$Model[structures$Structure == "Semi-mechanistic"])
 n_semi_mech_split <- n_distinct(
   semi_mech_votes$model[semi_mech_votes$classification == "Statistical"]
 )
-n_semi_mech_disagree <- sum(!structures$agreement[structures$Method == "Semi-mechanistic"])
+n_semi_mech_disagree <- sum(!structures$agreement[structures$Structure == "Semi-mechanistic"])
 # The Hub baseline's share of statistical forecasts
 p_baseline_statistical <- round(
   sum(grepl("EuroCOVIDhub-baseline", scores$Model)) /
-    sum(scores$Method == "Statistical") * 100
+    sum(scores$Structure == "Statistical") * 100
 )
 ```
 
@@ -165,16 +165,16 @@ balance <- readRDS(here("output", "log", "results.rds"))$data |>
   ungroup()
 p_phase <- balance |>
   filter(epi_target == "Cases") |>
-  group_by(Method) |>
+  group_by(Structure) |>
   summarise(alpha = round(100 * mean(VariantPhase == "Alpha")),
             omicron = round(100 * mean(grepl("Omicron", VariantPhase))))
-p_alpha <- set_names(p_phase$alpha, p_phase$Method)
-p_omicron <- set_names(p_phase$omicron, p_phase$Method)
+p_alpha <- set_names(p_phase$alpha, p_phase$Structure)
+p_omicron <- set_names(p_phase$omicron, p_phase$Structure)
 # The text says within-country incidence and growth were similar across the
 # three largest structures: stop if that no longer holds
 within_spread <- balance |>
-  filter(Method %in% c("Statistical", "Semi-mechanistic", "Mechanistic")) |>
-  group_by(epi_target, Method) |>
+  filter(Structure %in% c("Statistical", "Semi-mechanistic", "Mechanistic")) |>
+  group_by(epi_target, Structure) |>
   summarise(incidence = median(incidence_within),
             growth = median(growth_within), .groups = "drop") |>
   group_by(epi_target) |>
@@ -213,11 +213,11 @@ active_models <- scores |>
   count(epi_target, forecast_date, name = "models")
 
 model_weeks <- scores |>
-  distinct(Model, Method, forecast_date) |>
+  distinct(Model, Structure, forecast_date) |>
   group_by(Model) |>
   mutate(first = min(forecast_date)) |>
   ungroup() |>
-  arrange(Method, first) |>
+  arrange(Structure, first) |>
   mutate(Model = factor(Model, levels = rev(unique(Model))))
 
 date_axis <- scale_x_date(limits = range(c(obs_europe$target_end_date,
@@ -237,7 +237,7 @@ p_active <- active_models |>
   labs(x = NULL, y = "Active\nmodels", linetype = NULL)
 
 p_swim <- model_weeks |>
-  ggplot(aes(x = forecast_date, y = Model, fill = Method)) +
+  ggplot(aes(x = forecast_date, y = Model, fill = Structure)) +
   geom_tile(width = 7, height = 0.8) +
   date_axis +
   scale_structure("fill") +
@@ -285,11 +285,11 @@ table_effects <- results$effects |>
 ratio_of <- function(model, group) table_effects[paste(model, group, sep = "_"), "ratio_ci"]
 
 # Structure effects on each outcome separately (Supplement)
-by_target_span <- with(results$method_by_target,
+by_target_span <- with(results$structure_by_target,
                        all(lower_2.5 < 0 & upper_97.5 > 0))
 by_target_range <- sprintf("%.2f to %.2f",
-                           exp(min(results$method_by_target$value)),
-                           exp(max(results$method_by_target$value)))
+                           exp(min(results$structure_by_target$value)),
+                           exp(max(results$structure_by_target$value)))
 
 ```
 
@@ -366,15 +366,15 @@ deaths_only <- model_effects |>
   summarise(n = n(), avg = fmt2(exp(mean(total))), n_better = sum(total < 0)) |>
   tibble::column_to_rownames("model")
 stopifnot(deaths_only["Unadjusted", "n_better"] == deaths_only["Unadjusted", "n"])
-judgement_last <- max(scores$forecast_date[scores$Method == "Judgement"])
+judgement_last <- max(scores$forecast_date[scores$Structure == "Judgement"])
 # The text states that every structure except judgement has models both better
 # and worse than average, before and after adjustment
 one_sided <- model_effects |>
-  group_by(model, Method) |>
+  group_by(model, Structure) |>
   summarise(one_sided = min(total) >= 0 | max(total) <= 0, .groups = "drop") |>
   filter(one_sided)
 stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
-          all(one_sided$Method == "Judgement"))
+          all(one_sided$Structure == "Judgement"))
 ```
 
 We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure).
@@ -460,7 +460,7 @@ Residuals were also clustered by target week and forecast date, which our model 
 
 results_natural <- readRDS(here("output", "natural", "results.rds"))
 semi_natural <- results_natural$effects |>
-  filter(model == "Adjusted", group_var == "Method",
+  filter(model == "Adjusted", group_var == "Structure",
          group == "Semi-mechanistic")
 
 # Refits reversing each covariate or horizon choice that differed between
@@ -470,7 +470,7 @@ covariate_fits <- list.files(here("output", "sensitivity", "covariates"),
   map(readRDS) |>
   (\(x) set_names(x, map_chr(x, "label")))()
 primary_structure <- filter(results$effects, model == "Adjusted",
-                            group_var == "Method")
+                            group_var == "Structure")
 primary_models <- filter(results$effects, model == "Adjusted",
                          group_var == "Model")
 structure_shift <- function(x) {

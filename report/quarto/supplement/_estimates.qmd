@@ -60,7 +60,7 @@ results$effects |>
 #|   outcome, as a ratio of the expected LWIS relative to the average level.
 #|   Ratios below 1 indicate better-than-average performance.
 
-print_table_method_target(results$method_by_target)
+print_table_structure_target(results$structure_by_target)
 ```
 
 ```{r}
@@ -71,9 +71,9 @@ print_table_method_target(results$method_by_target)
 #|   model. Negative values indicate better-than-average performance.
 #|   95% CI = 95% confidence interval.
 
-results$method_by_target |>
+results$structure_by_target |>
   transmute(
-    `Model structure` = Method,
+    `Model structure` = Structure,
     Outcome = Epi_target,
     `Partial effect (95% CI), log scale` = paste0(
       round(value, 3),

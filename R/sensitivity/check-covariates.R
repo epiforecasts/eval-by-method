@@ -12,11 +12,11 @@
 #     categorical rising, stable or falling trend (+/-5%) used before
 #     continuous growth
 #   - no-variant: drops s(VariantPhase, bs = "re"), added at peer review
-#   - structure-random: replaces the fixed Method * Epi_target with the random
-#     effect s(Method, Epi_target, bs = "re") plus Epi_target, the primary until
+#   - structure-random: replaces the fixed Structure * Epi_target with the random
+#     effect s(Structure, Epi_target, bs = "re") plus Epi_target, the primary until
 #     structure became a fixed effect (five levels leave the between-structure
 #     variance poorly identified, so those intervals are conditional on it)
-#   - no-outcome-interaction: drops Method:Epi_target, leaving one fixed effect
+#   - no-outcome-interaction: drops Structure:Epi_target, leaving one fixed effect
 #     per structure and a separate outcome effect
 #   - horizon-separate: the earlier horizon term, one curve per model with a
 #     model random effect and no shared curve
@@ -53,12 +53,12 @@ covariate_specs <- list(
   "no-model-outcome" = update(m.formula_joint,
                               . ~ . - s(Model, Epi_target, bs = "re")),
   "no-outcome-interaction" = update(m.formula_joint,
-                                    . ~ . - Method:Epi_target),
+                                    . ~ . - Structure:Epi_target),
   # The primary before the fixed structure term: partial pooling of the
   # structure-by-outcome cells towards zero, with Epi_target as before
   "structure-random" = update(m.formula_joint,
-                              . ~ . - Method * Epi_target +
-                                s(Method, Epi_target, bs = "re") + Epi_target),
+                              . ~ . - Structure * Epi_target +
+                                s(Structure, Epi_target, bs = "re") + Epi_target),
   # Horizon terms (see R/sensitivity/check-horizon-spec.qmd). The primary has
   # a shared curve and penalised per-model deviations (fs).
   # Separate curves: the primary specification from February 2025 until the
@@ -106,8 +106,8 @@ model_specific_effects <- function(fit, ci_level = 0.95, digits = 3) {
 # from the random-effect term where the fit has one, else from the fixed terms
 structure_effects <- function(fit) {
   random <- any(map_lgl(fit$smooth, \(s) inherits(s, "random.effect") &&
-                          "Method" %in% all.vars(s$form)))
-  if (random) method_pooled_effects_re(fit) else method_pooled_effects(fit)
+                          "Structure" %in% all.vars(s$form)))
+  if (random) structure_pooled_effects_re(fit) else structure_pooled_effects(fit)
 }
 
 fit_covariate_spec <- function(label, formula, data) {

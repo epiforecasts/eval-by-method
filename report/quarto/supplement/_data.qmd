@@ -64,7 +64,7 @@ Characteristics of contributing models:
 
 table_metadata <- function(scores) {
     classification <- classify_models() |>
-        select(Model = model, Method = classification)
+        select(Model = model, Structure = classification)
     model_scores <- scores |>
         group_by(Model, epi_target) |>
         table_confint() |>
@@ -106,13 +106,13 @@ Coverage of available targets was uneven across countries, weeks and model struc
 
 scores |>
   filter(Horizon == 1) |>
-  count(epi_target, Location, target_end_date, Method) |>
+  count(epi_target, Location, target_end_date, Structure) |>
   ggplot(aes(x = target_end_date, y = Location, fill = n)) +
   geom_tile() +
   scale_fill_binned(breaks = 0:10, palette = "Viridis") +
   scale_x_date(date_labels = "%b %Y") +
   labs(x = NULL, y = "Country", fill = "Number of models") +
-  facet_grid(rows = vars(Method), cols = vars(epi_target)) +
+  facet_grid(rows = vars(Structure), cols = vars(epi_target)) +
   theme(legend.position = "bottom")
 ```
 
@@ -125,7 +125,7 @@ Teams both added and removed countries from the set they forecast each week (@fi
 #|   Each forecaster selected any number of targets from a set of 32 countries.
 
 target_time <- scores|>
-group_by(epi_target, Method, Horizon, forecast_date, Model) |>
+group_by(epi_target, Structure, Horizon, forecast_date, Model) |>
 summarise(targets = n_distinct(Location),
 ae_median = median(ae_median))
 
@@ -135,7 +135,7 @@ ggplot(aes(x = forecast_date, y = targets,
 col = Model)) +
 geom_line(alpha = 0.3) +
 geom_point(alpha = 0.3, position = "jitter") +
-facet_grid(cols = vars(epi_target), rows = vars(Method)) +
+facet_grid(cols = vars(epi_target), rows = vars(Structure)) +
 labs(x = "Forecast week", y = "Number of target countries") +
 theme(legend.position = "none")
 ```

@@ -151,16 +151,16 @@ style_kable <- function(k, collapse = NULL) {
 
 # Table: structure effects by epidemiological target ---------
 # One row per model structure, one column per target, from the
-# s(Method, Epi_target) cells.
-print_table_method_target <- function(method_by_target) {
-  method_by_target |>
+# s(Structure, Epi_target) cells.
+print_table_structure_target <- function(structure_by_target) {
+  structure_by_target |>
     mutate(
       ratio = format_ratio(value, lower_2.5, upper_97.5)
     ) |>
-    select(Method, Epi_target, ratio) |>
+    select(Structure, Epi_target, ratio) |>
     pivot_wider(names_from = Epi_target, values_from = ratio) |>
-    arrange(match(Method, structure_levels)) |>
-    rename("Model structure" = Method) |>
+    arrange(match(Structure, structure_levels)) |>
+    rename("Model structure" = Structure) |>
     kable(
       align = c("l", "r", "r")
     ) |>
@@ -170,7 +170,7 @@ print_table_method_target <- function(method_by_target) {
 # Table 2: unadjusted vs adjusted effects --------------------
 print_table2 <- function(effects, show_ratio = TRUE) {
   effects |>
-    filter(group_var %in% c("Method")) |>
+    filter(group_var %in% c("Structure")) |>
     mutate(
       # Exponentiate point estimate and both CI bounds: multiplicative ratio
       # of the expected LWIS relative to the average level of the factor

@@ -16,10 +16,10 @@ source(here("R", "utils-effects.R"))
 # Shared joint-model RHS, setup for reuse by the sensitivity scripts
 # Response: WIS, modelled with a Tweedie family* and log link on both scales.
 m.formula_joint <- wis ~
-  # Method x epidemiological target: model structure (mechanistic,
+  # Structure x epidemiological target: model structure (mechanistic,
   # statistical, etc.) and epidemiological outcome (cases, deaths), with their
   # interaction. Fixed effects, sum-to-zero coded (see fit_wis())^
-  Method * Epi_target +
+  Structure * Epi_target +
   # Model x epidemiological target: each model's own difference between
   # cases and deaths (random effect)^
   s(Model, Epi_target, bs = "re") +
@@ -42,7 +42,7 @@ m.formula_joint <- wis ~
 
 # * See R/sensitivity/check-family.R
 # ^ Note on the structure term:
-# Method * Epi_target is a fixed effect for each structure and outcome, estimated
+# Structure * Epi_target is a fixed effect for each structure and outcome, estimated
 # without pooling, because the five structures were defined before models were
 # allocated to them. A random effect for structure left its variance poorly
 # identified with five levels, and estimated it at or near zero, so intervals
@@ -52,9 +52,9 @@ m.formula_joint <- wis ~
 # average of the five structures (and of the two outcomes), so Epi_target holds
 # the overall difference between deaths and cases and the structure terms how
 # each structure departs from it. A structure's effect for one outcome is its
-# Method and Method:Epi_target coefficients; the pooled effect is the equal
-# average of its two outcomes, which is its Method coefficient
-# (method_target_effects(), method_pooled_effects()). Intervals come from
+# Structure and Structure:Epi_target coefficients; the pooled effect is the equal
+# average of its two outcomes, which is its Structure coefficient
+# (structure_target_effects(), structure_pooled_effects()). Intervals come from
 # vcov(), so they carry the covariance between coefficients.
 # s(Model, Epi_target) nests models within each structure-by-outcome cell.
 # Without it, a model's own difference between cases and deaths is credited to
@@ -87,7 +87,7 @@ m.formula_joint <- wis ~
 # Settings shared by every fit of the joint model, including the sensitivity
 # notebooks. tw() deparses its `link` argument, so do.call passes on the value.
 # `...` goes to bam(), e.g. `control`.
-# Factors in fixed terms (Method, Epi_target) are sum-to-zero coded, so each
+# Factors in fixed terms (Structure, Epi_target) are sum-to-zero coded, so each
 # coefficient is a difference from the unweighted average of the levels. bam()
 # takes its contrasts from options(), not an argument, and stores them in the
 # fit, so predict() and the effect extractors use the same coding.
@@ -173,7 +173,7 @@ model_wis <- function(
   # univariate per effect
   message("--------fitting univariate models")
   m.formulas_uni <- list(
-    method = wis ~ Method,
+    structure = wis ~ Structure,
     epi_target = wis ~ Epi_target,
     incidence = wis ~ s(Incidence),
     growth = wis ~ s(Growth),
@@ -215,11 +215,11 @@ model_wis <- function(
   # Structure is fixed in the univariate fit too, as in the joint model, so it
   # is read as contrasts to the average of the five like the adjusted effect
   random_effects_uni <- m.fits_uni[
-    !grepl("horizon|incidence|growth|epi_target|method", names(m.fits_uni))
+    !grepl("horizon|incidence|growth|epi_target|structure", names(m.fits_uni))
   ] |>
     map(extract_ranef_terms) |>
     list_rbind() |>
-    bind_rows(method_unadjusted_effects(m.fits_uni$method)) |>
+    bind_rows(structure_unadjusted_effects(m.fits_uni$structure)) |>
     mutate(model = "Unadjusted") |>
     bind_rows(extract_target_effect(m.fits_uni$epi_target, "Unadjusted"))
 
@@ -228,13 +228,13 @@ model_wis <- function(
   mean_rows <- outcome_mean_rows(m.fits_joint, m.data)
 
   # Drop the raw interaction cells from `effects`: structure cells are fixed
-  # coefficients, reported per target via `method_by_target` and pooled by
-  # method_pooled_effects(); model cells are folded into each model's effect by
+  # coefficients, reported per target via `structure_by_target` and pooled by
+  # structure_pooled_effects(); model cells are folded into each model's effect by
   # model_horizon_effects()
   random_effects_joint <- extract_ranef_terms(m.fits_joint) |>
     filter(!group_var %in% c("Model:Epi_target",
                              "ForecastWeek:Epi_target")) |>
-    bind_rows(method_pooled_effects(m.fits_joint)) |>
+    bind_rows(structure_pooled_effects(m.fits_joint)) |>
     bind_rows(model_horizon_effects(m.fits_joint)) |>
     mutate(model = "Adjusted") |>
     # Averaged over each outcome's own forecasts; see outcome_average_contrast()
@@ -244,10 +244,10 @@ model_wis <- function(
   random_effects <- random_effects_joint |>
     bind_rows(random_effects_uni)
 
-  # Per-target structure effects, one row per Method x Epi_target cell.
+  # Per-target structure effects, one row per Structure x Epi_target cell.
   # Kept out of `effects` so tables that print every group_var do not double-count
   # against the pooled effect derived from the same cells.
-  method_by_target <- method_target_effects(m.fits_joint) |>
+  structure_by_target <- structure_target_effects(m.fits_joint) |>
     mutate(model = "Adjusted")
 
   # Model effects at horizon 1 only, the horizon every model forecast.
@@ -277,7 +277,7 @@ model_wis <- function(
   results <- list(
     data = m.data,
     effects = random_effects,
-    method_by_target = method_by_target,
+    structure_by_target = structure_by_target,
     model_h1 = model_h1,
     forecast_week = forecast_week,
     smooths = smooths,

@@ -186,10 +186,10 @@ balance_data <- results$data |>
   mutate(incidence_within = Incidence - mean(Incidence),
          growth_within = Growth - mean(Growth)) |>
   ungroup() |>
-  mutate(Method = factor(Method, levels = structure_levels))
+  mutate(Structure = factor(Structure, levels = structure_levels))
 
 balance_numeric <- balance_data |>
-  group_by(epi_target, Method) |>
+  group_by(epi_target, Structure) |>
   summarise(
     "Forecasts" = format(n(), big.mark = ","),
     "Incidence per 100,000" = med_iqr(exp(Incidence) - 1, 1),
@@ -197,21 +197,21 @@ balance_numeric <- balance_data |>
     "Growth" = med_iqr(Growth),
     "Growth, within country" = med_iqr(growth_within),
     .groups = "drop") |>
-  pivot_longer(-c(epi_target, Method), names_to = "Characteristic")
+  pivot_longer(-c(epi_target, Structure), names_to = "Characteristic")
 
 balance_variant <- balance_data |>
-  count(epi_target, Method, VariantPhase) |>
-  complete(nesting(epi_target, Method), VariantPhase, fill = list(n = 0)) |>
-  group_by(epi_target, Method) |>
+  count(epi_target, Structure, VariantPhase) |>
+  complete(nesting(epi_target, Structure), VariantPhase, fill = list(n = 0)) |>
+  group_by(epi_target, Structure) |>
   mutate(value = sprintf("%.0f%%", 100 * n / sum(n))) |>
   ungroup() |>
-  transmute(epi_target, Method,
+  transmute(epi_target, Structure,
             Characteristic = paste("Variant phase:", VariantPhase), value)
 
 bind_rows(balance_numeric, balance_variant) |>
   mutate(Characteristic = factor(Characteristic,
                                  levels = unique(Characteristic))) |>
-  pivot_wider(names_from = Method, values_from = value, values_fill = "-") |>
+  pivot_wider(names_from = Structure, values_from = value, values_fill = "-") |>
   arrange(epi_target, Characteristic) |>
   select(Outcome = epi_target, Characteristic,
          any_of(structure_levels)) |>

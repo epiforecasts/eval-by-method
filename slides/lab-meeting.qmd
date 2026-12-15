@@ -38,12 +38,12 @@ eff <- results$effects |>
   mutate(ratio = exp(value), lo = exp(lower_2.5), hi = exp(upper_97.5))
 adj <- function(g) eff$ratio[eff$model == "Adjusted" & eff$group == g]
 unadj <- function(g) eff$ratio[eff$model == "Unadjusted" & eff$group == g]
-adj_range <- range(sapply(plot_config$method_levels, adj))
+adj_range <- range(sapply(plot_config$structure_levels, adj))
 
 n_models <- n_distinct(scores$Model)
 n_forecasts <- nrow(scores)
-method_n <- scores |> distinct(Model, Method) |> count(Method)
-n_rare <- sum(method_n$n[method_n$Method %in% c("Judgement", "Agent-based")])
+structure_n <- scores |> distinct(Model, Structure) |> count(Structure)
+n_rare <- sum(structure_n$n[structure_n$Structure %in% c("Judgement", "Agent-based")])
 
 ranks <- rank_models(results$effects)
 rank_summary <- summarise_ranks(ranks)
@@ -60,7 +60,7 @@ rank_summary <- summarise_ranks(ranks)
 strata_vars <- c(
   "Outcome" = "epi_target", "Horizon" = "Horizon", "Country" = "Location",
   "Trend" = "Trend", "Variant phase" = "VariantPhase",
-  "Single/multi-country" = "CountryTargets", "Model structure" = "Method"
+  "Single/multi-country" = "CountryTargets", "Model structure" = "Structure"
 )
 var_subsets <- map(0:length(strata_vars),
                    \(k) combn(names(strata_vars), k, simplify = FALSE)) |>
@@ -87,11 +87,11 @@ sparsity <- map(var_subsets, \(labs) {
 # Every included model forecast all four horizons, so one horizon suffices.
 participation <- scores |>
   filter(Horizon == 1) |>
-  distinct(epi_target, Location, forecast_date, Method, Model)
+  distinct(epi_target, Location, forecast_date, Structure, Model)
 participation <- bind_rows(
-  count(participation, epi_target, Location, forecast_date, Method),
+  count(participation, epi_target, Location, forecast_date, Structure),
   count(participation, epi_target, Location, forecast_date) |>
-    mutate(Method = "All structures")
+    mutate(Structure = "All structures")
 ) |>
   mutate(forecast_date = as.character(forecast_date))
 
@@ -101,8 +101,8 @@ ojs_define(
   participation = participation,
   ranks = select(ranks, label, classification, rank_unadjusted, rank_adjusted,
                  rank_change),
-  methodLevels = plot_config$method_levels,
-  methodColours = unname(plot_config$method_colours[plot_config$method_levels])
+  structureLevels = plot_config$structure_levels,
+  structureColours = unname(plot_config$structure_colours[plot_config$structure_levels])
 )
 ```
 
@@ -247,7 +247,7 @@ Rows run from no control to full adjustment, each borrowed from observational st
 ```{ojs}
 //| panel: input
 
-viewof pMethod = Inputs.select(["All structures", ...methodLevels], {label: "Structure"})
+viewof pStructure = Inputs.select(["All structures", ...structureLevels], {label: "Structure"})
 viewof pOutcome = Inputs.radio(["Cases", "Deaths"], {value: "Cases", label: "Outcome"})
 ```
 
@@ -259,7 +259,7 @@ Plot.plot({
   y: {label: null},
   color: {type: "sequential", scheme: "viridis", label: "Models forecasting 1 week ahead", legend: true},
   marks: [
-    Plot.cell(partT.filter(d => d.Method === pMethod && d.epi_target === pOutcome),
+    Plot.cell(partT.filter(d => d.Structure === pStructure && d.epi_target === pOutcome),
       {x: "forecast_date", y: "Location", fill: "n", inset: 0, tip: true})
   ]
 })
@@ -342,9 +342,9 @@ With `r n_models` models, the effective sample for structure is `r n_models`, no
 #| fig-height: 4.2
 
 eff |>
-  filter(group_var == "Method") |>
+  filter(group_var == "Structure") |>
   mutate(
-    group = factor(group, levels = rev(plot_config$method_levels)),
+    group = factor(group, levels = rev(plot_config$structure_levels)),
     model = factor(model, levels = c("Unadjusted", "Adjusted"))
   ) |>
   ggplot(aes(y = group, colour = group)) +
@@ -352,7 +352,7 @@ eff |>
   geom_linerange(aes(xmin = lo, xmax = hi), lwd = 2, alpha = 0.5) +
   geom_point(aes(x = ratio), size = 3) +
   scale_x_log10() +
-  scale_colour_manual(values = plot_config$method_colours, guide = "none") +
+  scale_colour_manual(values = plot_config$structure_colours, guide = "none") +
   facet_wrap(~model) +
   labs(x = "Performance ratio (below 1 = better than average)", y = NULL) +
   theme(strip.background = element_blank(), strip.text = element_text(size = 16))
@@ -376,7 +376,7 @@ Judgement and agent-based are `r n_rare` of `r n_models` models and under 5% of 
 #| fig-width: 6.5
 #| fig-height: 4.6
 
-plot_method_target(results$method_by_target)
+plot_structure_target(results$structure_by_target)
 ```
 :::::
 ::::: {.column width="40%" .smaller-text}
@@ -404,9 +404,9 @@ effects_adj <- eff |>
   mutate(
     panel = recode(group_var,
       Trend = "Trend", VariantPhase = "Variant phase", Location = "Country",
-      Method = "Model structure", CountryTargets = "Single or multi-country"
+      Structure = "Model structure", CountryTargets = "Single or multi-country"
     ),
-    process = if_else(group_var %in% c("Method", "CountryTargets"),
+    process = if_else(group_var %in% c("Structure", "CountryTargets"),
                       "Forecast-generating", "Target-generating")
   )
 
@@ -455,7 +455,7 @@ Deaths vs cases is a fixed contrast, ratio `r sprintf("%.2f", adj("Deaths"))`, n
 ::: {.columns}
 ::::: {.column width="55%"}
 ```{ojs}
-viewof rankHighlight = Inputs.select(["All structures", ...methodLevels], {label: "Highlight"})
+viewof rankHighlight = Inputs.select(["All structures", ...structureLevels], {label: "Highlight"})
 ```
 
 ```{ojs}
@@ -468,7 +468,7 @@ Plot.plot({
   width: 520, height: 340,
   x: {type: "point", domain: ["Unadjusted", "Adjusted"], label: null, inset: 40},
   y: {reverse: true, label: "Rank (1 = best)", domain: [1, ranksT.length]},
-  color: {domain: methodLevels, range: methodColours},
+  color: {domain: structureLevels, range: structureColours},
   marks: [
     Plot.line(ranksLong, {x: "stage", y: "rank", z: "label", stroke: "classification",
       strokeWidth: 2,

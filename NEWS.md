@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: `Method` renamed to `Structure`
+
+`R/process-data.R`, `R/analysis-model.R`, `R/utils-effects.R`, `R/analysis-descriptive.R`, `R/analysis-supplement.R`, `R/plot-model-results.R`, `R/sensitivity/`, `report/quarto/_results.qmd`, `report/quarto/supplement/`, `slides/lab-meeting.qmd`, `R/README.md`, `CLAUDE.md`
+
+- The model-structure column, formula terms and labels now say `Structure`, as the manuscript does: `Structure * Epi_target`, `wis ~ Structure`, `s(Structure, Epi_target, bs = "re")` in the `structure-random` row, and `group_var` values `"Structure"`, `"Structure_by_target"` and `"Structure by outcome"`.
+- Functions: `structure_target_cells()`, `structure_target_effects()`, `structure_pooled_effects()`, `structure_unadjusted_effects()` and the `_re` versions; `results$structure_by_target`, `print_table_structure_target()`, `plot_structure_target()`; `plot_config$structure_levels` and `$structure_colours`.
+- Names only, no change to any estimate. Stored outputs and the sensitivity caches carry the old labels and formula text, so the primary and sensitivity fits are rerun with the new names.
+- Left as they were: the inline code in `supplement/_model.qmd` line 26, and the local names `n_by_method` and `p_by_method` in `_results.qmd`, because both sit inside prose lines. Chunk labels such as `tbl-supp-method-target-raw` are unchanged, as prose cites them.
+
 ## Unreleased: model structure as a fixed effect
 
 `R/analysis-model.R`, `R/utils-effects.R`, `R/sensitivity/check-covariates.R`, `report/references.bib`

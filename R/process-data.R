@@ -141,9 +141,9 @@ process_data <- function(scoring_scale = "log",
       )
     ))
 
-  # Method type
+  # Structure type
   methods <- classify_models() |>
-    select(model, Method = classification, agreement)
+    select(model, Structure = classification, agreement)
 
   # Incidence, trend, growth and variant phase per outcome, location and week
   covariates <- observed_covariates(growth_weeks)

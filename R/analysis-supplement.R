@@ -54,8 +54,8 @@ table_confint <- function(scores, group_var = NULL) {
 create_raw_table1 <- function(scores) {
   overall <- table_confint(scores, "scale") |>
     mutate(Variable = "Overall", group = "")
-  method <- table_confint(scores, "Method")
-  bind_rows(overall, method)
+  by_structure <- table_confint(scores, "Structure")
+  bind_rows(overall, by_structure)
 }
 
 print_table1 <- function(scores, caption = NULL) {
@@ -66,7 +66,7 @@ print_table1 <- function(scores, caption = NULL) {
   # Participation: median, across models in each group
   # of each model's share of available forecast targets
   participation_by_model <- scores |>
-    group_by(Model, Method) |>
+    group_by(Model, Structure) |>
     summarise(n_forecasts = n(), .groups = "drop") |>
     mutate(p_participation = n_forecasts / n_available_targets * 100)
 
@@ -75,24 +75,24 @@ print_table1 <- function(scores, caption = NULL) {
       summarise(Participation = paste0(round(median(p_participation)), "%")) |>
       mutate(Variable = "Overall", group = ""),
     participation_by_model |>
-      group_by(Method) |>
+      group_by(Structure) |>
       summarise(Participation = paste0(round(median(p_participation)), "%"), .groups = "drop") |>
-      rename(Variable = Method) |>
-      mutate(group = "Method")
+      rename(Variable = Structure) |>
+      mutate(group = "Structure")
   ) |>
     select(Variable, group, Participation)
 
   # Overall Models column: distinct models per group across BOTH epi targets,
   # as a percentage of all distinct models in `scores`
-  models_by_method <- scores |>
-    select(Model, Method) |>
+  models_by_structure <- scores |>
+    select(Model, Structure) |>
     distinct() |>
-    count(Method, name = "n_models") |>
+    count(Structure, name = "n_models") |>
     mutate(
       p_models = round(n_models / total_models * 100, 1),
       Models_Overall = paste0(n_models, " (", p_models, "%)"),
-      Variable = Method,
-      group = "Method"
+      Variable = Structure,
+      group = "Structure"
     )
 
   overall_models <- bind_rows(
@@ -104,7 +104,7 @@ print_table1 <- function(scores, caption = NULL) {
         Variable = "Overall",
         group = ""
       ),
-    models_by_method
+    models_by_structure
   ) |>
     select(Variable, group, Models_Overall)
 
@@ -196,13 +196,13 @@ table_targets <- function(scores) {
   return(table_targets)
 }
 
-# Composition of CountryTargets within each Method group
+# Composition of CountryTargets within each Structure group
 table_composition <- function(scores) {
   total_models <- n_distinct(scores$Model)
   scores |>
-    select(Model, Method, CountryTargets) |>
+    select(Model, Structure, CountryTargets) |>
     distinct() |>
-    group_by(Method) |>
+    group_by(Structure) |>
     summarise(
       n_single = sum(CountryTargets == "Single-country"),
       n_models = n(),
@@ -210,10 +210,10 @@ table_composition <- function(scores) {
     ) |>
     mutate(
       Variable = paste0(n_single, "/", n_models, " (", round(n_single / n_models * 100), "%)"),
-      group = "Method"
+      group = "Structure"
     ) |>
-    rename("Method_var" = Method) |>
-    select(Variable, group, Method_var)
+    rename("Structure_var" = Structure) |>
+    select(Variable, group, Structure_var)
 }
 
 # Components of the LWIS ----------
