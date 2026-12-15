@@ -44,7 +44,7 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 ```{r}
 #| label: fig-dag
 #| fig-width: 8
-#| fig-height: 4.6
+#| fig-height: 5
 #| echo: false
 #| message: false
 #| warning: false
@@ -52,8 +52,9 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Directed acyclic graph of some assumed causes of forecast performance.
 #|   Forecasting and the epidemic are separate processes that meet in the score, computed from a forecast and its target data.
 #|   Here we use the log-transformed weighted interval score (LWIS).
-#|   Each forecast producer chose their forecast units (country, horizon and outcome), and each unit has its own epidemic dynamics.
-#|   Our analysis links model structure to the resulting difficulty of the forecast target, so adjusting for the forecast unit closes this path.
+#|   Each forecast producer chose their forecast units (country, horizon and outcome) and when to forecast, and each unit and date has its own epidemic dynamics.
+#|   Our analysis links model structure to the resulting difficulty of the forecast target.
+#|   Adjusting for the forecast unit closes the path through the unit, but not the path through the forecast date.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision.

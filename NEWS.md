@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: forecast date in the DAG
+
+`R/dag-check.R`, `report/quarto/_methods.qmd`
+
+- The DAG adds forecast date: producer -> forecast date -> epidemic dynamics. Participation over time differed by structure (covariate balance table, #230), so this path is open, and adjusting for the forecast unit no longer d-separates target characteristics from structure.
+- Target characteristics are relabelled from "Adjusted for precision" to "Adjusted as proxy": proxies for target difficulty on the timing path, reducing bias as well as improving precision. Caption and script comments updated.
+- Basis for adjusting for forecast week directly. No refit.
+
 ## Unreleased: one order for model structures
 
 `R/process-data.R`, `R/plot-model-results.R`, `R/analysis-descriptive.R`, `R/sensitivity/check-covariate-date.R`, `report/quarto/supplement/`
