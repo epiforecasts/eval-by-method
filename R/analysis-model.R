@@ -16,11 +16,10 @@ source(here("R", "utils-effects.R"))
 # Shared joint-model RHS, setup for reuse by the sensitivity scripts
 # Response: WIS, modelled with a Tweedie family* and log link on both scales.
 m.formula_joint <- wis ~
-  # Method x epidemiological target interaction^
-  # model structure (mechanistic, statistical, etc.) x epidemiological outcome
-  s(Method, Epi_target, bs = "re") +
-  # Epidemiological outcome (cases, deaths)^
-  Epi_target +
+  # Method x epidemiological target: model structure (mechanistic,
+  # statistical, etc.) and epidemiological outcome (cases, deaths), with their
+  # interaction. Fixed effects, sum-to-zero coded (see fit_wis())^
+  Method * Epi_target +
   # Model x epidemiological target: each model's own difference between
   # cases and deaths (random effect)^
   s(Model, Epi_target, bs = "re") +
@@ -42,15 +41,27 @@ m.formula_joint <- wis ~
   s(Horizon, Model, k = 4, bs = "fs")
 
 # * See R/sensitivity/check-family.R
-# ^ Note on the interaction term:
-# s(Method, Epi_target) lets each model structure differ in predicting
-# cases versus deaths. The pooled per-structure effect is recovered
-# as a contrast across cells (method_pooled_effects()).
-# Epi_target stays as an unpenalised fixed effect, to take the component that's shared by all model structures into a single coefficient
+# ^ Note on the structure term:
+# Method * Epi_target is a fixed effect for each structure and outcome, estimated
+# without pooling, because the five structures were defined before models were
+# allocated to them. A random effect for structure left its variance poorly
+# identified with five levels, and estimated it at or near zero, so intervals
+# conditional on that variance were too narrow (R/sensitivity/check-covariates.R
+# keeps the random-effect version as "structure-random").
+# Sum-to-zero contrasts make each coefficient a difference from the unweighted
+# average of the five structures (and of the two outcomes), so Epi_target holds
+# the overall difference between deaths and cases and the structure terms how
+# each structure departs from it. A structure's effect for one outcome is its
+# Method and Method:Epi_target coefficients; the pooled effect is the equal
+# average of its two outcomes, which is its Method coefficient
+# (method_target_effects(), method_pooled_effects()). Intervals come from
+# vcov(), so they carry the covariance between coefficients.
 # s(Model, Epi_target) nests models within each structure-by-outcome cell.
 # Without it, a model's own difference between cases and deaths is credited to
 # its structure's cell, whose interval then reflects the number of forecasts
-# rather than the few models behind it (#218; discussed in #158).
+# rather than the few models behind it (#218; discussed in #158). Each model
+# sits in one structure, so the intervals on structure effects reflect the
+# number of models per structure.
 # + Note on the forecast week term:
 # Producers chose when to forecast, and structures forecast at different times
 # (R/dag-check.R; covariate balance in the Supplement), so the forecast week is
@@ -76,7 +87,13 @@ m.formula_joint <- wis ~
 # Settings shared by every fit of the joint model, including the sensitivity
 # notebooks. tw() deparses its `link` argument, so do.call passes on the value.
 # `...` goes to bam(), e.g. `control`.
+# Factors in fixed terms (Method, Epi_target) are sum-to-zero coded, so each
+# coefficient is a difference from the unweighted average of the levels. bam()
+# takes its contrasts from options(), not an argument, and stores them in the
+# fit, so predict() and the effect extractors use the same coding.
 fit_wis <- function(formula, data, family_link = "log", ...) {
+  old <- options(contrasts = c("contr.sum", "contr.poly"))
+  on.exit(options(old))
   bam(
     formula = formula,
     data = data,
@@ -177,23 +194,21 @@ model_wis <- function(
 
   # --- Output handling
   # Epi_target is a fixed parametric term, so not returned by extract_ranef.
-  # Pull the Deaths-vs-Cases contrast from the parametric table and shape to
-  # match the random-effects columns, so downstream plotting/tables treat as
-  # pseudo group_var = "Epi_target".
+  # Pull the Deaths-vs-Cases contrast and shape to match the random-effects
+  # columns, so downstream plotting/tables treat as pseudo group_var =
+  # "Epi_target". Built from the design matrix, so it does not depend on how
+  # the factor is coded (sum-to-zero: one coefficient, Deaths - Cases = -2 x it).
   extract_target_effect <- function(fit, model_label) {
-    fe <- gammit::extract_fixed(fit)
-    ci_cols <- grep("^lower_|^upper_", names(fe), value = TRUE)
-    fe |>
-      filter(term == "Epi_targetDeaths") |>
-      transmute(
-        group_var = "Epi_target",
-        group = "Deaths",
-        value,
-        se,
-        lower_2.5 = .data[[ci_cols[grepl("^lower", ci_cols)]]],
-        upper_97.5 = .data[[ci_cols[grepl("^upper", ci_cols)]]],
-        model = model_label
-      )
+    levels_target <- levels(m.data$Epi_target)
+    X <- predict(fit,
+                 newdata = tibble(Epi_target = factor(c("Deaths", "Cases"),
+                                                      levels = levels_target)),
+                 type = "lpmatrix")
+    bind_cols(
+      tibble(group_var = "Epi_target", group = "Deaths"),
+      contrast_effects(fit, list(X[1, ] - X[2, ])),
+      tibble(model = model_label)
+    )
   }
 
   # Univariate random effects (exclude smooth-only and the fixed target fit)
@@ -209,11 +224,12 @@ model_wis <- function(
   # contrast and the incidence and growth curves (R/utils-effects.R)
   mean_rows <- outcome_mean_rows(m.fits_joint, m.data)
 
-  # Drop the raw interaction cells from `effects`: structure cells are
-  # reported per target via `method_by_target`; model cells are folded into
-  # each model's effect by model_horizon_effects()
+  # Drop the raw interaction cells from `effects`: structure cells are fixed
+  # coefficients, reported per target via `method_by_target` and pooled by
+  # method_pooled_effects(); model cells are folded into each model's effect by
+  # model_horizon_effects()
   random_effects_joint <- extract_ranef_terms(m.fits_joint) |>
-    filter(!group_var %in% c("Method:Epi_target", "Model:Epi_target",
+    filter(!group_var %in% c("Model:Epi_target",
                              "ForecastWeek:Epi_target")) |>
     bind_rows(method_pooled_effects(m.fits_joint)) |>
     bind_rows(model_horizon_effects(m.fits_joint)) |>
