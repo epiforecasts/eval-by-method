@@ -3,6 +3,18 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: model structure as a fixed effect
+
+`R/analysis-model.R`, `R/utils-effects.R`, `R/sensitivity/check-covariates.R`, `report/references.bib`
+
+- The joint model fits structure as `Method * Epi_target`, fixed effects, in place of `s(Method, Epi_target, bs = "re") + Epi_target`. The five structures were defined before models were allocated to them, so partial pooling towards a common distribution is not the design; and with five levels the between-structure variance was poorly identified and estimated at or near zero, so intervals conditional on it were too narrow.
+- Sum-to-zero contrasts, set in `fit_wis()` (`bam()` reads them from `options()`): each structure is a contrast to the unweighted average of the five, and the outcome coefficient is the overall difference between deaths and cases. The pooled effect of a structure is the equal average of its two outcome effects. Intervals come from `vcov()`.
+- `method_target_cells()`, `method_target_effects()` and `method_pooled_effects()` rewritten for fixed coefficients, built from the design matrix so they do not depend on the coding. Output shape unchanged (`group_var` "Method" and "Method_by_target"), so plots and tables read the same columns. The random-effect versions stay as `method_target_cells_re()` and `method_pooled_effects_re()` for the sensitivity row.
+- The unadjusted Deaths-vs-Cases contrast in `model_wis()` is built from the design matrix too, as `Epi_targetDeaths` no longer exists under sum-to-zero coding. The unadjusted structure effect is still the univariate random effect `s(Method, bs = "re")`.
+- `check-covariates.R`: new row `structure-random` (the previous primary); `no-outcome-interaction` is now a fixed `Method + Epi_target`. Not refitted; the sensitivity fits wait for the text pass.
+- Six references added for the Methods justification: Gelman & Hill 2007, Gelman, Hill & Yajima 2012, Gelman 2006, Veroniki et al. 2016, Oberpriller et al. 2022, McNeish & Stapleton 2016.
+- Primary log and natural fits refitted as `spec_label = "primary"`. Against the forecast-week fit, on the log scale: semi-mechanistic 1.24 (1.08-1.42), the only structure whose interval excludes 1 (was 1.05, 0.97-1.14); the other four 0.89-1.03, all spanning 1, with wider intervals (agent-based 0.89, 0.71-1.11). On the natural scale semi-mechanistic is 1.36 (1.15-1.61). Individual model effects correlate 0.96 with the forecast-week fit; the rank correlation between unadjusted and adjusted is 0.30. Text unchanged; sentences the results contradict are listed in the PR.
+
 ## Unreleased: forecast week in the model
 
 `R/analysis-model.R`
