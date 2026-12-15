@@ -126,6 +126,27 @@ method_pooled_effects <- function(fit, ci_level = 0.95, digits = 3) {
   )
 }
 
+# Unadjusted effect of each model structure, from the univariate fit
+# wis ~ Method (sum-to-zero coded by fit_wis()): each structure's mean against
+# the unweighted average of the five, on the same reference as the adjusted
+# effects above, so the two columns of the structure table compare like with
+# like. Outcomes are not adjusted for, so a structure's value is weighted by
+# the cases and deaths it forecast. The intervals are naive on purpose: forecasts
+# are treated as independent, as in a plain comparison of mean scores, so they
+# ignore clustering within models and are much narrower than the adjusted ones.
+method_unadjusted_effects <- function(fit, ci_level = 0.95, digits = 3) {
+  levels_method <- levels(fit$model$Method)
+  X <- predict(fit,
+               newdata = tibble(Method = factor(levels_method,
+                                                levels = levels_method)),
+               type = "lpmatrix")
+  contrasts <- map(seq_along(levels_method), \(i) X[i, ] - colMeans(X))
+  bind_cols(
+    tibble(group_var = "Method", effect = "Intercept", group = levels_method),
+    contrast_effects(fit, contrasts, ci_level, digits)
+  )
+}
+
 # --- Random-effect structure term ---
 # The primary before the fixed effect: s(Method, Epi_target, bs = "re"). Kept for
 # the sensitivity row "structure-random" (R/sensitivity/check-covariates.R).

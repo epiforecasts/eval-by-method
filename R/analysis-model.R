@@ -173,7 +173,7 @@ model_wis <- function(
   # univariate per effect
   message("--------fitting univariate models")
   m.formulas_uni <- list(
-    method = wis ~ s(Method, bs = "re"),
+    method = wis ~ Method,
     epi_target = wis ~ Epi_target,
     incidence = wis ~ s(Incidence),
     growth = wis ~ s(Growth),
@@ -211,12 +211,15 @@ model_wis <- function(
     )
   }
 
-  # Univariate random effects (exclude smooth-only and the fixed target fit)
+  # Univariate random effects (exclude smooth-only and the fixed-effect fits).
+  # Structure is fixed in the univariate fit too, as in the joint model, so it
+  # is read as contrasts to the average of the five like the adjusted effect
   random_effects_uni <- m.fits_uni[
-    !grepl("horizon|incidence|growth|epi_target", names(m.fits_uni))
+    !grepl("horizon|incidence|growth|epi_target|method", names(m.fits_uni))
   ] |>
     map(extract_ranef_terms) |>
     list_rbind() |>
+    bind_rows(method_unadjusted_effects(m.fits_uni$method)) |>
     mutate(model = "Unadjusted") |>
     bind_rows(extract_target_effect(m.fits_uni$epi_target, "Unadjusted"))
 
