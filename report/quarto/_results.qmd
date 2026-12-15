@@ -154,6 +154,39 @@ The number of models forecasting each week rose to a peak of `r active$peak[acti
 Of `r n_models` models, `r n_paused` paused submission and missed at least one week before resuming forecasting, with most (`r p_gap_one_week`%) gaps only lasting a single week.
 
 ```{r}
+#| label: results-covariate-balance
+
+# Variant phase and within-country incidence and growth by structure, in the
+# model's covariate week, as in the Supplement's covariate balance table
+balance <- readRDS(here("output", "log", "results.rds"))$data |>
+  group_by(epi_target, Location) |>
+  mutate(incidence_within = Incidence - mean(Incidence),
+         growth_within = Growth - mean(Growth)) |>
+  ungroup()
+p_phase <- balance |>
+  filter(epi_target == "Cases") |>
+  group_by(Method) |>
+  summarise(alpha = round(100 * mean(VariantPhase == "Alpha")),
+            omicron = round(100 * mean(grepl("Omicron", VariantPhase))))
+p_alpha <- set_names(p_phase$alpha, p_phase$Method)
+p_omicron <- set_names(p_phase$omicron, p_phase$Method)
+# The text says within-country incidence and growth were similar across the
+# three largest structures: stop if that no longer holds
+within_spread <- balance |>
+  filter(Method %in% c("Statistical", "Semi-mechanistic", "Mechanistic")) |>
+  group_by(epi_target, Method) |>
+  summarise(incidence = median(incidence_within),
+            growth = median(growth_within), .groups = "drop") |>
+  group_by(epi_target) |>
+  summarise(incidence = diff(range(incidence)), growth = diff(range(growth)))
+stopifnot(all(within_spread$incidence < 0.25), all(within_spread$growth < 0.05))
+```
+
+Model structures also forecast at different times, and so in different variant phases (Supplement).
+Of case forecasts, `r p_alpha[["Judgement"]]`% from human judgement models were in the Alpha phase and `r p_omicron[["Judgement"]]`% in an Omicron phase, compared with `r p_alpha[["Semi-mechanistic"]]`% of semi-mechanistic and `r p_alpha[["Statistical"]]`% of statistical forecasts in the Alpha phase.
+Within each country, incidence and growth were similar for statistical, semi-mechanistic and mechanistic models.
+
+```{r}
 #| label: fig-participation-time
 #| fig-cap: >-
 #|   Participation of 48 models in the European COVID-19 Forecast Hub over time.

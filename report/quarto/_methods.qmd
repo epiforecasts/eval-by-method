@@ -37,6 +37,7 @@ We set out our assumptions linking model structure to LWIS in a directed acyclic
 Each team chose whether and when to take part, and which targets to forecast, and those targets differed in difficulty.
 Analysing only submitted forecasts therefore links a team's model structure to the difficulty of its targets.
 Adjusting for features of the target associated with difficulty closes this path, with our rationale for each feature described below.
+We compared the incidence, growth and variant phase of the targets each model structure forecast, overall and within each country, to see whether structures forecast at different times (Supplement).
 However, no set of measured covariates identifies a causal effect of structure.
 We hypothesise that residual confounding may arise from unmeasured team characteristics, such as skill and capacity, which could affect both model structure and performance.
 We therefore consider the effect of model structure on LWIS conditional on the measured covariates.

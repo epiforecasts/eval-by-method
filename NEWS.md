@@ -5,10 +5,11 @@ Newest first.
 
 ## Unreleased: covariate balance by model structure; saved variance components
 
-`report/quarto/supplement/_covariates.qmd`, `R/analysis-model.R`
+`report/quarto/supplement/_covariates.qmd`, `R/analysis-model.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`
 
 - New supplement table `tbl-supp-covariate-balance`: incidence, growth and variant phase of the forecasts each model structure made, in the model's covariate week, from the fitted data. Incidence and growth are also shown centred within country, to separate when a structure forecast from where.
 - Checks the DAG's assumption that target characteristics are independent of structure given the forecast unit, which decides whether they are precision covariates or proxies for target difficulty. No refit.
+- Methods says covariates were compared by structure; Results reports the variant phase imbalance with inline values (`results-covariate-balance` chunk, which stops the render if within-country incidence and growth stop being similar across the three largest structures).
 - `model_wis()` saves variance components in `results$checks$vcomp` (`variance_components()`): `gam.vcomp()` standard deviations, the within-outcome variance of each term's contribution, and the Tweedie variance on the log scale, for a latent-scale intraclass correlation table without refitting. Saved outputs gain it at the next refit.
 
 ## Unreleased: incidence per 100,000
