@@ -55,7 +55,8 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Each forecast producer chose their forecast units (country, horizon and outcome), and each unit has its own epidemic dynamics.
 #|   Our analysis links model structure to the resulting difficulty of the forecast target, so adjusting for the forecast unit closes this path.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
-#|   We assume these are unrelated to model structure, and adjust for them to gain estimate precision rather than removing bias.
+#|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
+#|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision.
 #|   Unmeasured characteristics of the forecast producer, such as skill and capacity, may affect both model structure and the forecasting process.
 
 source(here::here("R", "dag-check.R"))
