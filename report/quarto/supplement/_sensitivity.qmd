@@ -168,6 +168,7 @@ covariate_labels <- c(
   "trend" = "Categorical trend in place of growth",
   "no-variant" = "Remove variant phase",
   "no-outcome-interaction" = "One effect per model structure",
+  "structure-random" = "Random effect of structure by outcome",
   "no-model-outcome" = "Remove model by outcome",
   "horizon-separate" = "Separate horizon curve for each model"
 )
@@ -191,7 +192,8 @@ covariate_max_shift <- map_dbl(covariate_fits, \(x) {
   inner_join(primary_structure, x$structure, by = "group") |>
     with(max(abs(exp(value.y - value.x) - 1)))
 })
-is_horizon <- grepl("^horizon", names(covariate_fits))
+# Rows that reverse one covariate choice; the horizon and structure-random rows change the term itself
+is_reversal <- !grepl("^(horizon|structure-random)", names(covariate_fits))
 
 # Separate horizon curves: model correlation by horizon coverage
 horizons_per_model <- tapply(results$data$Horizon,
@@ -205,7 +207,7 @@ separate_rho_all4 <- inner_join(
   with(cor(value.x, value.y, method = "spearman"))
 ```
 
-Reversing any one covariate choice changed no structure's adjusted ratio by more than `r round(max(covariate_max_shift[!is_horizon]) * 100)`%, every interval still spanned 1, and the Spearman correlation of individual model effects with the primary fit was at least `r sprintf("%.2f", min(covariate_rho[!is_horizon]))`.
+Reversing any one covariate choice changed no structure's adjusted ratio by more than `r round(max(covariate_max_shift[is_reversal]) * 100)`%, every interval still spanned 1, and the Spearman correlation of individual model effects with the primary fit was at least `r sprintf("%.2f", min(covariate_rho[is_reversal]))`.
 Adding single or multi-country changed no estimate, because its effect was shrunk to zero: it is constant within each model, so the individual-model term already carries it.
 
 With a separate horizon curve for each model, structure ratios changed by at most `r round(covariate_max_shift[["horizon-separate"]] * 100)`%.
