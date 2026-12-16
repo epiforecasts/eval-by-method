@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: sensitivity refits under the final model
+
+`R/sensitivity/check-covariates.R`, `output/sensitivity/`, `output/diagnostics/`
+
+- Full `run-refits.R` batch rerun after the fixed structure effect and the rename: both primaries, error families, covariates in the target week, anomalies, low count, and every covariate row including the new `structure-random`. Text unchanged; the structure ratios by specification are in the PR.
+- Dropped the `horizon-sz` row (unpenalised sum-to-zero deviations from the shared horizon curve) and its cache. Each model's level is then an unpenalised term that can absorb any effect constant within the model, so the four structure main-effect columns carry no information beyond it (checked as rank on a subsample fit) and the pooled structure effect is set by the penalty on the model-by-outcome term, not the data: ratios 0.57 to 1.76 with intervals two to four times as wide. The separate-curve row still tests the horizon term, and identifies structure. `check-horizon-spec` keeps its `sz` arms: it is a reduced model without structure.
+- Not edited, as they sit in prose: `_methods.qmd` line 147, and `supplement/_sensitivity.qmd` lines 148, 158 and 217-218 and the `tbl-supp-covariate-effects` caption, which still describe the row.
+
 ## Unreleased: `Method` renamed to `Structure`
 
 `R/process-data.R`, `R/analysis-model.R`, `R/utils-effects.R`, `R/analysis-descriptive.R`, `R/analysis-supplement.R`, `R/plot-model-results.R`, `R/sensitivity/`, `report/quarto/_results.qmd`, `report/quarto/supplement/`, `slides/lab-meeting.qmd`, `R/README.md`, `CLAUDE.md`

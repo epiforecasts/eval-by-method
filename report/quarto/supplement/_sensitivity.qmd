@@ -170,8 +170,7 @@ covariate_labels <- c(
   "no-variant" = "Remove variant phase",
   "no-outcome-interaction" = "One effect per model structure",
   "no-model-outcome" = "Remove model by outcome",
-  "horizon-separate" = "Separate horizon curve for each model",
-  "horizon-sz" = "Unpenalised deviations from the shared horizon curve"
+  "horizon-separate" = "Separate horizon curve for each model"
 )
 covariate_fits <- map(names(covariate_labels), \(label) {
   readRDS(here("output", "sensitivity", "covariates", paste0(label, ".rds")))
