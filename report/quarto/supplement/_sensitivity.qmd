@@ -145,7 +145,7 @@ knitr::include_graphics(here("output", "sensitivity", "anomalies", "log",
 Earlier versions of the model adjusted for different covariates and specified the horizon term differently.
 Each choice reflects a different assumption about what links model structure to the difficulty of the targets forecast, or about how models differ across horizons (@tbl-supp-covariate-choices).
 We refitted the primary model with each choice reversed in turn, holding everything else fixed (@tbl-supp-covariate-effects).
-The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by = Model, bs = "sz")`, but `mgcv` ignores `bs = "sz"` with `by =`, so it fitted a separate curve for each model with no shared curve; we refitted both that term and genuine sum-to-zero deviations, `s(Model, Horizon, bs = "sz")`.
+The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by = Model, bs = "sz")`, but `mgcv` ignores `bs = "sz"` with `by =`, so it fitted a separate curve for each model with no shared curve; we refitted that term.
 
 | Change from the primary | Assumption behind it | Primary model |
 |---|---|---|
@@ -155,7 +155,6 @@ The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by
 | One effect per model structure | A structure performs the same relative to others for cases and deaths | One effect per structure and outcome, since a single effect would average opposite differences towards zero |
 | Remove model by outcome | An individual model performs the same relative to others for cases and deaths | One effect per model and outcome, so a model's own difference between cases and deaths is not attributed to its structure |
 | Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons |
-| Unpenalised deviations from the shared horizon curve | Each model's level and slope can be estimated from its own forecasts alone | Penalised deviations, so a model that forecast few horizons is pulled towards the shared shape rather than extrapolated |
 
 : Covariate and horizon choices that differed between model versions or were considered, the assumption each reflects, and the choice in the primary model. {#tbl-supp-covariate-choices}
 
@@ -213,8 +212,7 @@ With a separate horizon curve for each model, structure ratios changed by at mos
 Individual model effects correlated at `r sprintf("%.2f", separate_rho_all4)` with the primary fit among the `r length(models_all_horizons)` models forecasting all four horizons, and at `r sprintf("%.2f", covariate_rho[["horizon-separate"]])` overall.
 The difference comes from the `r sum(horizons_per_model < 4)` models forecasting fewer horizons, `r sum(horizons_per_model == 1)` of them only one: a curve fitted to one horizon has no information on its slope, which then absorbs part of the model's level.
 
-With unpenalised deviations from the shared curve, every structure ratio was `r sprintf("%.2f", exp(mean(covariate_fits[["horizon-sz"]]$structure$value)))`, with identical intervals.
-Each model's level was then an unpenalised term, which absorbed the effect of model structure, constant within each model, so structure could not be estimated.
+We did not use unpenalised deviations from the shared curve, because each model's level would then be a free term that absorbs the effect of model structure, constant within each model, so structure could not be estimated.
 The categorical trend is missing where a week it reads is missing, so that fit excludes `r format(nrow(results$data) - covariate_fits[["trend"]]$n, big.mark = ",")` forecasts.
 
 ```{r}
@@ -225,8 +223,6 @@ The categorical trend is missing where a week it reads is missing, so that fit e
 #|   reversed. Model correlation: Spearman correlation of individual model
 #|   effects with the primary fit, where a model's effect is the sum of every
 #|   term involving that model, averaged over the horizons it forecast.
-#|   Under unpenalised deviations from the shared horizon curve, model
-#|   structure is not identified, so its ratios are not estimates.
 
 ratio_text <- function(x) {
   transmute(x, group, ratio = sprintf("%.2f (%.2f–%.2f)", exp(value),
