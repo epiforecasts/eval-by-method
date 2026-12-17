@@ -293,7 +293,7 @@ by_target_range <- sprintf("%.2f to %.2f",
 
 ```
 
-After adjustment, no model structure was clearly different from the average (@tbl-structure).
+After adjustment, no model structure was clearly different from the average (@tbl-structure; @fig-model-structure B).
 The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
 This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
 Effects of model structure on cases and on deaths separately `r if (by_target_span) "also had intervals spanning 1" else "did not all have intervals spanning 1"` (ratios `r by_target_range`; Supplement).
@@ -309,6 +309,30 @@ Effects of model structure on cases and on deaths separately `r if (by_target_sp
 #|   95% CI = 95% confidence interval.
 
 print_table2(results$effects)
+```
+
+```{r}
+#| label: fig-model-structure
+#| fig-cap: >-
+#|   Performance by model structure across all forecasts, and for individual models after adjustment.
+#|   (A) 207,905 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
+#|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
+#|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.5%) are not shown in the densities but are included in the means.
+#|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
+#|   A ratio below 1 indicates better-than-average performance.
+#|   (C) Adjusted effect of each of 48 individual models, as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
+#|   Point area as in (A).
+#| fig-height: 7.5
+#| fig-width: 9
+
+# the caption states these
+wis <- results$data$wis
+stopifnot(nrow(results$data) == 207905,
+          n_distinct(results$data$Model) == 48,
+          round(100 * mean(wis == 0), 1) == 0.3,
+          # plot_model_structure() crops panel A to 0.002-5
+          round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
+plot_model_structure(results)
 ```
 
 #### Epidemic context of forecast performance
@@ -377,36 +401,13 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
           all(one_sided$Structure == "Judgement"))
 ```
 
-We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure).
+We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
 Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but this did not hold after adjustment (average `r deaths_only["Adjusted", "avg"]`).
 In our sample, a model's performance had little association with its structure.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
-
-```{r}
-#| label: fig-model-structure
-#| fig-cap: >-
-#|   Performance by model structure across all forecasts, and for individual models before and after adjustment.
-#|   (A) 207,905 forecast scores (LWIS, where lower is better performance).
-#|   Diamonds show the mean for each model structure, with a dashed line at the geometric average of the five structures.
-#|   (B) 48 individual models' expected LWIS for their forecasts, as a ratio to the average across models.
-#|   A ratio below 1 indicates better-than-average performance.
-#|   Unadjusted effect from a univariate regression on model, akin to comparing each model's mean LWIS.
-#|   (C) As B, from the fully adjusted model.
-#|   Ratios are still to the average across all models, and combine the effects of the individual model and its structure (as in @tbl-structure).
-#|   Boxplots show the median and interquartile range, with box height proportional to the square root of the number of forecasts (A) or models (B, C).
-#|   In (A), 1% of forecasts beyond the whiskers, and 0.3% of forecasts with an LWIS of 0, are not shown but are included in the means.
-#| fig-height: 4
-#| fig-width: 11
-
-# the caption states these
-stopifnot(nrow(results$data) == 207905,
-          n_distinct(results$data$Model) == 48,
-          mean(results$data$wis == 0) < 0.01)
-plot_model_structure(results$data, model_effects)
-```
 
 ```{r}
 #| label: results-ranks

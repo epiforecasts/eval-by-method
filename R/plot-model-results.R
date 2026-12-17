@@ -329,66 +329,133 @@ model_total_effects <- function(results) {
                            value + structure_value, value))
 }
 
-# Performance by structure in three steps: all forecasts pooled (A), one
-# unadjusted effect per model (B), and fully adjusted (C). Boxplots throughout,
-# with height by the square root of the number of forecasts (A) or models (B, C).
-# Every model is drawn as a point in B and C; A has too many forecasts for
-# points, so it marks each structure's mean. `scores` needs Structure and wis,
-# `model_effects` comes from model_total_effects().
-plot_model_structure <- function(scores, model_effects) {
+# Performance by structure in three steps: raw scores (A), the adjusted effect
+# of each structure (B), and what remains for each model once its structure is
+# removed (C). A draws one-sided densities of log LWIS above each structure's
+# baseline, with height scaled by the square root of the number of forecasts,
+# then each model's mean LWIS (point, sized by forecasts) and each structure's
+# mean (diamond) on that baseline: a structure's mean weights its models by how
+# many forecasts they made. B and C share a ratio axis. Densities exclude
+# scores of 0, which a log axis cannot show; the means include them.
+plot_model_structure <- function(results) {
   # reversed: first structure at the top
-  by_structure <- function(x) factor(x, levels = rev(plot_config$structure_levels))
-  structure_box <- function() {
-    geom_boxplot(width = 0.75, varwidth = TRUE, outlier.shape = NA,
-                 fill = "grey95", colour = "grey55", linewidth = 0.35)
-  }
-  structure_theme <- theme(legend.position = "none",
-                           strip.background = element_blank(),
-                           plot.title = element_text(size = 10, hjust = 0.5))
+  levs <- rev(plot_config$structure_levels)
+  by_structure <- function(x) factor(x, levels = levs)
+  baseline <- function(x) match(as.character(x), levs)
+  x_lim <- c(0.002, 5)
+  ridge_height <- 0.62
 
-  scores <- mutate(scores, Structure = by_structure(Structure))
-  means <- scores |>
+  structure_theme <- theme(legend.position = "none",
+                           plot.title = element_text(size = 10, hjust = 0.5))
+  ref_line <- geom_vline(xintercept = 1, lty = 2, colour = "grey50")
+  diamonds <- function(data, mapping) {
+    geom_point(data = data, mapping = mapping, shape = 23, colour = "black",
+               stroke = 0.5, size = 3.2)
+  }
+  model_points <- function(data, mapping) {
+    geom_point(data = data, mapping = mapping, shape = 21, colour = "white",
+               stroke = 0.3, alpha = 0.5)
+  }
+
+  scores <- mutate(results$data, Structure = by_structure(Structure))
+  model_means <- scores |>
+    group_by(Model, Structure) |>
+    summarise(wis = mean(wis), n = n(), .groups = "drop") |>
+    mutate(y = baseline(Structure))
+  structure_means <- scores |>
     group_by(Structure) |>
-    summarise(wis = mean(wis))
-  p_pooled <- scores |>
-    # a log axis cannot show scores of 0; the means include them
+    summarise(wis = mean(wis), n = n()) |>
+    mutate(y = baseline(Structure))
+  densities <- scores |>
     filter(wis > 0) |>
-    ggplot(aes(x = wis, y = Structure)) +
-    structure_box() +
-    # average of the structures, the reference for structure ratios
-    geom_vline(xintercept = exp(mean(log(means$wis))), lty = 2,
-               colour = "grey50") +
-    geom_point(data = means, aes(fill = Structure), shape = 23, colour = "white",
-               stroke = 0.4, size = 3) +
-    scale_x_log10(breaks = c(0.01, 0.1, 1),
-                  labels = c("0.01", "0.1", "1")) +
-    # crop to the whiskers: forecasts beyond them are not drawn
-    coord_cartesian(xlim = c(0.002, 5)) +
+    group_by(Structure) |>
+    group_modify(\(d, k) {
+      dens <- density(log10(d$wis), n = 512,
+                      from = log10(x_lim[1]), to = log10(x_lim[2]))
+      tibble(x = 10^dens$x, d = dens$y)
+    }) |>
+    ungroup() |>
+    left_join(select(structure_means, Structure, n), by = "Structure") |>
+    mutate(h = d * sqrt(n / max(n)),
+           h = h / max(h) * ridge_height,
+           base = baseline(Structure),
+           top = base + h)
+
+  # area by number of forecasts, with a floor so small models stay visible;
+  # shared by A and C
+  size_scale <- scale_size(range = c(1, 6.5), limits = c(0, max(model_means$n)),
+                           breaks = c(100, 1000, 5000, 15000),
+                           labels = scales::comma, name = "Forecasts per model")
+
+  p_raw <- ggplot() +
+    geom_ribbon(data = densities,
+                aes(x = x, ymin = base, ymax = top, group = Structure),
+                fill = "grey90", colour = "grey60", linewidth = 0.3) +
+    model_points(model_means, aes(x = wis, y = y, fill = Structure, size = n)) +
+    diamonds(structure_means, aes(x = wis, y = y, fill = Structure)) +
+    size_scale +
+    scale_x_log10(breaks = c(0.01, 0.1, 1), labels = c("0.01", "0.1", "1"),
+                  expand = c(0, 0)) +
+    scale_y_continuous(breaks = seq_along(levs), labels = levs,
+                       limits = c(0.75, length(levs) + ridge_height + 0.05),
+                       expand = c(0, 0)) +
+    # crop the long tails; forecasts outside are in the means
+    coord_cartesian(xlim = x_lim) +
     scale_structure("fill") +
-    labs(x = "LWIS", y = NULL, title = "All forecasts") +
+    guides(fill = "none",
+           size = guide_legend(override.aes = list(fill = "grey50",
+                                                   alpha = 0.6))) +
+    labs(x = "LWIS", y = NULL,
+         title = "Performance of forecasts (density), averaged per model (point), and per structure (diamond)") +
+    structure_theme +
+    theme(legend.position = "bottom", legend.direction = "horizontal",
+          legend.title = element_text(size = 8),
+          legend.text = element_text(size = 7),
+          legend.margin = margin(0, 0, 0, 0))
+
+  structure_effects <- results$effects |>
+    filter(group_var == "Structure", model == "Adjusted") |>
+    mutate(Structure = by_structure(group),
+           ratio = exp(value), lower = exp(lower_2.5), upper = exp(upper_97.5))
+  # each model's own adjusted effect, averaged over the horizons and outcomes
+  # it forecast, without its structure's effect
+  model_effects <- results$effects |>
+    filter(group_var == "Model", model == "Adjusted") |>
+    select(Model = group, value) |>
+    inner_join(select(model_means, Model, Structure, n), by = "Model") |>
+    mutate(ratio = exp(value))
+  stopifnot(nrow(model_effects) == nrow(model_means))
+
+  ratio_x <- scale_x_log10(limits = range(structure_effects$lower,
+                                          structure_effects$upper,
+                                          model_effects$ratio),
+                           breaks = c(0.5, 0.75, 1, 1.5, 2))
+
+  p_structure <- ggplot(structure_effects, aes(y = Structure)) +
+    ref_line +
+    geom_linerange(aes(xmin = lower, xmax = upper, colour = Structure),
+                   linewidth = 2, alpha = 0.4) +
+    diamonds(structure_effects, aes(x = ratio, fill = Structure)) +
+    ratio_x +
+    scale_structure("fill") +
+    scale_structure("colour") +
+    labs(x = "Ratio to the average structure", y = NULL,
+         title = "Adjusted effect of structure") +
     structure_theme
 
-  effects <- mutate(model_effects, Structure = by_structure(Structure))
-  x_limits <- range(exp(effects$total))
-  plot_effects_panel <- function(version, title) {
-    effects |>
-      filter(model == version) |>
-      ggplot(aes(x = exp(total), y = Structure)) +
-      structure_box() +
-      geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
-      # white edges and transparency keep overlapping models distinct
-      geom_point(aes(fill = Structure), shape = 21, colour = "white",
-                 stroke = 0.4, size = 2.4, alpha = 0.75) +
-      scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 4), limits = x_limits) +
-      scale_structure("fill") +
-      labs(x = "Performance ratio vs average", y = NULL, title = title) +
-      structure_theme +
-      theme(axis.text.y = element_blank())
-  }
+  p_model <- ggplot(model_effects, aes(x = ratio, y = Structure)) +
+    ref_line +
+    model_points(NULL, aes(fill = Structure, size = n)) +
+    size_scale +
+    guides(size = "none") +
+    ratio_x +
+    scale_structure("fill") +
+    labs(x = "Ratio to the model's structure", y = NULL,
+         title = "Remaining variation per model") +
+    structure_theme +
+    theme(axis.text.y = element_blank())
 
-  p_pooled +
-    plot_effects_panel("Unadjusted", "By model, before adjustment") +
-    plot_effects_panel("Adjusted", "By model, after adjustment") +
+  (p_raw / (p_structure | p_model)) +
     patchwork::plot_annotation(tag_levels = "A")
 }
 

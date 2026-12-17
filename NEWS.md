@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: model structure figure redrawn
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`
+
+- `fig-model-structure` redrawn in three panels, stacked: (A) density of LWIS for each structure, height by the square root of its number of forecasts, with each model's mean LWIS (point, area by forecasts) and each structure's mean (diamond) on the baseline; (B) the adjusted structure effects with 95% CI, as in `tbl-structure`; (C) each model's own adjusted effect, a ratio to its structure, with point area as in A. B and C share the ratio axis. Replaces the boxplots, the unadjusted model panel and the dashed line at the geometric average of the structures.
+- A shows the selection problem: a structure's mean weights its models by their number of forecasts, so the diamond sits on the largest models.
+- `plot_model_structure()` now takes `results`. `model_total_effects()` is kept for the text.
+- The figure moved from "Remaining between-model variation" to follow `tbl-structure` in "Effect of model structure", as it starts from raw performance. Cross-references now name panels B and C. Caption rewritten for the new panels; no other prose changed.
+
 ## Unreleased: sensitivity refits under the final model
 
 `R/sensitivity/check-covariates.R`, `output/sensitivity/`, `output/diagnostics/`
