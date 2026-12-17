@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: model fit by structure
+
+`report/quarto/supplement/_model.qmd`
+
+- New supplement figure `fig-supp-fit-obs-structure`: observed against fitted LWIS, by model structure and outcome, with model and forecast counts per structure. The existing fit checks split by outcome only. No refit.
+
 ## Unreleased: model structure figure redrawn
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `slides/lab-meeting.qmd`

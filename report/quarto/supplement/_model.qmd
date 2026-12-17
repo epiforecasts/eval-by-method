@@ -121,6 +121,37 @@ plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
              scale_label = "LWIS")
 ```
 
+```{r}
+#| label: fig-supp-fit-obs-structure
+#| fig-height: 9
+#| fig-cap: >-
+#|   Observed against fitted LWIS, by model structure (rows) and epidemiological outcome (columns).
+#|   Dashed line: observed equals fitted.
+#|   Log axes; forecasts scoring exactly zero are not shown.
+
+fit_obs_structure <- readRDS(here("output", "log", "fit_obs.rds")) |>
+  left_join(distinct(results$data, Model, Structure), by = "Model")
+
+structure_counts <- fit_obs_structure |>
+  group_by(Structure) |>
+  summarise(label = paste0(Structure[1], "\n(", n_distinct(Model), " models, ",
+                           format(n(), big.mark = ","), " forecasts)"))
+
+fit_obs_structure |>
+  mutate(Structure = factor(Structure, levels = structure_counts$Structure,
+                            labels = structure_counts$label)) |>
+  filter(observed > 0) |>
+  ggplot(aes(observed, fitted)) +
+  geom_point(alpha = 0.05, size = 0.3) +
+  geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey40") +
+  scale_x_log10(breaks = 10^c(-4, -2, 0), labels = c("0.0001", "0.01", "1")) +
+  scale_y_log10(breaks = 10^(-2:1), labels = c("0.01", "0.1", "1", "10")) +
+  facet_grid(Structure ~ epi_target) +
+  labs(x = "Observed LWIS", y = "Fitted LWIS") +
+  theme(strip.background = element_blank(),
+        strip.text.y = element_text(angle = 0, hjust = 0))
+```
+
 We assessed model fit with randomised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
 This suggested appropriate fit across the distribution of scores (@fig-supp-rq), except for scores of exactly zero, which were underestimated by the fitted Tweedie (power near 2; @tbl-supp-zeros).
 We noted 555 (0.27%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
