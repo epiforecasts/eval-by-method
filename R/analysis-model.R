@@ -98,7 +98,19 @@ model_data <- function(scoring_scale = "log",
     # date, where a week the covariates read had a negative count
     filter(!is.na(Incidence), !is.na(Growth), !is.na(VariantPhase)) |>
     mutate(Epi_target = as.factor(epi_target))
-  # log-transform incidence if scoring on log scale
+  # Incidence per 100,000 population, the units the scores are on
+  # (process-score.R). Count keeps the raw weekly count for count-based
+  # filters (drop_low_count()). Growth stays on counts: population cancels
+  # in its ratio, apart from the +1 offset
+  populations <- read_csv(here("data", "populations.csv"), show_col_types = FALSE)
+  # lookup rather than join, so Location stays a factor
+  m.data <- m.data |>
+    mutate(population = populations$population[match(as.character(Location),
+                                              populations$location)],
+           Count = Incidence,
+           Incidence = Incidence / population * 1e5)
+  stopifnot(!anyNA(m.data$Incidence))
+  # log-transform incidence if scoring on log scale, with the scores' +1 offset
   if (scoring_scale == "log") {
     m.data <- mutate(m.data, Incidence = log(Incidence + 1))
   }

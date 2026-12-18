@@ -320,8 +320,8 @@ The Gamma and Tweedie fits are compared under [[Model fitting](#model-fitting)]{
 
 results_low <- readRDS(here("output", "sensitivity", "low-count", "log",
                             "results.rds"))
-# Incidence in the fitted data is log(count + 1) in the covariate week
-low_count <- results$data$Incidence < log(10 + 1)
+# Count in the fitted data is the raw weekly count in the covariate week
+low_count <- results$data$Count < 10
 zero_score <- results$data$wis == 0
 low_rho <- inner_join(
   results$effects |> filter(model == "Adjusted", group_var == "Model"),

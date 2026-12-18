@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: incidence per 100,000
+
+`R/analysis-model.R`, `R/sensitivity/check-low-count.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+- The incidence covariate is now incidence per 100,000 population, log(x + 1), the same units and transform as the scores. It was the raw weekly count, so its level mixed epidemic intensity with country size. Scaled in `model_data()`; `process_data()` still returns counts, which the descriptive figures convert themselves.
+- Growth stays on counts: population cancels in the ratio, apart from the +1 offset.
+- `model_data()` keeps the raw count as `Count`; the low-count sensitivity filter and its Supplement share now use it.
+- Primary log fit refitted as `spec_label = "incidence-per-100k"`. Sensitivity caches are keyed on formula and n, both unchanged, so they must be cleared before rerunning `run-refits.R`.
+
 ## Unreleased: one order for model structures
 
 `R/process-data.R`, `R/plot-model-results.R`, `R/analysis-descriptive.R`, `R/sensitivity/check-covariate-date.R`, `report/quarto/supplement/`
@@ -17,6 +26,7 @@ Newest first.
 - New main-text figure `fig-model-structure`, before the model variation figure, in three panels: LWIS of all forecasts by model structure, then each model's performance ratio unadjusted and adjusted. Box height shows the number of forecasts or models. `model_total_effects()` and `plot_model_structure()` build it from the saved results; no refit.
 - The adjusted ratio adds the effect of the model's structure to the model's own effect. The model variation figure shows the model's own effect alone; ranking on the combined effect would change the rank correlation from 0.42 to 0.41.
 - Results text describes the spread of models within each structure, and how the selection of targets widened it before adjustment. The render stops if the statements about deaths-only models, or about structures having models both better and worse than average, no longer hold.
+
 ## Unreleased: render workflow
 
 `.github/workflows/render-report.yaml`

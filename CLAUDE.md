@@ -41,7 +41,7 @@ In particular, comparing a sparse set of forecasts across multiple targets first
   - `observed_covariates()`: weekly incidence, trend, growth and variant phase per outcome and location, missing weeks left missing; `process_data()` joins it to each forecast
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
-  - Models WIS adjusting for: incidence and growth (one smooth per outcome), variant phase, location, horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect)
+  - Models WIS adjusting for: incidence per 100,000 (log(x + 1), scaled in `model_data()`; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect)
   - Isolates the impact of Method (model structure); single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
   - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`; `checks` holds `k` and `concurvity`), `fit_obs.rds` (observed, fitted, deviance and randomised quantile residuals via `quantile_residuals()`, P(zero), and target-week/origin keys), and diagnostic plots (`plots/check_joint.png`)

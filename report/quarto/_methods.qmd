@@ -70,7 +70,7 @@ We included the epidemiological outcome of incident cases or deaths as a fixed e
 We then allowed the effects of model structure and of each individual model to differ between outcomes.
 We also included a random effect for target country, to account for residual population-level epidemic variation.
 We then considered observable time-varying factors associated with transmission dynamics.
-We included the count of incident outcomes; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
+We included incidence per 100,000 population; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
 We measured time-varying factors (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
 This accounted for information available to teams as they produced predictions, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
 
