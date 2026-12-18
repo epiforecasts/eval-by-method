@@ -13,6 +13,7 @@ Newest first.
 - Results: why target week is not modelled; "earlier versions of this analysis" replaces "model versions" (also in the supplement covariate table caption).
 - Discussion: forecaster's dilemma explained as loss of propriety, with the growth example spelled out; target-date covariates can still serve explanation; model-importance reference added (`kim2026`).
 - Copyedits from tracked changes. Text only, no refit.
+- Authors: Kaitlyn Johnson added (held back on 15 December until the PR queue merged). Acknowledgements: NIHR HPRU funding sentence added (`report/manuscript.qmd`, `report/quarto/_references.qmd`).
 
 ## Unreleased: ensemble time series and relative skill
 

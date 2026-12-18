@@ -4,6 +4,7 @@
 ### Acknowledgements
 
 We thank contributors to the European COVID-19 Forecast Hub and collaborators at the ECDC.
+KS, SA, SF acknowledge funding from the NIHR Health Protection Research Unit (Health Analytics and Modelling).
 
 ### Supporting Information
 

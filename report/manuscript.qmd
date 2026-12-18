@@ -2,7 +2,7 @@
 format: html
 ---
 
-Katharine Sherratt (1), Rok Grah (2), Bastian Prasse (2), Friederike Becker (3), Jamie McLean (1), Sam Abbott (1), Sebastian Funk (1)
+Katharine Sherratt (1), Kaitlyn Johnson (1), Rok Grah (2), Bastian Prasse (2), Friederike Becker (3), Jamie McLean (1), Sam Abbott (1), Sebastian Funk (1)
 
 (1) Centre for Mathematical Modelling of Infectious Diseases, London School of Hygiene & Tropical Medicine
 (2) European Centre for Disease Prevention and Control
