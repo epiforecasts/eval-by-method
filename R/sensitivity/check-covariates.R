@@ -12,8 +12,12 @@
 #     categorical rising, stable or falling trend (+/-5%) used before
 #     continuous growth
 #   - no-variant: drops s(VariantPhase, bs = "re"), added at peer review
-#   - no-outcome-interaction: replaces s(Method, Epi_target, bs = "re") with
-#     s(Method, bs = "re"), one effect per structure
+#   - structure-random: replaces the fixed Method * Epi_target with the random
+#     effect s(Method, Epi_target, bs = "re") plus Epi_target, the primary until
+#     structure became a fixed effect (five levels leave the between-structure
+#     variance poorly identified, so those intervals are conditional on it)
+#   - no-outcome-interaction: drops Method:Epi_target, leaving one fixed effect
+#     per structure and a separate outcome effect
 #   - horizon-separate: the earlier horizon term, one curve per model with a
 #     model random effect and no shared curve
 #   - horizon-sz: unpenalised (sum-to-zero) deviations from the shared curve
@@ -49,8 +53,12 @@ covariate_specs <- list(
   "no-model-outcome" = update(m.formula_joint,
                               . ~ . - s(Model, Epi_target, bs = "re")),
   "no-outcome-interaction" = update(m.formula_joint,
-                                    . ~ . - s(Method, Epi_target, bs = "re") +
-                                      s(Method, bs = "re")),
+                                    . ~ . - Method:Epi_target),
+  # The primary before the fixed structure term: partial pooling of the
+  # structure-by-outcome cells towards zero, with Epi_target as before
+  "structure-random" = update(m.formula_joint,
+                              . ~ . - Method * Epi_target +
+                                s(Method, Epi_target, bs = "re") + Epi_target),
   # Horizon terms (see R/sensitivity/check-horizon-spec.qmd). The primary has
   # a shared curve and penalised per-model deviations (fs).
   # Separate curves: the primary specification from February 2025 until the
@@ -94,18 +102,12 @@ model_specific_effects <- function(fit, ci_level = 0.95, digits = 3) {
   )
 }
 
-# Pooled structure effects: a contrast across the structure-by-outcome cells
-# where the fit has them, else the single structure random effect
+# Pooled structure effects: a contrast across the structure-by-outcome cells,
+# from the random-effect term where the fit has one, else from the fixed terms
 structure_effects <- function(fit) {
-  has_cells <- tryCatch({
-    method_target_cells(fit)
-    TRUE
-  }, error = \(e) FALSE)
-  if (has_cells) {
-    method_pooled_effects(fit)
-  } else {
-    extract_ranef_terms(fit) |> filter(group_var == "Method")
-  }
+  random <- any(map_lgl(fit$smooth, \(s) inherits(s, "random.effect") &&
+                          "Method" %in% all.vars(s$form)))
+  if (random) method_pooled_effects_re(fit) else method_pooled_effects(fit)
 }
 
 fit_covariate_spec <- function(label, formula, data) {
