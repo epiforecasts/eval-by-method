@@ -12,24 +12,24 @@ source(here("R", "analysis-descriptive.R"))
 plot_config <- list(
   epi_colours = c("Cases" = "#fe9929", "Deaths" = "#993404"),
   epi_levels = c("Cases", "Deaths"),
-  method_colours = c("Judgement" = "#0c2c84",
+  structure_colours = c("Judgement" = "#0c2c84",
                      "Statistical" = "#225ea8",
                      "Semi-mechanistic" = "#1d91c0",
                      "Mechanistic" = "#41b6c4",
                      "Agent-based" = "#41ab5d"),
-  method_levels = structure_levels # set in process-data.R
+  structure_levels = structure_levels # set in process-data.R
 )
 
 # One colour (and shape) per model structure, for every plot that maps structure
 scale_structure <- function(aesthetics = "colour") {
-  scale_discrete_manual(aesthetics, values = plot_config$method_colours,
-                        breaks = plot_config$method_levels)
+  scale_discrete_manual(aesthetics, values = plot_config$structure_colours,
+                        breaks = plot_config$structure_levels)
 }
 scale_structure_shape <- function() {
   scale_shape_manual(values = c("Judgement" = 16, "Statistical" = 17,
                                 "Semi-mechanistic" = 15, "Mechanistic" = 18,
                                 "Agent-based" = 8),
-                     breaks = plot_config$method_levels)
+                     breaks = plot_config$structure_levels)
 }
 
 # Fit vs observed
@@ -50,15 +50,15 @@ plot_fit_obs <- function(fit_obs, scale_label = "WIS") {
 }
 
 # Partial effect of each model structure, for case and death
-plot_method_target <- function(method_by_target) {
-  method_by_target |>
+plot_structure_target <- function(structure_by_target) {
+  structure_by_target |>
     mutate(
       # reversed: coord_flip() puts the first level at the bottom
-      Method = factor(Method, levels = rev(plot_config$method_levels)),
+      Structure = factor(Structure, levels = rev(plot_config$structure_levels)),
       `Epidemiological target` = factor(Epi_target,
                                         levels = c("Cases", "Deaths"))
     ) |>
-    ggplot(aes(x = Method, col = `Epidemiological target`)) +
+    ggplot(aes(x = Structure, col = `Epidemiological target`)) +
     geom_point(aes(y = exp(value)), position = position_dodge(width = 0.6),
                size = 1.5, alpha = 0.8)+
     geom_linerange(aes(ymin = exp(lower_2.5), ymax = exp(upper_97.5)),
@@ -312,12 +312,12 @@ plot_model_ranks <- function(ranks) {
 # the outcomes each model forecast.
 model_total_effects <- function(results) {
   structure <- results$data |>
-    distinct(Model, Method, Horizon, Epi_target) |>
-    mutate(across(c(Model, Method, Epi_target), as.character)) |>
-    left_join(select(results$method_by_target, Method, Epi_target,
+    distinct(Model, Structure, Horizon, Epi_target) |>
+    mutate(across(c(Model, Structure, Epi_target), as.character)) |>
+    left_join(select(results$structure_by_target, Structure, Epi_target,
                      structure_value = value),
-              by = c("Method", "Epi_target")) |>
-    group_by(group = Model, Method) |>
+              by = c("Structure", "Epi_target")) |>
+    group_by(group = Model, Structure) |>
     summarise(structure_value = mean(structure_value),
               outcomes = paste(sort(unique(Epi_target)), collapse = " and "),
               .groups = "drop")
@@ -333,11 +333,11 @@ model_total_effects <- function(results) {
 # unadjusted effect per model (B), and fully adjusted (C). Boxplots throughout,
 # with height by the square root of the number of forecasts (A) or models (B, C).
 # Every model is drawn as a point in B and C; A has too many forecasts for
-# points, so it marks each structure's mean. `scores` needs Method and wis,
+# points, so it marks each structure's mean. `scores` needs Structure and wis,
 # `model_effects` comes from model_total_effects().
 plot_model_structure <- function(scores, model_effects) {
   # reversed: first structure at the top
-  by_structure <- function(x) factor(x, levels = rev(plot_config$method_levels))
+  by_structure <- function(x) factor(x, levels = rev(plot_config$structure_levels))
   structure_box <- function() {
     geom_boxplot(width = 0.75, varwidth = TRUE, outlier.shape = NA,
                  fill = "grey95", colour = "grey55", linewidth = 0.35)
@@ -346,19 +346,19 @@ plot_model_structure <- function(scores, model_effects) {
                            strip.background = element_blank(),
                            plot.title = element_text(size = 10, hjust = 0.5))
 
-  scores <- mutate(scores, Method = by_structure(Method))
+  scores <- mutate(scores, Structure = by_structure(Structure))
   means <- scores |>
-    group_by(Method) |>
+    group_by(Structure) |>
     summarise(wis = mean(wis))
   p_pooled <- scores |>
     # a log axis cannot show scores of 0; the means include them
     filter(wis > 0) |>
-    ggplot(aes(x = wis, y = Method)) +
+    ggplot(aes(x = wis, y = Structure)) +
     structure_box() +
     # average of the structures, the reference for structure ratios
     geom_vline(xintercept = exp(mean(log(means$wis))), lty = 2,
                colour = "grey50") +
-    geom_point(data = means, aes(fill = Method), shape = 23, colour = "white",
+    geom_point(data = means, aes(fill = Structure), shape = 23, colour = "white",
                stroke = 0.4, size = 3) +
     scale_x_log10(breaks = c(0.01, 0.1, 1),
                   labels = c("0.01", "0.1", "1")) +
@@ -368,16 +368,16 @@ plot_model_structure <- function(scores, model_effects) {
     labs(x = "LWIS", y = NULL, title = "All forecasts") +
     structure_theme
 
-  effects <- mutate(model_effects, Method = by_structure(Method))
+  effects <- mutate(model_effects, Structure = by_structure(Structure))
   x_limits <- range(exp(effects$total))
   plot_effects_panel <- function(version, title) {
     effects |>
       filter(model == version) |>
-      ggplot(aes(x = exp(total), y = Method)) +
+      ggplot(aes(x = exp(total), y = Structure)) +
       structure_box() +
       geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
       # white edges and transparency keep overlapping models distinct
-      geom_point(aes(fill = Method), shape = 21, colour = "white",
+      geom_point(aes(fill = Structure), shape = 21, colour = "white",
                  stroke = 0.4, size = 2.4, alpha = 0.75) +
       scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 4), limits = x_limits) +
       scale_structure("fill") +

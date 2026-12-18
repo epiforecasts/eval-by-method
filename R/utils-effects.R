@@ -8,7 +8,7 @@
 # fit, not just the interaction.
 #
 # For a bs = "re" smooth, mgcv builds the design matrix from a formula stored on
-# the smooth object (`$form`, e.g. `~Method:Epi_target - 1`), so its columns map
+# the smooth object (`$form`, e.g. `~Structure:Epi_target - 1`), so its columns map
 # one-to-one onto the coefficient block `$first.para:$last.para`. Rebuilding that
 # model matrix and reading its column names therefore recovers the level labels
 # exactly, in the right order, without assuming how mgcv orders interactions.
@@ -40,34 +40,34 @@ strip_level_labels <- function(labels, varnames) {
 # --- Fixed structure term (primary) ---
 # Describe the structure-by-outcome cells of a fit with fixed structure terms.
 #
-# The primary model has Method * Epi_target as fixed effects, sum-to-zero coded
+# The primary model has Structure * Epi_target as fixed effects, sum-to-zero coded
 # (fit_wis()), so each coefficient is a difference from the unweighted average
-# of the levels. A structure's effect for one outcome is its Method coefficients
-# plus its Method:Epi_target coefficients in that outcome's cell: its departure
+# of the levels. A structure's effect for one outcome is its Structure coefficients
+# plus its Structure:Epi_target coefficients in that outcome's cell: its departure
 # from the average of the five structures within that outcome. Epi_target's own
 # coefficient is left out, as it carries the overall difference between outcomes.
 #
 # Each cell is a contrast vector over the coefficients: the row of the linear
-# predictor matrix for that cell, kept on the columns named Method*. Building it
+# predictor matrix for that cell, kept on the columns named Structure*. Building it
 # from predict() rather than from coefficient names keeps it correct whatever
-# the coding. It also holds for Method + Epi_target without the interaction,
+# the coding. It also holds for Structure + Epi_target without the interaction,
 # where the two cells of a structure are equal.
-method_target_cells <- function(fit) {
-  method_cols <- grepl("^Method", names(coef(fit)))
-  if (!any(method_cols)) {
-    stop("Fit must contain fixed Method terms, e.g. Method * Epi_target.")
+structure_target_cells <- function(fit) {
+  structure_cols <- grepl("^Structure", names(coef(fit)))
+  if (!any(structure_cols)) {
+    stop("Fit must contain fixed Structure terms, e.g. Structure * Epi_target.")
   }
   cells <- fit$model |>
-    group_by(Method, Epi_target) |>
+    group_by(Structure, Epi_target) |>
     slice(1) |>
     ungroup()
   # a structure with no forecasts of one outcome has no cell to average
-  stopifnot(nrow(cells) == nlevels(fit$model$Method) *
+  stopifnot(nrow(cells) == nlevels(fit$model$Structure) *
               nlevels(fit$model$Epi_target))
   X <- predict(fit, newdata = cells, type = "lpmatrix")
-  X[, !method_cols] <- 0
+  X[, !structure_cols] <- 0
   tibble(
-    Method = as.character(cells$Method),
+    Structure = as.character(cells$Structure),
     Epi_target = as.character(cells$Epi_target),
     contrast = map(seq_len(nrow(X)), \(i) X[i, ])
   )
@@ -98,76 +98,76 @@ contrast_effects <- function(fit, contrasts, ci_level = 0.95, digits = 3) {
 # Effect of each model structure for each epidemiological outcome, relative to
 # the unweighted average of the five structures for that outcome: one row per
 # cell, with an interval from the covariance of the coefficients involved.
-method_target_effects <- function(fit, ci_level = 0.95, digits = 3) {
-  cells <- method_target_cells(fit)
+structure_target_effects <- function(fit, ci_level = 0.95, digits = 3) {
+  cells <- structure_target_cells(fit)
   bind_cols(
-    select(cells, Method, Epi_target),
+    select(cells, Structure, Epi_target),
     contrast_effects(fit, cells$contrast, ci_level, digits)
   ) |>
-    mutate(group_var = "Method_by_target",
-           group = paste(Method, Epi_target, sep = ":"))
+    mutate(group_var = "Structure_by_target",
+           group = paste(Structure, Epi_target, sep = ":"))
 }
 
 # Pooled effect of each model structure: the equal average of its effects for
 # the two outcomes, so cases and deaths count the same however many forecasts
 # each has. A contrast across the cells, not a separate term, so its interval
 # accounts for the covariance between them. With sum-to-zero coding it is the
-# structure's Method coefficient, and the five pooled effects sum to zero.
-method_pooled_effects <- function(fit, ci_level = 0.95, digits = 3) {
-  cells <- method_target_cells(fit)
-  methods <- unique(cells$Method)
-  contrasts <- map(methods, \(m) {
-    rows <- cells$contrast[cells$Method == m]
+# structure's Structure coefficient, and the five pooled effects sum to zero.
+structure_pooled_effects <- function(fit, ci_level = 0.95, digits = 3) {
+  cells <- structure_target_cells(fit)
+  structures <- unique(cells$Structure)
+  contrasts <- map(structures, \(m) {
+    rows <- cells$contrast[cells$Structure == m]
     Reduce(`+`, rows) / length(rows)
   })
   bind_cols(
-    tibble(group_var = "Method", effect = "Intercept", group = methods),
+    tibble(group_var = "Structure", effect = "Intercept", group = structures),
     contrast_effects(fit, contrasts, ci_level, digits)
   )
 }
 
 # Unadjusted effect of each model structure, from the univariate fit
-# wis ~ Method (sum-to-zero coded by fit_wis()): each structure's mean against
+# wis ~ Structure (sum-to-zero coded by fit_wis()): each structure's mean against
 # the unweighted average of the five, on the same reference as the adjusted
 # effects above, so the two columns of the structure table compare like with
 # like. Outcomes are not adjusted for, so a structure's value is weighted by
 # the cases and deaths it forecast. The intervals are naive on purpose: forecasts
 # are treated as independent, as in a plain comparison of mean scores, so they
 # ignore clustering within models and are much narrower than the adjusted ones.
-method_unadjusted_effects <- function(fit, ci_level = 0.95, digits = 3) {
-  levels_method <- levels(fit$model$Method)
+structure_unadjusted_effects <- function(fit, ci_level = 0.95, digits = 3) {
+  levels_structure <- levels(fit$model$Structure)
   X <- predict(fit,
-               newdata = tibble(Method = factor(levels_method,
-                                                levels = levels_method)),
+               newdata = tibble(Structure = factor(levels_structure,
+                                                levels = levels_structure)),
                type = "lpmatrix")
-  contrasts <- map(seq_along(levels_method), \(i) X[i, ] - colMeans(X))
+  contrasts <- map(seq_along(levels_structure), \(i) X[i, ] - colMeans(X))
   bind_cols(
-    tibble(group_var = "Method", effect = "Intercept", group = levels_method),
+    tibble(group_var = "Structure", effect = "Intercept", group = levels_structure),
     contrast_effects(fit, contrasts, ci_level, digits)
   )
 }
 
 # --- Random-effect structure term ---
-# The primary before the fixed effect: s(Method, Epi_target, bs = "re"). Kept for
+# The primary before the fixed effect: s(Structure, Epi_target, bs = "re"). Kept for
 # the sensitivity row "structure-random" (R/sensitivity/check-covariates.R).
 #
-# Locate the s(Method, Epi_target) random effect and describe its cells.
+# Locate the s(Structure, Epi_target) random effect and describe its cells.
 #
-# A separate s(Method) main effect is deliberately NOT in that specification:
+# A separate s(Structure) main effect is deliberately NOT in that specification:
 # mgcv's bs = "re" interaction is an unconstrained zero-mean prior over all
-# Method x Epi_target cells, so its target-average is exactly what a Method main
+# Structure x Epi_target cells, so its target-average is exactly what a Structure main
 # effect would represent. With both terms present and both penalised, the split
 # between them is set by the relative variance estimates rather than by the
 # data, and mgcv shrank the main effect to 0.001 edf while the interaction took
 # 4.9. Dropping it removes the aliasing and leaves the cells interpretable.
-method_target_cells_re <- function(fit) {
+structure_target_cells_re <- function(fit) {
   re_smooths <- keep(fit$smooth, \(s) inherits(s, "random.effect"))
   is_inter <- map_lgl(
     re_smooths,
-    \(s) identical(sort(all.vars(s$form)), sort(c("Method", "Epi_target")))
+    \(s) identical(sort(all.vars(s$form)), sort(c("Structure", "Epi_target")))
   )
   if (!any(is_inter)) {
-    stop("Fit must contain an s(Method, Epi_target) term.")
+    stop("Fit must contain an s(Structure, Epi_target) term.")
   }
   inter <- re_smooths[[which(is_inter)[1]]]
   labels <- strip_level_labels(
@@ -176,34 +176,34 @@ method_target_cells_re <- function(fit) {
   idx <- inter$first.para:inter$last.para
   stopifnot(length(labels) == length(idx))
 
-  # Labels read "Method:Target" or "Target:Method" depending on the order mgcv
+  # Labels read "Structure:Target" or "Target:Structure" depending on the order mgcv
   # wrote the formula, so resolve each part against the known level sets rather
   # than assuming a position.
-  methods <- levels(droplevels(fit$model$Method))
+  structures <- levels(droplevels(fit$model$Structure))
   parts <- strsplit(labels, ":", fixed = TRUE)
   cells <- tibble(
     index = idx,
-    Method = map_chr(parts, \(p) p[p %in% methods][1]),
-    Epi_target = map_chr(parts, \(p) p[!p %in% methods][1])
+    Structure = map_chr(parts, \(p) p[p %in% structures][1]),
+    Epi_target = map_chr(parts, \(p) p[!p %in% structures][1])
   )
-  stopifnot(!anyNA(cells$Method), !anyNA(cells$Epi_target))
+  stopifnot(!anyNA(cells$Structure), !anyNA(cells$Epi_target))
   cells
 }
 
 # Pooled effect of each structure under the random-effect term: the average of
 # its two cells, with an interval from their covariance.
-method_pooled_effects_re <- function(fit, ci_level = 0.95, digits = 3) {
-  cells <- method_target_cells_re(fit)
+structure_pooled_effects_re <- function(fit, ci_level = 0.95, digits = 3) {
+  cells <- structure_target_cells_re(fit)
   n_coef <- length(coef(fit))
-  methods <- unique(cells$Method)
-  contrasts <- map(methods, function(m) {
-    rows <- cells$index[cells$Method == m]
+  structures <- unique(cells$Structure)
+  contrasts <- map(structures, function(m) {
+    rows <- cells$index[cells$Structure == m]
     cvec <- numeric(n_coef)
     cvec[rows] <- 1 / length(rows)
     cvec
   })
   bind_cols(
-    tibble(group_var = "Method", effect = "Intercept", group = methods),
+    tibble(group_var = "Structure", effect = "Intercept", group = structures),
     contrast_effects(fit, contrasts, ci_level, digits)
   )
 }

@@ -11,10 +11,10 @@ Run in this order to reproduce the analysis:
 | `process-score.R` | Score forecasts using WIS on natural and log scales; normalises predictions and observations to per-100,000 population | `data/covid19-forecast-hub-europe.parquet`, `data/observed-*.csv`, `data/populations.csv` | `data/scores-raw-case.csv`, `data/scores-raw-death.csv` |
 | `process-data.R` | Join scores with covariates (model classification, variant phase, observed incidence, trend) into a single analysis-ready dataframe | `data/scores-raw-*.csv`, `data/observed-*.csv`, `data/model-classification.csv` | In-memory dataframe via `process_data()` |
 | `analysis-descriptive.R` | Descriptive summaries: bootstrap confidence intervals, publication-ready Table 1, score distribution ridge plots, time-series plots | `process_data()` output | Plot and table objects |
-| `analysis-model.R` | Fit GAMM to WIS isolating effects of model structure (`Method`) and geographic scope (`CountryTargets`) after adjusting for confounders | `process_data()` output | Per scale, under `output/{log,log-resp,natural}/`: `results.rds`, `fit_obs.rds`, diagnostic plots |
+| `analysis-model.R` | Fit GAMM to WIS isolating effects of model structure (`Structure`) and geographic scope (`CountryTargets`) after adjusting for confounders | `process_data()` output | Per scale, under `output/{log,log-resp,natural}/`: `results.rds`, `fit_obs.rds`, diagnostic plots |
 | `dag-check.R` | Define and visualise causal DAG; derive minimal adjustment set for the exposure–outcome relationship | — | Plot objects |
 | `plot-model-flow.R` | Generate model inclusion/exclusion flowchart applying sequential eligibility criteria | `data/covid19-forecast-hub-europe.parquet` | `output/plots/flowchart.png` |
-| `plot-model-results.R` | Forest plots of GAMM random effects (unadjusted and adjusted) by model, method, and target scope | `output/results.rds`, `process_data()` output | ggplot objects |
+| `plot-model-results.R` | Forest plots of GAMM random effects (unadjusted and adjusted) by model, structure, and target scope | `output/results.rds`, `process_data()` output | ggplot objects |
 
 ## Utility scripts
 
@@ -69,7 +69,7 @@ The main model (`analysis-model.R`) fits a GAMM via `mgcv::bam()`:
 
 - **Family:** Gaussian with log link
 - **Fitting:** fREML with `discrete = TRUE`
-- **Fixed effects of interest:** `Method` (model structure), `CountryTargets` (geographic scope)
+- **Fixed effects of interest:** `Structure` (model structure), `CountryTargets` (geographic scope)
 - **Adjusting for:** `Incidence` (cubic spline), `Trend`, `Horizon`, `VariantPhase`, `Location`, `Model`
 - **Random effects basis:** `re` for Location, VariantPhase, and Model
 - **Outcomes:** cases and deaths scored separately on natural and log scales

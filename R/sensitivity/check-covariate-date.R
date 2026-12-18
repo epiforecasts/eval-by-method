@@ -99,8 +99,8 @@ compare_covariate_date <- function(scale = "log",
     results <- readRDS(file.path(dir, "results.rds"))
     results$effects |>
       filter(model == "Adjusted") |>
-      bind_rows(results$method_by_target |>
-                  mutate(group_var = "Method by outcome")) |>
+      bind_rows(results$structure_by_target |>
+                  mutate(group_var = "Structure by outcome")) |>
       select(group_var, group, value, lower_2.5, upper_97.5)
   }
 
@@ -118,7 +118,7 @@ compare_covariate_date <- function(scale = "log",
 
   # Plot effects on the ratio scale (exp of log-link effect), excluding the
   # many individual model and location effects (summarised by correlation)
-  focal <- c("Method by outcome", "Method", "Trend", "VariantPhase",
+  focal <- c("Structure by outcome", "Structure", "Trend", "VariantPhase",
              "CountryTargets", "Epi_target")
   # Model structures in their usual order from the top, then other groups
   # alphabetically; groups by outcome read "Structure:Outcome"

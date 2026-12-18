@@ -112,7 +112,7 @@ Residual skew was `r sprintf("%.2f", stat_of("exclude-anomalies", "log", "resid_
 
 fmt_ratio <- function(x) {
   x |>
-    filter(model == "Adjusted", group_var %in% c("Method", "Epi_target")) |>
+    filter(model == "Adjusted", group_var %in% c("Structure", "Epi_target")) |>
     # structures in order, then outcomes
     arrange(match(group, structure_levels)) |>
     transmute(group, ratio = sprintf("%.2f (%.2f–%.2f)", exp(value),
@@ -179,7 +179,7 @@ covariate_fits <- map(names(covariate_labels), \(label) {
   set_names(names(covariate_labels))
 
 primary_structure <- results$effects |>
-  filter(model == "Adjusted", group_var == "Method")
+  filter(model == "Adjusted", group_var == "Structure")
 primary_models <- results$effects |>
   filter(model == "Adjusted", group_var == "Model")
 
@@ -285,7 +285,7 @@ timing_rho <- inner_join(
 ) |>
   with(cor(value.x, value.y, method = "spearman"))
 semi_target <- results_target$effects |>
-  filter(model == "Adjusted", group_var == "Method", group == "Semi-mechanistic")
+  filter(model == "Adjusted", group_var == "Structure", group == "Semi-mechanistic")
 ```
 
 We refitted the model with incidence, growth and variant phase measured in the target week, as in the first submission, in place of the week ending eight days before the forecast date.

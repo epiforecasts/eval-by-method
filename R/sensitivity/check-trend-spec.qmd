@@ -186,8 +186,8 @@ fit_spec <- function(spec) {
     tweedie_p = fit$family$getTheta(TRUE),
     converged = fit$converged,
     s_table = as_tibble(summary(fit)$s.table, rownames = "term"),
-    method = method_pooled_effects(fit),
-    method_by_target = method_target_effects(fit),
+    structure = structure_pooled_effects(fit),
+    structure_by_target = structure_target_effects(fit),
     model = model_horizon_effects(fit),
     ranef = extract_ranef_terms(fit),
     smooths = bind_rows(
@@ -220,17 +220,17 @@ fits <- specs |>
 
 ```{r summary-table}
 compare_fits <- function(a, b) {
-  m <- inner_join(a$method, b$method, by = "group", suffix = c("", "_ref"))
+  m <- inner_join(a$structure, b$structure, by = "group", suffix = c("", "_ref"))
   r <- inner_join(a$model, b$model, by = "group", suffix = c("", "_ref"))
   tibble(aic_change = a$aic - b$aic,
-         method_shift = max(abs(m$value - m$value_ref)),
+         structure_shift = max(abs(m$value - m$value_ref)),
          rank_cor = cor(r$value, r$value_ref, method = "spearman"))
 }
 specs |>
   mutate(
     dev_expl = map_dbl(label, \(l) 100 * fits[[l]]$dev_expl),
     vs_previous = map2(label, previous, \(l, p) {
-      if (is.na(p)) tibble(aic_change = NA, method_shift = NA, rank_cor = NA)
+      if (is.na(p)) tibble(aic_change = NA, structure_shift = NA, rank_cor = NA)
       else compare_fits(fits[[l]], fits[[p]])
     }),
     vs_current = map(label, \(l) compare_fits(fits[[l]], fits[["current"]]))
@@ -240,9 +240,9 @@ specs |>
   select(Step = step, Change = change,
          `Deviance explained (%)` = dev_expl,
          `AIC change` = aic_change,
-         `Max structure shift` = method_shift,
+         `Max structure shift` = structure_shift,
          `Rank correlation` = rank_cor,
-         `Max structure shift vs current` = vs_current_method_shift,
+         `Max structure shift vs current` = vs_current_structure_shift,
          `Rank correlation vs current` = vs_current_rank_cor) |>
   kable(digits = c(0, 0, 1, 0, 3, 2, 3, 2),
         caption = "Each step compared with the previous step (step R with step 3) and with the current model. Structure shift: largest change in a pooled model structure effect, log scale. Rank correlation: Spearman correlation of individual model effects.")
@@ -252,7 +252,7 @@ specs |>
 #| fig-cap: "Pooled model structure effects at each step, as ratios of expected LWIS with 95% intervals."
 #| fig-height: 5
 fits[specs$label[specs$step != "R"]] |>
-  map(\(f) f$method) |>
+  map(\(f) f$structure) |>
   list_rbind(names_to = "label") |>
   left_join(select(specs, label, step, change), by = "label") |>
   mutate(step = paste(step, change, sep = ": "),
