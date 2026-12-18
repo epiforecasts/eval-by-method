@@ -1,9 +1,47 @@
-Effects are random effects for each level of a covariate, relative to a forecast at the average level of that covariate with all other terms held fixed.
+Effects of model structure are fixed effects relative to the unweighted average of the five structures; effects of the other categorical covariates are random effects, relative to a forecast at the average level of that covariate, with all other terms held fixed.
 Negative raw effects, or ratios below 1, indicate better-than-average performance.
+
+## Contribution of each term
+
+```{r}
+#| label: tbl-supp-variation
+#| tbl-cap: >-
+#|   Spread in expected LWIS contributed by each term of the adjusted model.
+#|   Standard deviation, across forecasts and within outcome, of each term's contribution to the log expected LWIS, and its exponential as a ratio.
+#|   Terms are not independent, so the spreads do not add.
+#|   Model structure combines the structure and structure-by-outcome terms.
+
+term_labels <- c(
+  "s(Horizon)" = "Forecast horizon (shared curve)",
+  "s(Location)" = "Country",
+  "s(Epi_target,ForecastWeek)" = "Forecast week by outcome",
+  "s(Incidence):Epi_targetDeaths" = "Incidence, deaths",
+  "s(Epi_target,Model)" = "Individual model by outcome",
+  "Structure" = "Model structure (fixed effects)",
+  "s(Horizon,Model)" = "Horizon deviation by individual model",
+  "s(Incidence):Epi_targetCases" = "Incidence, cases",
+  "s(Growth):Epi_targetCases" = "Growth, cases",
+  "s(Growth):Epi_targetDeaths" = "Growth, deaths",
+  "s(VariantPhase)" = "Variant phase"
+)
+term_var <- results$checks$vcomp$term_var
+# Structure and structure-by-outcome as one term; the outcome contrast does
+# not vary within outcome
+term_var["Structure"] <- term_var["Structure"] + term_var["Structure:Epi_target"]
+term_var <- term_var[setdiff(names(term_var),
+                             c("Structure:Epi_target", "Epi_target"))]
+stopifnot(setequal(names(term_var), names(term_labels)))
+tibble(Term = term_labels[names(term_var)], sd = sqrt(term_var)) |>
+  arrange(desc(sd)) |>
+  transmute(Term, `SD (log scale)` = sprintf("%.2f", sd),
+            `As a ratio` = sprintf("%.2f", exp(sd))) |>
+  kable(align = c("l", "r", "r")) |>
+  kable_styling(full_width = FALSE)
+```
 
 ## Partial effects across covariates
 
-Partial effects of country and variant phase from the fully adjusted model; those of model structure and individual models are in the main text.
+Partial effects of country, forecast week and variant phase from the fully adjusted model; those of model structure and individual models are in the main text.
 
 ```{r}
 #| label: fig-supp-plot-spatial-effects
@@ -17,11 +55,44 @@ plot_effects(results$effects, variables = "Location")
 ```{r}
 #| label: fig-supp-plot-temporal-effects
 #| fig-cap: >-
-#|   Variant phase shifted performance, with the Omicron BA.1 phase hardest to
+#|   Variant phase shifted performance, with the Omicron BA.2 phase hardest to
 #|   predict. Partial effects
 #|   (95% CI) as a ratio of the expected LWIS relative to the average level.
 
+# The caption names the hardest phase
+variant_effects <- filter(results$effects, model == "Adjusted",
+                          group_var == "VariantPhase")
+stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
 plot_effects(results$effects, variables = "VariantPhase")
+```
+
+```{r}
+#| label: supplement-forecast-week-caption
+#| include: false
+
+forecast_week_sd <- tapply(results$forecast_week$value,
+                           results$forecast_week$Epi_target, sd)
+forecast_week_rho <- results$forecast_week |>
+  select(ForecastWeek, Epi_target, value) |>
+  pivot_wider(names_from = Epi_target, values_from = value) |>
+  with(cor(Cases, Deaths, use = "complete.obs"))
+```
+
+```{r}
+#| label: fig-supp-forecast-week
+#| fig-cap: !expr paste0("Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the fully adjusted model. The estimated effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
+#| fig-height: 5
+#| fig-width: 8
+
+results$forecast_week |>
+  ggplot(aes(x = ForecastWeek, y = exp(value),
+             ymin = exp(lower_2.5), ymax = exp(upper_97.5))) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_ribbon(alpha = 0.3) +
+  geom_line() +
+  facet_wrap(~Epi_target, ncol = 1) +
+  scale_y_log10() +
+  labs(x = "Forecast week", y = "Ratio of expected LWIS to the average week")
 ```
 
 ## Partial effects on the raw scale
@@ -57,7 +128,7 @@ results$effects |>
 #| label: tbl-supp-table-method-target
 #| tbl-cap: >-
 #|   Exponentiated partial effects of model structure by epidemiological
-#|   outcome, as a ratio of the expected LWIS relative to the average level.
+#|   outcome, as a ratio of the expected LWIS relative to the unweighted average of the five structures.
 #|   Ratios below 1 indicate better-than-average performance.
 
 print_table_structure_target(results$structure_by_target)

@@ -53,9 +53,9 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Directed acyclic graph of some assumed causes of forecast performance.
 #|   Forecasting and the epidemic are separate processes that meet in the score, computed from a forecast and its target data.
 #|   Here we use the log-transformed weighted interval score (LWIS).
-#|   Each forecast producer chose their forecast units (country, horizon and outcome) and when to forecast, and each unit and date has its own epidemic dynamics.
+#|   Each forecast producer chose their forecast units (country, horizon, outcome and forecast date), and each unit has its own epidemic dynamics.
 #|   Our analysis links model structure to the resulting difficulty of the forecast target.
-#|   Adjusting for the forecast unit closes the path through the unit, but not the path through the forecast date.
+#|   Adjusting for the forecast unit closes this path.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision.
@@ -72,6 +72,8 @@ This per-model term also separates the contribution of model structure from vari
 We included the epidemiological outcome of incident cases or deaths as a fixed effect acting on forecast scores.
 We then allowed the effects of model structure and of each individual model to differ between outcomes.
 We also included a random effect for target country, to account for residual population-level epidemic variation.
+Teams also chose when to forecast, and model structures forecast at different times (@fig-participation-time).
+We included a random effect for each forecast week and outcome, shared by all countries, so that comparisons between model structures are not driven by when each structure forecast.
 We then considered observable time-varying factors associated with transmission dynamics.
 We included incidence per 100,000 population; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
 We measured time-varying factors (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
@@ -97,14 +99,15 @@ $$
   \log \mu_i = \eta_i
 $$
 We note that the log link models the expected LWIS, rather than transforming individual scores, which maintains propriety [@gneiting2007].
-For forecast $i$, $o(i)$ is its outcome, $k(i)$ its model, and $j_g(i)$ its level of categorical factor $g$ (for example, its variant phase).
-On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, random effects for categorical covariates, and smooth terms for continuous covariates:
+For forecast $i$, $o(i)$ is its outcome, $k(i)$ its model, $s(k)$ that model's structure, and $j_g(i)$ its level of categorical factor $g$ (for example, its variant phase).
+On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, a fixed effect of model structure by outcome, random effects for the remaining categorical covariates, and smooth terms for continuous covariates:
 
 $$
   \begin{aligned}
     \eta_i
     = \; & \beta_0 + \beta_{\text{outcome}}\,\mathbb{1}[\text{Deaths}_i]
-    + \underbrace{\sum_{g \in \mathcal{G}} u^{g}_{j_g(i)}}_{\text{random effects}} \\
+    + \underbrace{\gamma_{s(k(i)),\,o(i)}}_{\text{structure by outcome}} \\
+         & + \underbrace{\sum_{g \in \mathcal{G}} u^{g}_{j_g(i)}}_{\text{random effects}} \\
          & + \underbrace{f^{\text{Inc}}_{o(i)}(\mathrm{Incidence}_i) + f^{\text{Growth}}_{o(i)}(\mathrm{Growth}_i)}_{\text{smooths}} \\
          & + \underbrace{f_{\text{Horizon}}(\mathrm{Horizon}_i) + f^{\text{Horizon}}_{k(i)}(\mathrm{Horizon}_i)}_{\text{smooths}}
   \end{aligned}
@@ -117,25 +120,40 @@ Each random effect is drawn from a normal distribution centred on zero, so level
 $$
   u^{g}_{j} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
   \in \mathcal{G}
-  = \{\text{Structure} \times \text{Outcome},\, \text{Model} \times \text{Outcome},\, \text{Variant phase},\, \text{Country}\}
+  = \{\text{Model} \times \text{Outcome},\, \text{Forecast week} \times \text{Outcome},\, \text{Variant phase},\, \text{Country}\}
 $$
 
-Model structure enters as one random effect for each combination of structure and outcome (for example, mechanistic models forecasting deaths).
+We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
+We initially specified model structure as a random effect, before introducing a fixed effect on the following grounds.
+First, a fixed effect, estimated separately for each structure without pooling, reflects our study design where we pre-defined the set of five model structures before allocating each model to one structure; this makes the set of model structures a complete representation of the population of model structures in this study [@gelmanhill2006].
+This contrasts with a random-effect representation, which partially pools each structure towards a common distribution and assumes that each model structure is a realisation of that distribution (which, while very defensible, was not the definition used for this study).
+
 We crossed structure with outcome because a structure could predict one outcome better than the other, and a single effect per structure would average opposite differences towards zero.
-We also included a random effect for each combination of individual model and outcome, so that a model's own difference between cases and deaths was not attributed to its structure.
-Because the outcome fixed effect is not penalised, it captures the overall difference between deaths and cases, leaving the structure-by-outcome effects to capture how each structure departs from that.
+
+Second, a random-effect specification is typically the more conservative choice [@gelman2012].
+However, with only five levels of model structure, the between-structure variance is poorly identified with so few groups [@gelman2006].
+This results in overconfident intervals on random-effect estimates, as they are conditional on this variance [@veroniki2016].
+When the variance is estimated at or near zero, a fixed-effect term is recommended [@oberpriller2022; @mcneish2016].
+Alternatively, we could have used a Bayesian approach with an informative prior on the variance [@gelman2006], which was limited by our choice of model implementation [`mgcv`; @wood2011].
+We therefore present a fixed-effects term as the primary analysis, and fully report the random-effect version of our results in the Supplement.
+
+We respected the hierarchical ordering of our data with a random effect on each model by epidemiological outcome, allowing us to estimate between-model variance.
+Because each model sits within one structure, the intervals on structure effects reflect the number of models in each structure, not the number of forecasts.
+
+We expressed each structure's effect relative to the unweighted average of the five structures, so the outcome effect captures the overall difference between deaths and cases, and the structure effects capture how each structure departs from that.
 We report the pooled effect of each structure as the equal average of its two outcome effects (effects per outcome in the Supplement).
 
 For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
-We used 10 basis functions in smooths for incidence and growth (compared with k=20 in Supplement).
+We used 10 basis functions in smooths for incidence and growth.
 $f_{\text{Horizon}}$ was a smooth of horizon shared by all models.
 Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
 Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
 
-We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
+We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average (for model structure, the unweighted average of the five structures) with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
+Intervals for model structure come from the covariance matrix of the fitted model.
 
 We ranked individual models by their performance before and after adjustment.
 The unadjusted rank came from a model containing individual model alone, and the adjusted rank from each model's effect plus that of its structure in the fully adjusted model, averaged over the horizons and outcomes it forecast.
@@ -145,10 +163,11 @@ $\tau$ is the proportion of pairs of models that both rankings put in the same o
 #### Sensitivity analysis
 
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.
+For model structure, this was a fixed effect for structure alone, coded as in the adjusted model, with intervals that treat forecasts as independent.
 We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with time-varying covariates measured in the target week rather than before the forecast date.
 Earlier versions of the model adjusted for different covariates, each reflecting a different assumption about what links model structure to the difficulty of the targets forecast (whether a model forecast one or several countries, a categorical epidemic trend in place of continuous growth, and without variant phase).
 
-We refitted the model with each of these choices reversed in turn, with one effect per model structure in place of one per structure and outcome, and without the effect of each individual model by outcome.
+We refitted the model with each of these choices reversed in turn, with one effect per model structure in place of one per structure and outcome, with model structure as a random effect in place of a fixed effect, and without the effect of each individual model by outcome.
 We also refitted it with an alternative horizon term (a separate horizon curve for each model).
 We report all sensitivity analyses in the Supplement.
 

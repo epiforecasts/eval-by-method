@@ -284,27 +284,68 @@ table_effects <- results$effects |>
   column_to_rownames("group")
 ratio_of <- function(model, group) table_effects[paste(model, group, sep = "_"), "ratio_ci"]
 
-# Structure effects on each outcome separately (Supplement)
-by_target_span <- with(results$structure_by_target,
-                       all(lower_2.5 < 0 & upper_97.5 > 0))
-by_target_range <- sprintf("%.2f to %.2f",
-                           exp(min(results$structure_by_target$value)),
-                           exp(max(results$structure_by_target$value)))
+# Ratio as "1.24, 1.08–1.42" and point ratio as "1.24"
+ratio_txt <- function(x) {
+  sprintf("%.2f, %.2f–%.2f", exp(x$value), exp(x$lower_2.5), exp(x$upper_97.5))
+}
+structure_eff <- function(m, g) {
+  filter(results$effects, model == m, group_var == "Structure", group == g)
+}
+ratio_pt <- function(m, g) sprintf("%.2f", exp(structure_eff(m, g)$value))
+semi_adj <- structure_eff("Adjusted", "Semi-mechanistic")
+semi_pct <- round(100 * (exp(semi_adj$value) - 1))
+semi_target <- function(o) {
+  filter(results$structure_by_target, Structure == "Semi-mechanistic",
+         Epi_target == o)
+}
+models_per_structure <- distinct(results$data, Model, Structure) |>
+  count(Structure)
+n_models_in <- function(g) models_per_structure$n[models_per_structure$Structure == g]
+# The text states: before adjustment, judgement and agent-based below average
+# and the other three above; after adjustment, semi-mechanistic is the only
+# structure whose interval excludes 1, pooled and for deaths; no other
+# structure excludes 1 for either outcome; judgement and agent-based share a
+# ratio; most models are mechanistic and fewest agent-based and judgement
+unadj_structure <- filter(results$effects, model == "Unadjusted",
+                          group_var == "Structure")
+adj_structure <- filter(results$effects, model == "Adjusted",
+                        group_var == "Structure")
+excludes_1 <- function(x) x$lower_2.5 > 0 | x$upper_97.5 < 0
+stopifnot(
+  setequal(unadj_structure$group[unadj_structure$value < 0],
+           c("Judgement", "Agent-based")),
+  identical(adj_structure$group[excludes_1(adj_structure)], "Semi-mechanistic"),
+  identical(with(results$structure_by_target,
+                 paste(Structure, Epi_target)[excludes_1(results$structure_by_target)]),
+            "Semi-mechanistic Deaths"),
+  ratio_pt("Adjusted", "Judgement") == ratio_pt("Adjusted", "Agent-based"),
+  n_models_in("Mechanistic") == max(models_per_structure$n),
+  n_models_in("Agent-based") == min(models_per_structure$n),
+  n_models_in("Judgement") == min(models_per_structure$n),
+  # Discussion: "three each of agent-based and judgement models"
+  n_models_in("Judgement") == 3, n_models_in("Agent-based") == 3
+)
 
 ```
 
-After adjustment, no model structure was clearly different from the average (@tbl-structure; @fig-model-structure B).
+Before adjustment, judgement and agent-based models had lower LWIS than average and the other three structures higher (@tbl-structure).
+After adjustment, only semi-mechanistic models were clearly different from the average: their expected LWIS was `r semi_pct`% higher (ratio `r sub(",", ", 95% CI", ratio_txt(semi_adj))`; @fig-model-structure B).
 The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
 This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
-Effects of model structure on cases and on deaths separately `r if (by_target_span) "also had intervals spanning 1" else "did not all have intervals spanning 1"` (ratios `r by_target_range`; Supplement).
+Statistical models moved from worse than average (`r ratio_pt("Unadjusted", "Statistical")`) to average (`r ratio_pt("Adjusted", "Statistical")`).
+Judgement and agent-based models stayed below average (`r ratio_pt("Adjusted", "Judgement")` for both) and mechanistic models near average (`r ratio_pt("Adjusted", "Mechanistic")`), with intervals spanning 1 for all three.
+Intervals reflect the number of models in each structure, from `r n_models_in("Mechanistic")` mechanistic models to `r n_models_in("Judgement")` each for agent-based and judgement models.
+For each outcome separately, semi-mechanistic models were worse than average for deaths (ratio `r ratio_txt(semi_target("Deaths"))`) and, less clearly, for cases (`r ratio_txt(semi_target("Cases"))`), and no other structure was clearly different from average for either outcome (Supplement).
 
 ```{r}
 #| label: tbl-structure
 #| tbl-cap: >-
 #|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
 #|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
-#|   In the adjusted model, model structure was fit as an interaction with epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
-#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
+#|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
+#|   Ratios are relative to the unweighted average of the five structures.
+#|   Unadjusted intervals treat forecasts as independent and are too narrow, so compare the unadjusted and adjusted ratios rather than their intervals.
+#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
 #|   95% CI = 95% confidence interval.
 
@@ -362,14 +403,34 @@ growth_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
                                         "Growth") |>
   mutate(key = paste(Epi_target, quantile, sep = "_")) |>
   tibble::column_to_rownames("key")
+incidence_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
+                                           "Incidence") |>
+  mutate(key = paste(Epi_target, quantile, sep = "_")) |>
+  tibble::column_to_rownames("key")
+# Variant phase: the text states BA.2 is the worst phase and every other
+# phase is within 5% of average
+variant_ratio <- filter(results$effects, model == "Adjusted",
+                        group_var == "VariantPhase") |>
+  mutate(ratio = exp(value))
+stopifnot(variant_ratio$group[which.max(variant_ratio$ratio)] == "Omicron-BA.2",
+          # compared at two decimals, as printed (Alpha is 0.946)
+          all(round(abs(round(variant_ratio$ratio[variant_ratio$group != "Omicron-BA.2"], 2) - 1), 2) <= 0.05))
+country_range <- filter(results$effects, model == "Adjusted",
+                        group_var == "Location") |>
+  with(sprintf("%.2f to %.2f", exp(min(value)), exp(max(value))))
+# Typical difference of a forecast week from average: exp of the SD of the
+# fitted weekly effects
+week_pct <- round(100 * (exp(sd(results$forecast_week$value)) - 1))
 ```
 
-Epidemic growth before the forecast date was associated with the performance of case and death forecasts in opposite directions (@fig-covariate-smooths B).
-Case forecasts performed worse when incidence had been falling and better when it had been rising (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth), while death forecasts performed better when incidence had been falling and worse when it had been rising (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
+Epidemic growth before the forecast date had a small association with performance (@fig-covariate-smooths B).
+Case forecasts performed worse when incidence had been falling and better when it had been rising (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth), while death forecasts changed little (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
+Incidence mattered more for deaths: death forecasts performed better at low incidence and worse at high incidence (`r incidence_ratios["Deaths_q25", "ratio_ci"]` and `r incidence_ratios["Deaths_q75", "ratio_ci"]` at the lower and upper quartiles), while case forecasts changed little (`r incidence_ratios["Cases_q25", "ratio_ci"]` and `r incidence_ratios["Cases_q75", "ratio_ci"]`; @fig-covariate-smooths A).
 These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model diagnostics and sensitivity).
 
-Performance was better in the Alpha phase (ratio `r table_effects["Adjusted_Alpha","ratio_ci"]`) and worst under Omicron BA.1 (ratio `r table_effects["Adjusted_Omicron-BA.1","ratio_ci"]`).
+Performance was worst in the Omicron BA.2 phase (ratio `r table_effects["Adjusted_Omicron-BA.2","ratio_ci"]`) and within 5% of average in every other phase.
 Death forecasts performed better than case forecasts (lower LWIS; ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
+Performance also varied between countries (ratios `r country_range` of the average country) and between forecast weeks (a typical week differed from average by `r week_pct`%).
 We report the total set of modelled effects in the Supplement.
 
 #### Remaining between-model variation
@@ -392,6 +453,17 @@ deaths_only <- model_effects |>
   summarise(n = n(), avg = fmt2(exp(mean(total))), n_better = sum(total < 0)) |>
   tibble::column_to_rownames("model")
 stopifnot(deaths_only["Unadjusted", "n_better"] == deaths_only["Unadjusted", "n"])
+# Semi-mechanistic models after adjustment (individual and structure effects):
+# the text states 9 of 12 worse than average, five above 1.5
+semi_models <- model_effects |>
+  filter(model == "Adjusted", Structure == "Semi-mechanistic") |>
+  mutate(ratio = exp(total))
+semi_high <- semi_models$ratio > 1.5
+stopifnot(sum(semi_models$ratio > 1) == 9, nrow(semi_models) == 12,
+          sum(semi_high) == 5)
+semi_max <- fmt2(max(semi_models$ratio))
+semi_rest <- paste0(fmt2(min(semi_models$ratio[!semi_high])), " to ",
+                    fmt2(max(semi_models$ratio[!semi_high])))
 judgement_last <- max(scores$forecast_date[scores$Structure == "Judgement"])
 # The text states that every structure except judgement has models both better
 # and worse than average, before and after adjustment
@@ -407,8 +479,8 @@ We found greater variation between individual models than between model structur
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
-Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but this did not hold after adjustment (average `r deaths_only["Adjusted", "avg"]`).
-In our sample, a model's performance had little association with its structure.
+Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average.
+Semi-mechanistic models were mostly worse than average after adjustment (9 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
 
 ```{r}
@@ -475,14 +547,38 @@ model_rho <- function(x, models = primary_models$group) {
     filter(group %in% models) |>
     with(cor(value.x, value.y, method = "spearman"))
 }
-is_horizon <- grepl("^horizon", names(covariate_fits))
-covariate_max_shift <- max(map_dbl(covariate_fits[!is_horizon], structure_shift))
-covariate_min_rho <- min(map_dbl(covariate_fits[!is_horizon], model_rho))
+# Covariate reversals only: not the horizon term or the random-effect structure
+is_reversal <- !grepl("^horizon", names(covariate_fits)) &
+  names(covariate_fits) != "structure-random"
+covariate_max_shift <- max(map_dbl(covariate_fits[is_reversal], structure_shift))
+covariate_min_rho <- min(map_dbl(covariate_fits[is_reversal], model_rho))
+structure_random <- covariate_fits[["structure-random"]]$structure
+semi_random <- filter(structure_random, group == "Semi-mechanistic")
+# Semi-mechanistic ratio excluding anomalies or low counts, or with covariates
+# in the target week
+semi_refits <- c(file.path("anomalies", "log"), file.path("low-count", "log"),
+                 file.path("covariate-date", "target", "log")) |>
+  map_dbl(\(d) {
+    readRDS(here("output", "sensitivity", d, "results.rds"))$effects |>
+      filter(model == "Adjusted", group_var == "Structure",
+             group == "Semi-mechanistic") |>
+      pull(value)
+  })
+semi_refit_range <- sprintf("%.2f to %.2f", exp(min(semi_refits)),
+                            exp(max(semi_refits)))
+natural_structure <- filter(results_natural$effects, model == "Adjusted",
+                            group_var == "Structure")
+# The text states: on the natural scale semi-mechanistic is again the only
+# structure excluding 1; as a random effect, no structure excludes 1
+stopifnot(identical(natural_structure$group[excludes_1(natural_structure)],
+                    "Semi-mechanistic"),
+          !any(excludes_1(structure_random)))
 ```
 
 We repeated the analysis on the natural scale.
-Intervals for all structures spanned 1, with semi-mechanistic models furthest from average (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
-Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged.
+Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
+Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged (semi-mechanistic `r semi_refit_range`).
 Reversing each covariate choice that differed between model versions produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
+Fitting model structure as a random effect, as in an earlier version, pulled every structure towards the average (semi-mechanistic `r ratio_txt(semi_random)`), because the variance between five structures is poorly estimated (Methods).
 We also considered alternative specifications of whether forecasts should share the effect of horizon.
 All sensitivity analyses are reported in the Supplement.

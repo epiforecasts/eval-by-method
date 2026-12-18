@@ -3,12 +3,14 @@
 Across 48 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
 We described selection explicitly, set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
 This used every forecast, and separated the effect of model structure from differences between individual models.
-After adjusting for the targets each team chose to forecast, no model structure was distinguishable from the average, and rankings of individual models changed.
+After adjusting for the targets each team chose to forecast, only semi-mechanistic models were distinguishable from the average (`r semi_pct`% higher LWIS), and rankings of individual models changed.
+Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models.
 Substantial differences between individual models remained unexplained.
 
 Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
-Our unadjusted comparison did not show a statistical advantage.
-This does not rule out an effect of model structure, as our sample held few models of each structure [@johansson2019].
+Our comparison did not show a statistical advantage, before or after adjustment.
+Semi-mechanistic models were worse than average with and without adjustment.
+This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
 
 The importance of the epidemic target is consistent with other evidence.
 Some pathogens and seasons may be intrinsically harder to forecast than others [@white2025; @bay2026], and predictability is limited, particularly around epidemic turning points [@castro2020; @scarpino2019].
@@ -22,7 +24,7 @@ Covariates measured at the target date describe the conditions a forecast turned
 Covariates measured at or before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
 In this case, as these conditions are known when a forecast is made, results could also be used to communicate when to expect less accurate forecasts.
 
-In our setting, individual model rankings moved after adjustment (rank correlation 0.42).
+In our setting, individual model rankings moved after adjustment (Kendall's rank correlation `r sprintf("%.2f", rank_summary$kendall)`).
 This challenges the leaderboard approach to reporting results from similar voluntary samples of forecasters with uneven contributions across forecast targets.
 Evaluations typically rank models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
 However, this approach accounts for difficulty only where models forecast the same targets.
@@ -35,10 +37,10 @@ However, we have not seen evaluations that explicitly consider teams' choice of 
 Hubs more often limit selective submission by design, for example through eligibility thresholds or retrospective forecasts [@gozzi2026; @fiandrino2026].
 Adjustment can also sit inside the score, through transformation [@bosse2023] or threshold weighting [@lerch2017], rather than after scoring as here.
 
-Adjustment addresses selection only as far as the measured target features capture differences in difficulty.
+Adjustment addresses selection only as far as the forecast week and the measured target features capture differences in difficulty.
 Each team chose whether and when to take part, and which targets to forecast.
 For example, all human judgement models stopped forecasting before the Omicron variant phases (@fig-participation-time).
-This means part of their unadjusted advantage may reflect when they took part rather than how they forecast.
+This means part of their unadjusted advantage may reflect when they took part rather than how they forecast: after adjustment their ratio moved from `r ratio_pt("Unadjusted", "Judgement")` to `r ratio_pt("Adjusted", "Judgement")`, with an interval spanning 1.
 We could not observe why teams joined, paused, or stopped.
 If teams stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
 If teams chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
@@ -47,7 +49,8 @@ The model-specific terms absorb stable differences between models, but not those
 
 Among models, most variation lay between individual models rather than between model structures.
 This may partly reflect our use of coarse categories for structure, which covered a range of modelling assumptions and implementations.
-Raters also disagreed on the classification of most semi-mechanistic models, and we did not track changes to each model's methods over time.
+Raters also disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and we did not track changes to each model's methods over time.
+That difference was also uneven within the structure: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
 Hub metadata was limited to a brief voluntary description of methods.
 This meant we had little detail within each category of model structure, and no ability to compare more detailed technique.
 Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
@@ -76,7 +79,8 @@ We found that European COVID-19 forecast performance was associated more with fe
 We collated a cohort of forecasting models, scored their accuracy, and analysed score data as an observational study.
 As teams chose both their model structure and the targets they forecast, this was open to selection effects.
 Comparisons among model structures could be confounded by varying predictability among different targets.
-We adjusted for this with a covariate set that included features of the epidemic target.
+We adjusted for this with a covariate set that included the forecast week and features of the epidemic target.
+After adjustment, only semi-mechanistic models differed from the average of the model structures.
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.
 Greater use of inferential methods would let collaborative forecasting efforts separate the predictability of forecast targets from the performance of individual models.
 This could inform users' expectations of accuracy, given epidemic conditions at the time of forecasting; and offer forecasters a clearer direction for developing their own methods.

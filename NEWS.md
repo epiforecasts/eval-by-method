@@ -3,6 +3,24 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: text under the final model; forecast date in the DAG's forecast unit
+
+`report/quarto/_abstract.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `supplement/_model.qmd`, `supplement/_estimates.qmd`, `supplement/_sensitivity.qmd`, `R/dag-check.R`, `CLAUDE.md`, `README.md`
+
+- Text updated to the fixed-effect structure model with forecast week (suggested changes reviewed by Kath and applied as written). Semi-mechanistic models are the only structure whose adjusted interval excludes 1, so the abstract, Results, Discussion and supplement no longer say that no structure differed from average. Growth is no longer named as the leading target feature; the BA.2 phase, not BA.1, is the worst variant phase; abstract and Discussion report Kendall's tau 0.23 for the rank correlation (was Spearman 0.42).
+- Methods: forecast week by outcome added to the covariate rationale, equation and random-effect set; structure moved from the random effects to a fixed term in the equation; Kath's 15 December rationale for the fixed effect replaces the random-effect paragraph; the unadjusted structure effect and the random-effect sensitivity row are described; the k=20 comparison is dropped (it came from an earlier model).
+- New numbers in Results and Discussion are inline from the saved fits, with `stopifnot` guards on each claim (semi-mechanistic the only structure excluding 1, pooled, for deaths, on the natural scale and in every covariate reversal; no structure excluding 1 as a random effect; BA.2 the worst phase).
+- `_results.qmd`: the "<3%" and "≥ 0.99" figures exclude the `structure-random` row (`is_reversal`), which otherwise printed "<15%" and "≥ 0.94".
+- Supplement: subsections on structure as a fixed effect and on forecast week (`_model.qmd`); k-index sentence from the current fit; a table of the spread in expected LWIS from each model term (`tbl-supp-variation`) and a figure of the forecast week effects (`fig-supp-forecast-week`) in `_estimates.qmd`; the random-effect structure row added to the covariate choices table, with a paragraph on its result (`_sensitivity.qmd`).
+- DAG: forecast date is now part of the forecast unit (country, horizon, outcome, forecast date) rather than a separate node, so adjusting for the unit closes the timing path. Caption edited to match.
+- Abstract copies in `CLAUDE.md` and `README.md` resynced.
+
+## Unreleased: model fit by structure
+
+`report/quarto/supplement/_model.qmd`
+
+- New supplement figure `fig-supp-fit-obs-structure`: observed against fitted LWIS, by model structure and outcome, with model and forecast counts per structure. The existing fit checks split by outcome only. No refit.
+
 ## Unreleased: model structure figure redrawn
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `slides/lab-meeting.qmd`
