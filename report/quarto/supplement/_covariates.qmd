@@ -161,3 +161,60 @@ gw_rho <- function(target, window) {
 One week correlated best with realised growth for cases, and two weeks for deaths, while a four-week window, matching the longest horizon, was worst for both.
 We used two weeks for both outcomes, which kept the weaker of the two correlations highest (averaged over horizons, `r gw_rho("Cases", 2)` for cases with two weeks, against `r gw_rho("Deaths", 1)` for deaths with one week).
 Two weeks also correlated better than three weeks, the window used before this comparison, for both cases (`r gw_rho("Cases", 2)` against `r gw_rho("Cases", 3)`) and deaths (`r gw_rho("Deaths", 2)` against `r gw_rho("Deaths", 3)`).
+
+## Covariate balance by model structure
+
+```{r}
+#| label: tbl-supp-covariate-balance
+#| tbl-cap: >-
+#|   Target characteristics of the forecasts each model structure made, in the
+#|   covariate week used by the model (the week ending eight days before the
+#|   forecast date). One forecast per row of the fitted data. Median
+#|   (interquartile range), or percentage of forecasts for variant phase.
+#|   Within-country values subtract the mean for that country and outcome over
+#|   all forecasts, so they reflect when a structure forecast rather than which
+#|   countries it forecast.
+
+med_iqr <- function(x, digits = 2) {
+  q <- quantile(x, c(0.5, 0.25, 0.75), names = FALSE)
+  sprintf(paste0("%.", digits, "f (%.", digits, "f, %.", digits, "f)"),
+          q[1], q[2], q[3])
+}
+
+balance_data <- results$data |>
+  group_by(epi_target, Location) |>
+  mutate(incidence_within = Incidence - mean(Incidence),
+         growth_within = Growth - mean(Growth)) |>
+  ungroup() |>
+  mutate(Method = factor(Method, levels = structure_levels))
+
+balance_numeric <- balance_data |>
+  group_by(epi_target, Method) |>
+  summarise(
+    "Forecasts" = format(n(), big.mark = ","),
+    "Incidence per 100,000" = med_iqr(exp(Incidence) - 1, 1),
+    "Log incidence, within country" = med_iqr(incidence_within),
+    "Growth" = med_iqr(Growth),
+    "Growth, within country" = med_iqr(growth_within),
+    .groups = "drop") |>
+  pivot_longer(-c(epi_target, Method), names_to = "Characteristic")
+
+balance_variant <- balance_data |>
+  count(epi_target, Method, VariantPhase) |>
+  complete(nesting(epi_target, Method), VariantPhase, fill = list(n = 0)) |>
+  group_by(epi_target, Method) |>
+  mutate(value = sprintf("%.0f%%", 100 * n / sum(n))) |>
+  ungroup() |>
+  transmute(epi_target, Method,
+            Characteristic = paste("Variant phase:", VariantPhase), value)
+
+bind_rows(balance_numeric, balance_variant) |>
+  mutate(Characteristic = factor(Characteristic,
+                                 levels = unique(Characteristic))) |>
+  pivot_wider(names_from = Method, values_from = value, values_fill = "-") |>
+  arrange(epi_target, Characteristic) |>
+  select(Outcome = epi_target, Characteristic,
+         any_of(structure_levels)) |>
+  kable() |>
+  style_kable(collapse = 1)
+```
