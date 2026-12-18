@@ -61,7 +61,7 @@ The focus of this work was selection, and we left other issues in forecast evalu
 Real-time data were revised retrospectively, differently between national surveillance systems.
 This may introduce bias in either direction where the data used to create a forecast were not those used to evaluate it [@reich2019; @bracher2026leakage], and future evaluations could include the size of revisions among the features of the target.
 Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
-We developed the model specification over several iterations, and the semi-mechanistic result depends on one of these choices: with model structure as a random effect, which shrinks estimates towards the average, its ratio was `r with(semi_random, sprintf("%.2f (%.2f–%.2f)", exp(value), exp(lower_2.5), exp(upper_97.5)))` (Supplement).
+We developed the model specification over several iterations.
 Simulated forecasts with a known effect of model structure, made for targets of varying difficulty and with uneven participation, could test how far any effect can be recovered by handling such issues.
 
 Our framework could support forecast model development.
