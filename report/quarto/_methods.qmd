@@ -144,7 +144,7 @@ We repeated the full analysis on natural-scale WIS; when excluding forecasts aro
 Earlier versions of the model adjusted for different covariates, each reflecting a different assumption about what links model structure to the difficulty of the targets forecast (whether a model forecast one or several countries, a categorical epidemic trend in place of continuous growth, and without variant phase).
 
 We refitted the model with each of these choices reversed in turn, with one effect per model structure in place of one per structure and outcome, and without the effect of each individual model by outcome.
-We also refitted it with two alternative horizon terms (a separate horizon curve for each model, or unpenalised deviations of each model from the shared curve).
+We also refitted it with an alternative horizon term (a separate horizon curve for each model).
 We report all sensitivity analyses in the Supplement.
 
 All data and code are publicly available online [@sherratt2025].

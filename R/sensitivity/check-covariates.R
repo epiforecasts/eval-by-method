@@ -20,8 +20,6 @@
 #     per structure and a separate outcome effect
 #   - horizon-separate: the earlier horizon term, one curve per model with a
 #     model random effect and no shared curve
-#   - horizon-sz: unpenalised (sum-to-zero) deviations from the shared curve
-#     in place of the penalised fs deviations
 #
 # Individual model effects are every term involving the model, averaged over
 # the horizons and outcomes it forecast (model_specific_effects()), so they compare across
@@ -69,12 +67,7 @@ covariate_specs <- list(
                               . ~ . - s(Horizon, k = 4) -
                                 s(Horizon, Model, k = 4, bs = "fs") +
                                 s(Model, bs = "re") +
-                                s(Horizon, by = Model, k = 3)),
-  # Sum-to-zero deviations from the shared curve: each model's intercept and
-  # slope unpenalised, the alternative to fs that was considered
-  "horizon-sz" = update(m.formula_joint,
-                        . ~ . - s(Horizon, Model, k = 4, bs = "fs") +
-                          s(Model, Horizon, k = 4, bs = "sz"))
+                                s(Horizon, by = Model, k = 3))
 )
 
 # Individual model effects for any horizon specification: every term involving
