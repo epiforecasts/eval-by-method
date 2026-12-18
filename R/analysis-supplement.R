@@ -262,30 +262,8 @@ plot_wis_components <- function(scores) {
 }
 
 # Observed incidence and ensemble performance ----
-# Reporting stops: a week reported as zero after four weeks with a median of at
-# least 10, and the zero weeks that run on from it. The Hub's anomaly flags
-# (data/anomalies.csv) mark real-time revisions over 5%; a zero that was never
-# revised is not flagged there.
-find_reporting_stops <- function(obs) {
-  obs |>
-    arrange(epi_target, location, target_end_date) |>
-    group_by(epi_target, location) |>
-    mutate(
-      prior_median = zoo::rollapply(lag(observed), 4, median, na.rm = TRUE,
-                                    align = "right", fill = NA),
-      is_zero = coalesce(observed == 0, FALSE),
-      stop = is_zero & coalesce(prior_median >= 10, FALSE),
-      run = cumsum(!is_zero)
-    ) |>
-    group_by(epi_target, location, run) |>
-    filter(is_zero, any(stop)) |>
-    ungroup() |>
-    select(epi_target, location, target_end_date)
-}
-
 # Weekly incidence per 100,000 over the study period, the Hub ensemble's LWIS
-# for its one-week-ahead forecast of each week, reporting stops and Hub
-# anomaly flags. The ensemble is not in the analysis; it forecast almost every
+# for its one-week-ahead forecast of each week, and Hub anomaly flags. The ensemble is not in the analysis; it forecast almost every
 # target, so its score marks how hard each week was in the same way everywhere.
 prep_ensemble_curves <- function(ensemble = "EuroCOVIDhub-ensemble") {
   pops <- read_csv(here("data", "populations.csv"), show_col_types = FALSE)
@@ -300,7 +278,6 @@ prep_ensemble_curves <- function(ensemble = "EuroCOVIDhub-ensemble") {
     map(\(x) read_csv(here("data", paste0("observed-", x, ".csv")),
                       show_col_types = FALSE)) |>
     list_rbind(names_to = "epi_target")
-  stops <- find_reporting_stops(obs)
   line <- obs |>
     filter(between(target_end_date, date_range[1], date_range[2])) |>
     left_join(pops, by = "location") |>
@@ -311,8 +288,6 @@ prep_ensemble_curves <- function(ensemble = "EuroCOVIDhub-ensemble") {
   list(
     line = line,
     strip = left_join(strip, ymax, by = c("epi_target", "location")),
-    stops = semi_join(line, stops,
-                      by = c("epi_target", "location", "target_end_date")),
     hub = read_csv(here("data", "anomalies.csv"), show_col_types = FALSE) |>
       filter(between(target_end_date, date_range[1], date_range[2])) |>
       inner_join(ymax, by = c("epi_target", "location")),
@@ -333,9 +308,6 @@ plot_ensemble_curves <- function(curves, outcome) {
                shape = "|", colour = "grey50", size = 1.5) +
     geom_line(data = pick(curves$line),
               aes(x = target_end_date, y = per_100k), linewidth = 0.3) +
-    geom_point(data = pick(curves$stops),
-               aes(x = target_end_date, y = per_100k),
-               shape = 4, colour = "red", size = 1) +
     scale_fill_viridis_c(option = "magma", direction = -1,
                          limits = c(0, curves$wis_cap),
                          oob = scales::squish) +

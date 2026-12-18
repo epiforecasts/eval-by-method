@@ -7,7 +7,7 @@ Newest first.
 
 `R/analysis-supplement.R`, `R/plot-model-results.R`, `report/quarto/supplement/_data.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`
 
-- New supplement figures `fig-supp-ensemble-cases` and `fig-supp-ensemble-deaths` (Data): weekly incidence per 100,000 by country, with the Hub ensemble's one-week-ahead LWIS as a strip below, reporting stops (a zero week after four weeks with a median of at least 10, and the zero weeks after it) and Hub anomaly flags. Helpers `find_reporting_stops()`, `prep_ensemble_curves()`, `plot_ensemble_curves()`. The ensemble stays out of the analysis.
+- New supplement figures `fig-supp-ensemble-cases` and `fig-supp-ensemble-deaths` (Data): weekly incidence per 100,000 by country, with the Hub ensemble's one-week-ahead LWIS as a strip below and Hub anomaly flags. Helpers `prep_ensemble_curves()`, `plot_ensemble_curves()`. The ensemble stays out of the analysis.
 - New supplement figure `fig-supp-relative-wis` (Estimates, model ranking): pairwise relative WIS scaled to the Hub baseline, on LWIS and on the natural scale per outcome, against each model's unadjusted and adjusted total effect. Helpers `relative_wis()`, `compare_relative_wis()`, `summarise_relative_wis()`, `plot_relative_wis()`.
 - Results: one sentence after the ranking comparison giving the rank correlation of relative WIS on LWIS with the adjusted and unadjusted effects. No refit.
 
