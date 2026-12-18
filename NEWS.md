@@ -3,6 +3,13 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: co-author update on changes since medRxiv
+
+`submission/development-since-first-submission.md`, `submission/pdf/development-since-first-submission.pdf`
+
+- Rewritten for co-authors who last saw the medRxiv version: what we need from them, the current approach, findings then and now, a table of each change with its reason, items open before resubmission, reviewer comments with status re-checked against the current text, and specifications tried and dropped.
+- Replaces the 25 August version, which predated the fixed structure effect, forecast week, model-by-outcome term, lagged covariates and continuous growth. No fit statistics reported.
+
 ## Unreleased: co-author comments (Kaitlyn Johnson)
 
 `report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `supplement/_sensitivity.qmd`, `report/references.bib`, `CLAUDE.md`, `README.md`
@@ -13,7 +20,7 @@ Newest first.
 - Results: why target week is not modelled; "earlier versions of this analysis" replaces "model versions" (also in the supplement covariate table caption).
 - Discussion: forecaster's dilemma explained as loss of propriety, with the growth example spelled out; target-date covariates can still serve explanation; model-importance reference added (`kim2026`).
 - Copyedits from tracked changes. Text only, no refit.
-- Authors: Kaitlyn Johnson added (held back on 15 December until the PR queue merged). Acknowledgements: NIHR HPRU funding sentence added (`report/manuscript.qmd`, `report/quarto/_references.qmd`).
+- Authors: Kaitlyn Johnson added (held back on 15 December until the PR queue merged). (`report/manuscript.qmd`). Funding goes in the PLOS submission form, not the manuscript (#239).
 
 ## Unreleased: ensemble time series and relative skill
 
