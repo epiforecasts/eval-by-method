@@ -251,7 +251,8 @@ relative_wis_comparison <- compare_relative_wis(results)
 #|   scale for cases and for deaths. Each point is a model, coloured by model
 #|   structure; the baseline is omitted. The performance ratio includes the
 #|   effect of the model's structure, averaged over the horizons and outcomes
-#|   it forecast.
+#|   it forecast. Each panel gives Kendall's rank correlation and the
+#|   number of models.
 #| fig-height: 9
 #| fig-width: 8
 

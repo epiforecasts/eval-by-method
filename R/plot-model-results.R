@@ -555,13 +555,17 @@ compare_relative_wis <- function(results,
            gamm = factor(gamm, levels = c("Unadjusted", "Adjusted")))
 }
 
-# Rank correlation between relative WIS and the GAMM effect, per score and
-# adjustment
+# Kendall's rank correlation between relative WIS and the GAMM effect, per
+# score and adjustment, with a Fisher z 95% CI as in summarise_ranks()
 summarise_relative_wis <- function(comparison) {
   comparison |>
     group_by(scores, gamm) |>
-    summarise(spearman = cor(log(relative_wis), total, method = "spearman"),
-              n = n(), .groups = "drop")
+    summarise(kendall = cor(relative_wis, total, method = "kendall"),
+              n = n(), .groups = "drop") |>
+    mutate(se = sqrt(0.437 / (n - 4)),
+           kendall_lo = tanh(atanh(kendall) - qnorm(0.975) * se),
+           kendall_hi = tanh(atanh(kendall) + qnorm(0.975) * se)) |>
+    select(-se)
 }
 
 plot_relative_wis <- function(comparison) {
@@ -571,7 +575,7 @@ plot_relative_wis <- function(comparison) {
     geom_point(aes(fill = Structure), shape = 21, colour = "white",
                size = 2.2) +
     geom_text(data = rho,
-              aes(label = paste0("Spearman ", round(spearman, 2),
+              aes(label = paste0("Kendall's tau ", sprintf("%.2f", kendall),
                                  ", n = ", n)),
               x = -Inf, y = Inf, hjust = -0.05, vjust = 1.3, size = 3,
               inherit.aes = FALSE) +

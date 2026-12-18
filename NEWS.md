@@ -9,7 +9,7 @@ Newest first.
 
 - New supplement figures `fig-supp-ensemble-cases` and `fig-supp-ensemble-deaths` (Data): weekly incidence per 100,000 by country, with the Hub ensemble's one-week-ahead LWIS as a strip below and Hub anomaly flags. Helpers `prep_ensemble_curves()`, `plot_ensemble_curves()`. The ensemble stays out of the analysis.
 - New supplement figure `fig-supp-relative-wis` (Estimates, model ranking): pairwise relative WIS scaled to the Hub baseline, on LWIS and on the natural scale per outcome, against each model's unadjusted and adjusted total effect. Helpers `relative_wis()`, `compare_relative_wis()`, `summarise_relative_wis()`, `plot_relative_wis()`.
-- Results: one sentence after the ranking comparison giving the rank correlation of relative WIS on LWIS with the adjusted and unadjusted effects. No refit.
+- Results: one sentence after the ranking comparison giving Kendall's rank correlation (with Fisher z 95% CI, as for the main ranking) of relative WIS on LWIS with the adjusted and unadjusted effects. No refit.
 
 ## Unreleased: text under the final model; forecast date in the DAG's forecast unit
 

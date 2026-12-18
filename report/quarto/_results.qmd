@@ -502,15 +502,15 @@ Ranking individual models by their performance before and after adjustment gave 
 #| label: results-relative-wis
 #| include: false
 
-relative_wis_rho <- compare_relative_wis(results) |>
+relative_wis_tau <- compare_relative_wis(results) |>
   summarise_relative_wis() |>
-  filter(scores == "LWIS, both outcomes") |>
-  select(gamm, spearman) |>
-  tibble::deframe() |>
-  round(2)
+  filter(scores == "LWIS, both outcomes")
+relative_wis_tau <- with(relative_wis_tau, setNames(
+  sprintf("%.2f (95%% CI %.2f-%.2f)", kendall, kendall_lo, kendall_hi),
+  gamm))
 ```
 
-Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Spearman correlation `r relative_wis_rho[["Adjusted"]]`, compared with `r relative_wis_rho[["Unadjusted"]]` before adjustment; Supplement).
+Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Kendall's rank correlation `r relative_wis_tau[["Adjusted"]]`, compared with `r relative_wis_tau[["Unadjusted"]]` before adjustment; Supplement).
 
 #### Model diagnostics and sensitivity
 
