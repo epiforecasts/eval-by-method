@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: PLOS CB submission-form statements
+
+`submission/plos-cb-statements.md`
+
+- Scaffold for the statements PLOS CB takes in the submission form, not the manuscript: financial disclosure (NIHR HPRU for KS, SA, SF; others to fill), competing interests (SF none, per #218), CRediT author contributions, an optional ethics sentence, and data availability with a placeholder for the new Zenodo release. Fields to complete in square brackets. No manuscript change, no render.
+
 ## Unreleased: ensemble time series and relative skill
 
 `R/analysis-supplement.R`, `R/plot-model-results.R`, `report/quarto/supplement/_data.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`
