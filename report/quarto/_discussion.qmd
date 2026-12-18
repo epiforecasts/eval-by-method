@@ -12,15 +12,15 @@ Our comparison did not show a statistical advantage, before or after adjustment.
 Semi-mechanistic models were worse than average with and without adjustment.
 This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
 
-The importance of the epidemic target is consistent with other evidence.
+The importance of accounting for the epidemic target is consistent with other evidence.
 Some pathogens and seasons may be intrinsically harder to forecast than others [@white2025; @bay2026], and predictability is limited, particularly around epidemic turning points [@castro2020; @scarpino2019].
 Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
 
 Recent evaluations have identified target characteristics, such as epidemic phase or dominant strain, as open questions in explaining when model types perform well [@hines2026; @qin2026].
 We note caution where these characteristics are only fully identified in retrospect, such as growth or peak.
-Assessing prospective forecasts against these risks biasing evaluation, known as the "forecaster's dilemma" [@lerch2017].
-For example, evaluating only the periods later identified as epidemic growth would overly reward models that always predict growth.
-Covariates measured at the target date describe the conditions a forecast turned out to face, which may help explain why models vary.
+Assessing prospective forecasts against these risks biasing evaluation, known as the "forecaster's dilemma" [@lerch2017], as the scoring rule is no longer proper once forecasts are selected on the outcome.
+For example, evaluating only the periods later identified as epidemic growth would overly reward models that always predict growth, whose errors in periods of decline would be excluded.
+Covariates measured at the target date describe the conditions a forecast turned out to face, which may help explain why models vary, and may justify their use for explanation even though the evaluation is then not proper.
 Covariates measured at or before the forecast date describe the conditions a team could anticipate, which better suits assessing predictive value, and so selecting or weighting models.
 In this case, as these conditions are known when a forecast is made, results could also be used to communicate when to expect less accurate forecasts.
 
@@ -68,7 +68,7 @@ Our framework could support forecast model development.
 Forecasters could account for varying target difficulty while testing influential choices in the forecasting process, such as key assumptions or choice of analytical implementation [@brockhaus2023; @funk2020]; how data latency or temporal granularity affect performance; or whether forecast skill improves over time [@bay2026].
 Forecast users who select or weight individual models by their past performance could also check whether rankings from unadjusted comparisons hold after adjusting for the targets each model forecast [@sherratt2023; @cramer2022].
 
-With substantial investment in Forecast Hubs [@rivers2019; @reich2022], there is growing interest in using their data to identify which parts of the forecasting process are associated with performance [@hines2026].
+With substantial investment in Forecast Hubs [@rivers2019; @reich2022], there is growing interest in using their data to identify which parts of the forecasting process are associated with performance [@hines2026; @kim2026].
 This effort is at risk from an opportunistic approach to recruiting modelling teams, as noted in similar multi-model climate ensembles [@tebaldi2007].
 This could be actively addressed in the design of collaborative infrastructure, by committing each participating forecaster to predicting the full set of targets.
 Meanwhile, encouraging methodological diversity [@dudley2025] would also widen the range of model structures available to compare.

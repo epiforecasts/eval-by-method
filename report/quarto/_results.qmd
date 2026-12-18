@@ -532,7 +532,7 @@ rq_sd_range <- function(group) {
 In our primary analysis, we noted some difficulty fitting to clustered data.
 This showed as randomised quantile residuals with heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution).
 While we modelled one Tweedie dispersion shared by all forecasts, the dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), affecting model fit.
-Residuals were also clustered by target week and forecast date, which our model does not account for (full diagnostics reported in Supplement).
+Residuals were also clustered by target week and forecast date, which our model does not account for; target difficulty enters the model through incidence, growth and variant phase rather than a term for each target week (full diagnostics reported in Supplement).
 
 ```{r}
 #| label: results-natural-scale
@@ -592,7 +592,7 @@ stopifnot(identical(natural_structure$group[excludes_1(natural_structure)],
 We repeated the analysis on the natural scale.
 Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
 Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged (semi-mechanistic `r semi_refit_range`).
-Reversing each covariate choice that differed between model versions produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
+Reversing each covariate choice that differed between earlier versions of this analysis produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
 Fitting model structure as a random effect, as in an earlier version, pulled every structure towards the average (semi-mechanistic `r ratio_txt(semi_random)`), because the variance between five structures is poorly estimated (Methods).
 We also considered alternative specifications of whether forecasts should share the effect of horizon.
 All sensitivity analyses are reported in the Supplement.

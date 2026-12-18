@@ -3,6 +3,17 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: co-author comments (Kaitlyn Johnson)
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_results.qmd`, `_discussion.qmd`, `supplement/_sensitivity.qmd`, `report/references.bib`, `CLAUDE.md`, `README.md`
+
+- Abstract: Kaitlyn's reword of the confounding sentence, "standardised format to public forecasting challenges", and "regression modelling approach". Copies in `CLAUDE.md` and `README.md` resynced.
+- Background: teams choose their targets ("ensemble of opportunity"); structure is often the only consistently documented feature; current practice includes mean or relative scores and minimum-participation thresholds (new reference `johnson2026`); a case-mix analogy and an example of selective submission; the proposed model named as applying the observational methods listed.
+- Methods: covariates chosen a priori, not by model selection; what "improve precision" means in the DAG caption; horizon smooth shared by both outcomes; pooled structure ratio averages cases and deaths equally.
+- Results: why target week is not modelled; "earlier versions of this analysis" replaces "model versions" (also in the supplement covariate table caption).
+- Discussion: forecaster's dilemma explained as loss of propriety, with the growth example spelled out; target-date covariates can still serve explanation; model-importance reference added (`kim2026`).
+- Copyedits from tracked changes. Text only, no refit.
+
 ## Unreleased: ensemble time series and relative skill
 
 `R/analysis-supplement.R`, `R/plot-model-results.R`, `report/quarto/supplement/_data.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`

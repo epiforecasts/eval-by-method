@@ -1,8 +1,8 @@
 Improving forecasting methods depends on evaluating and identifying which among many methodological choices influence resulting predictive accuracy.
-Recent investment in infectious disease modelling has enabled many modelling teams to contribute predictions for pre-specified targets, creating a potential dataset for this evaluation.
-However, when forecasting teams contribute opportunistically, comparisons between their forecasts are open to both bias and confounding by mixing the forecasting method with the difficulty of the forecast target.
+Recent investment in infectious disease modelling has enabled many modelling teams to contribute predictions for pre-specified targets in standardised format to public forecasting challenges, creating a potential dataset for this evaluation.
+However, when forecasting teams contribute opportunistically, comparisons between their forecasts are open to both bias and confounding, whereby the apparent effect of the forecasting method can be misconstrued due to uneven distribution in the difficulty of the forecast target across forecasting methods.
 With both high-dimensional data and potential selection effects, evaluation then requires suitable methods for adjustment.
-We propose a regression model that jointly adjusts for features of the forecast and its target together.
+We propose a regression modelling approach that jointly adjusts for features of the forecast and its target together.
 
 We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week, the forecast horizon, and differences between individual models.
