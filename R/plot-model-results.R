@@ -495,3 +495,91 @@ plot_model_structure <- function(results, ranks = rank_models(results)) {
     patchwork::plot_layout(heights = c(1.1, 1)) +
     patchwork::plot_annotation(tag_levels = "A")
 }
+
+
+# Standard-practice comparison ----
+# Pairwise relative WIS, as Forecast Hubs report it (Cramer et al. 2022;
+# Sherratt et al. 2023): for each pair of models, the ratio of their mean WIS
+# on the targets both forecast; each model's geometric mean of those ratios,
+# divided by the baseline's. Below 1 is better than the baseline.
+# scoringutils has no exported constructor for a scores object read from disk;
+# new_scores() sets the class and metric attribute. Every column other than
+# model and wis is the forecast unit.
+relative_wis <- function(scores, baseline = "EuroCOVIDhub-baseline") {
+  scores <- scoringutils:::new_scores(data.table::as.data.table(scores),
+                                      metrics = "wis")
+  scoringutils::get_pairwise_comparisons(scores, baseline = baseline) |>
+    as_tibble() |>
+    distinct(Model = model, relative_wis = wis_scaled_relative_skill)
+}
+
+# Relative WIS on LWIS, both outcomes pooled as in the GAMM, and on
+# natural-scale WIS per outcome, as in Sherratt et al. 2023, for the models in
+# the GAMM. Joined to each model's unadjusted and adjusted total effect
+# (model_total_effects()). The baseline, at 1 by construction, is dropped.
+compare_relative_wis <- function(results,
+                                 baseline = "EuroCOVIDhub-baseline") {
+  effects <- model_total_effects(results) |>
+    select(Model = group, gamm = model, total)
+  raw <- c(Cases = "case", Deaths = "death") |>
+    map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
+                             show_col_types = FALSE)) |>
+    list_rbind(names_to = "epi_target") |>
+    filter(model %in% effects$Model, !is.na(wis)) |>
+    select(epi_target, location, target_end_date, horizon, model, scale, wis)
+  stopifnot(baseline %in% raw$model)
+
+  rel_log <- raw |>
+    filter(scale == "log") |>
+    select(-scale) |>
+    relative_wis(baseline = baseline) |>
+    mutate(scores = "LWIS, both outcomes")
+  rel_natural <- raw |>
+    filter(scale == "natural") |>
+    select(-scale) |>
+    split(~epi_target) |>
+    map(\(x) relative_wis(x, baseline = baseline)) |>
+    list_rbind(names_to = "outcome") |>
+    mutate(scores = paste("Natural-scale WIS,", outcome)) |>
+    select(-outcome)
+  rel <- bind_rows(rel_log, rel_natural)
+  stopifnot(all(abs(rel$relative_wis[rel$Model == baseline] - 1) < 1e-9))
+
+  structures <- results$data |>
+    distinct(Model = as.character(Model), Structure)
+  rel |>
+    filter(Model != baseline) |>
+    inner_join(effects, by = "Model", relationship = "many-to-many") |>
+    left_join(structures, by = "Model") |>
+    mutate(scores = factor(scores, levels = unique(rel$scores)),
+           gamm = factor(gamm, levels = c("Unadjusted", "Adjusted")))
+}
+
+# Rank correlation between relative WIS and the GAMM effect, per score and
+# adjustment
+summarise_relative_wis <- function(comparison) {
+  comparison |>
+    group_by(scores, gamm) |>
+    summarise(spearman = cor(log(relative_wis), total, method = "spearman"),
+              n = n(), .groups = "drop")
+}
+
+plot_relative_wis <- function(comparison) {
+  rho <- summarise_relative_wis(comparison)
+  ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
+  ggplot(comparison, aes(x = log(relative_wis), y = exp(total))) +
+    geom_point(aes(fill = Structure), shape = 21, colour = "white",
+               size = 2.2) +
+    geom_text(data = rho,
+              aes(label = paste0("Spearman ", round(spearman, 2),
+                                 ", n = ", n)),
+              x = -Inf, y = Inf, hjust = -0.05, vjust = 1.3, size = 3,
+              inherit.aes = FALSE) +
+    scale_structure("fill") +
+    scale_x_continuous(breaks = log(ratio_breaks), labels = ratio_breaks) +
+    scale_y_log10() +
+    facet_grid(scores ~ gamm, scales = "free") +
+    labs(x = "Relative WIS, scaled to the baseline (log axis)",
+         y = "GAMM performance ratio (log axis)", fill = NULL) +
+    theme(legend.position = "bottom", strip.background = element_blank())
+}

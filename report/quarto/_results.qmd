@@ -498,6 +498,20 @@ fmt_kendall <- function(x) {
 Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-structure D).
 `r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-structure D; Supplement).
 
+```{r}
+#| label: results-relative-wis
+#| include: false
+
+relative_wis_rho <- compare_relative_wis(results) |>
+  summarise_relative_wis() |>
+  filter(scores == "LWIS, both outcomes") |>
+  select(gamm, spearman) |>
+  tibble::deframe() |>
+  round(2)
+```
+
+Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Spearman correlation `r relative_wis_rho[["Adjusted"]]`, compared with `r relative_wis_rho[["Unadjusted"]]` before adjustment; Supplement).
+
 #### Model diagnostics and sensitivity
 
 ```{r}

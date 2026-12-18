@@ -152,3 +152,45 @@ theme(legend.position = "none")
 
 plot_error_vs_obs_hex(scores)
 ```
+
+## Observed incidence and ensemble performance
+
+The Hub ensemble is not part of the analysis, but it forecast almost every target, so its score shows which weeks were hard to forecast in the same way across countries.
+Reporting stops are weeks reported as zero after four weeks with a median of at least 10, and the zero weeks that follow them.
+
+```{r}
+#| label: supplement-ensemble-curves-data
+#| include: false
+
+ensemble_curves <- prep_ensemble_curves()
+stops_flagged <- ensemble_curves$stops |>
+  semi_join(ensemble_curves$hub,
+            by = c("epi_target", "location", "target_end_date"))
+```
+
+Of `r nrow(ensemble_curves$stops)` reporting-stop weeks in the study period, `r nrow(stops_flagged)` were flagged as anomalies by the Hub, which flagged revisions of more than 5% in later data releases.
+
+```{r}
+#| label: fig-supp-ensemble-cases
+#| fig-cap: >-
+#|   Weekly COVID-19 cases per 100,000 population by country (line), with the
+#|   Hub ensemble's LWIS for its one-week-ahead forecast of each week (strip
+#|   below; darker is a higher score, blank is no forecast). Red crosses mark
+#|   reporting stops; grey ticks mark weeks flagged as anomalies by the Hub.
+#| fig-height: 11
+#| fig-width: 9
+
+plot_ensemble_curves(ensemble_curves, "Cases")
+```
+
+```{r}
+#| label: fig-supp-ensemble-deaths
+#| fig-cap: >-
+#|   Weekly COVID-19 deaths per 100,000 population by country, with the Hub
+#|   ensemble's one-week-ahead LWIS, reporting stops and Hub anomaly flags, as
+#|   in @fig-supp-ensemble-cases.
+#| fig-height: 11
+#| fig-width: 9
+
+plot_ensemble_curves(ensemble_curves, "Deaths")
+```
