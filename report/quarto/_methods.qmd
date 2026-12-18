@@ -137,6 +137,11 @@ We report each categorical effect as a ratio, giving the exponentiated effect, w
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
 
+We ranked individual models by their performance before and after adjustment.
+The unadjusted rank came from a model containing individual model alone, and the adjusted rank from each model's effect plus that of its structure in the fully adjusted model, averaged over the horizons and outcomes it forecast.
+We compared the two rankings with Kendall's rank correlation $\tau$, with a 95% CI from its Fisher z-transformation [@fieller1957].
+$\tau$ is the proportion of pairs of models that both rankings put in the same order, minus the proportion they put in opposite orders: 0 if the rankings were unrelated, and 1 if they were identical.
+
 #### Sensitivity analysis
 
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.

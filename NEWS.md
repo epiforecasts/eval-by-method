@@ -3,6 +3,19 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: model structure figure redrawn
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `slides/lab-meeting.qmd`
+
+- `fig-model-structure` redrawn in three panels, stacked: (A) density of LWIS for each structure, height by the square root of its number of forecasts, with each model's mean LWIS (point, area by forecasts) and each structure's mean (diamond) on the baseline; (B) the adjusted structure effects with 95% CI, as in `tbl-structure`; (C) each model's own adjusted effect, a ratio to its structure, with point area as in A. B and C share the ratio axis. Replaces the boxplots, the unadjusted model panel and the dashed line at the geometric average of the structures.
+- A shows the selection problem: a structure's mean weights its models by their number of forecasts, so the diamond sits on the largest models.
+- `plot_model_structure()` now takes `results`. `model_total_effects()` is kept for the text.
+- The figure moved from "Remaining between-model variation" to follow `tbl-structure` in "Effect of model structure", as it starts from raw performance. Cross-references now name panels B and C. Caption rewritten for the new panels; no other prose changed.
+- Panel D added to `fig-model-structure`: each model's rank before and after adjustment as a slope chart, with models that moved two or more quartiles coloured by structure. The separate rank figure (old Fig 5) is gone; the rank sentences cite Fig 4D. The forest plot of adjusted ratios per model (old Fig 5A) moved to the Supplement as `fig-supp-model-effects`. `plot_model_variation()` removed; `plot_model_ranks()` kept for the lab-meeting slides.
+- Ranks now compare like with like: the adjusted rank orders each model's own effect plus its structure's (`total` from `model_total_effects()`), so adjustment removes only target difficulty. `rank_models()` takes `results`. Kendall's tau 0.23 rather than 0.21 with own effect alone.
+- Rankings compared by Kendall's tau, with a 95% CI from its Fisher z-transformation (Fieller, Hartley and Pearson 1957, added to the bibliography), in place of the Spearman correlation: tau has a direct reading as the share of pairs of models ordered the same way minus the share reversed. `summarise_ranks()` returns `kendall` and `kendall_ci`; `spearman` kept for the slides. Methods paragraph added and the Results sentence reports tau. The supplement's ranking sentence now says the adjusted rank includes the structure effect.
+- Model points are colour only, filled circles with a white edge as in Fig 4, in `plot_models()` and `plot_model_ranks()`. `scale_structure_shape()` removed.
+
 ## Unreleased: sensitivity refits under the final model
 
 `R/sensitivity/check-covariates.R`, `output/sensitivity/`, `output/diagnostics/`

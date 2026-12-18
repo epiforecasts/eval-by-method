@@ -293,7 +293,7 @@ by_target_range <- sprintf("%.2f to %.2f",
 
 ```
 
-After adjustment, no model structure was clearly different from the average (@tbl-structure).
+After adjustment, no model structure was clearly different from the average (@tbl-structure; @fig-model-structure B).
 The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
 This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
 Effects of model structure on cases and on deaths separately `r if (by_target_span) "also had intervals spanning 1" else "did not all have intervals spanning 1"` (ratios `r by_target_range`; Supplement).
@@ -309,6 +309,32 @@ Effects of model structure on cases and on deaths separately `r if (by_target_sp
 #|   95% CI = 95% confidence interval.
 
 print_table2(results$effects)
+```
+
+```{r}
+#| label: fig-model-structure
+#| fig-cap: >-
+#|   Performance by model structure across all forecasts, and for individual models after adjustment.
+#|   (A) 207,905 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
+#|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
+#|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.5%) are not shown in the densities but are included in the means.
+#|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
+#|   A ratio below 1 indicates better-than-average performance.
+#|   (C) Adjusted effect of each of 48 individual models, as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
+#|   Point area as in (A).
+#|   (D) Rank of each model (1 = best) before adjustment, from a univariate model containing only model identity, and after, from its effect in (C) multiplied by that of its structure in (B).
+#|   Coloured lines mark models that moved two or more quartiles of rank, with grey horizontal lines at the quartiles.
+#| fig-height: 8
+#| fig-width: 10.5
+
+# the caption states these
+wis <- results$data$wis
+stopifnot(nrow(results$data) == 207905,
+          n_distinct(results$data$Model) == 48,
+          round(100 * mean(wis == 0), 1) == 0.3,
+          # plot_model_structure() crops panel A to 0.002-5
+          round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
+plot_model_structure(results)
 ```
 
 #### Epidemic context of forecast performance
@@ -377,7 +403,7 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
           all(one_sided$Structure == "Judgement"))
 ```
 
-We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure).
+We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
@@ -386,52 +412,19 @@ In our sample, a model's performance had little association with its structure.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
 
 ```{r}
-#| label: fig-model-structure
-#| fig-cap: >-
-#|   Performance by model structure across all forecasts, and for individual models before and after adjustment.
-#|   (A) 207,905 forecast scores (LWIS, where lower is better performance).
-#|   Diamonds show the mean for each model structure, with a dashed line at the geometric average of the five structures.
-#|   (B) 48 individual models' expected LWIS for their forecasts, as a ratio to the average across models.
-#|   A ratio below 1 indicates better-than-average performance.
-#|   Unadjusted effect from a univariate regression on model, akin to comparing each model's mean LWIS.
-#|   (C) As B, from the fully adjusted model.
-#|   Ratios are still to the average across all models, and combine the effects of the individual model and its structure (as in @tbl-structure).
-#|   Boxplots show the median and interquartile range, with box height proportional to the square root of the number of forecasts (A) or models (B, C).
-#|   In (A), 1% of forecasts beyond the whiskers, and 0.3% of forecasts with an LWIS of 0, are not shown but are included in the means.
-#| fig-height: 4
-#| fig-width: 11
-
-# the caption states these
-stopifnot(nrow(results$data) == 207905,
-          n_distinct(results$data$Model) == 48,
-          mean(results$data$wis == 0) < 0.01)
-plot_model_structure(results$data, model_effects)
-```
-
-```{r}
 #| label: results-ranks
 #| include: false
 
-ranks <- rank_models(results$effects)
+ranks <- rank_models(results)
 rank_summary <- summarise_ranks(ranks)
+fmt_kendall <- function(x) {
+  sprintf("%.2f (95%% CI %.2f-%.2f)", x$kendall,
+          x$kendall_ci[1], x$kendall_ci[2])
+}
 ```
 
-Ranking individual models by their performance before and after adjustment gave a Spearman correlation of `r round(rank_summary$spearman, 2)` (@fig-model-variation).
-`r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-variation B; Supplement).
-
-```{r}
-#| label: fig-model-variation
-#| fig-cap: >-
-#|   Individual models differed in performance after adjustment.
-#|   (A) Adjusted performance ratio (95% CI) for each model, ordered by effect and labelled by the model's unadjusted rank.
-#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast).
-#|   This multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted as in @tbl-structure.
-#|   (B) Rank of each model before and after adjustment, with the diagonal marking no change in rank and grey lines marking rank quartiles, coloured by model structure.
-#| fig-height: 8
-#| fig-width: 11
-
-plot_model_variation(results$effects, ranks = ranks)
-```
+Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-structure D).
+`r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-structure D; Supplement).
 
 #### Model diagnostics and sensitivity
 

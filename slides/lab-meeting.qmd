@@ -45,7 +45,7 @@ n_forecasts <- nrow(scores)
 structure_n <- scores |> distinct(Model, Structure) |> count(Structure)
 n_rare <- sum(structure_n$n[structure_n$Structure %in% c("Judgement", "Agent-based")])
 
-ranks <- rank_models(results$effects)
+ranks <- rank_models(results)
 rank_summary <- summarise_ranks(ranks)
 ```
 

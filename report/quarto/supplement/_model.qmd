@@ -7,44 +7,31 @@ The second substantially revised the aim and scope:
 - Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
 - More extensive model checking and diagnostics to address highly skewed residuals
 
-See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
-
 ## Covariate selection
 
-We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1), and treat this work as exploratory rather than confirmatory.
+We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1).
 The joint model adjusts for:
 
 - Target features: `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
 - Individual model, as a clustering term: `Model`
 
-We do not adjust for whether a model forecast for one or many countries: it is defined by which targets each model submitted, so it is part of the selection rather than a feature of the model.
-The diagram assumes that submission did not depend on a model's recent performance or on the expected difficulty of a target (main text, Discussion).
-The interaction between model structure and epidemiological outcome is effect modification rather than confounding, so it does not appear in the diagram and does not change the adjustment set.
+### Interactions
 
-## Why no separate structure main effect
+- Horizon: We specify one horizon curve shared by all models, `s(Horizon, k = 4)`.
+  We also include a factor smooth giving each model its own deviation from it, `s(Horizon, Model, k = 4, bs = "fs")`.
+- Outcome: We give a random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`.
+  This lets a model perform differently for cases and deaths.
 
-The crossed term `s(Method, Epi_target, bs = "re")` is an unconstrained zero-mean effect over all structure-by-outcome cells, so its average across outcomes is what a structure main effect would represent.
-With both terms in the model and both penalised, the division between them follows the relative variance estimates rather than the data: fitted together, `mgcv` gave the main effect 0.001 effective degrees of freedom against 4.9 for the crossed term, and dropping it left the fit and residuals unchanged.
-We therefore fit the crossed term alone and recover the pooled per-structure effect as the average of a structure's two cells.
-
-The same aliasing applies to the epidemiological outcome, whose main effect is the average of the crossed effects within an outcome.
-In the fitted model the crossed effects average to zero within each outcome to numerical precision, so the whole deaths-versus-cases difference sits in the fixed coefficient.
-This is emergent rather than imposed: the smooth retains all ten coefficients, so no centring constraint was applied.
-We did not treat the outcome as a random effect, which with two levels gives no basis for estimating a variance and would shrink a large, well-identified contrast toward zero.
-
-## Forecast horizon and individual models
-
-Performance is known to worsen with horizon, so the model includes one horizon curve shared by all models, `s(Horizon, k = 4)`, and a factor smooth giving each model its own deviation from it, `s(Horizon, Model, k = 4, bs = "fs")`.
-The factor smooth penalises each model's whole deviation, including its level and slope, towards zero.
-It therefore also carries the individual model effect, and there is no separate `s(Model, bs = "re")`: with both terms, a model's level would be split between them by the relative variance estimates.
-A random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`, lets a model perform differently for cases and deaths, so that difference is not attributed to its structure's effect for that outcome.
-A model's level is carried by both this term and the factor smooth, and with both penalised its division between them follows the relative variance estimates, so we report only their sum.
-We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, so no model is judged on horizons or outcomes it did not forecast.
+We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast (so no model is judged on horizons or outcomes it did not forecast).
 The same effect at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
 
-Alternative specifications on a reduced model are compared in [`R/sensitivity/check-horizon-spec.qmd`]{.content-visible when-format="pdf"}[[Sensitivity: horizon](../../R/sensitivity/check-horizon-spec.html)]{.content-visible unless-format="pdf"}.
+See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
 
 ## Model fitting {#model-fitting}
+
+We used the `mgcv` package v1.9-4 using R 4.5, with the formula:
+
+`r paste(deparse(results$formula), collapse = " ")`
 
 LWIS was strongly right-skewed across all forecasts, but much of this skew comes from differences in expected score between forecasts, which the log link and covariates model.
 The error family describes the spread of each score around its expected value, which we checked with randomised quantile residuals (@fig-supp-rq).
@@ -63,9 +50,8 @@ tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
 
 We compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
 Both allow the spread of scores to grow with the expected score.
-`mgcv` restricts the Tweedie power parameter to $1 < p < 2$, and the estimate ($p$ = `r round(tweedie_p, 2)`) sits near the top of that range, so the data are asking for a variance function close to the Gamma ($p = 2$).
-The two fit these data almost identically, and both converge.
-We report the Tweedie fit because a Gamma has no support at zero: fitting it requires adding a constant to every score, which displaces the forecasts that score exactly zero to a value set by the size of that constant.
+We report the Tweedie fit because a Gamma has no support at zero.
+Fitting to a Gamma requires adding a constant to every score, which displaces the forecasts that score exactly zero.
 
 ```{r}
 #| label: tbl-supp-family-comparison
@@ -111,13 +97,9 @@ fmt_arm <- function(arm, col, digits) {
 }
 ```
 
-The `r sum(results$data$wis == 0)` forecasts scoring exactly zero (`r round(100 * mean(results$data$wis == 0), 2)`%) are perfect predictions of zero-incidence targets, almost all deaths in the smallest countries.
-With the power estimated near 2, the fit admits these zeros but predicts very few of them, so they sit in the far lower tail of the residuals.
-Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`), so the choice is not consequential; we prefer the specification that represents the scores as they are.
+Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`).
 
-We used the `mgcv` package v1.9-4 using R 4.5, with the formula:
-
-`r paste(deparse(results$formula), collapse = " ")`
+### Model checks
 
 We assessed model fit visually by plotting observed against fitted values and inspecting residuals in Q-Q and histogram plots.
 
@@ -139,9 +121,7 @@ plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
              scale_label = "LWIS")
 ```
 
-### Model checks
-
-We assessed model fit with randommised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
+We assessed model fit with randomised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
 This suggested appropriate fit across the distribution of scores (@fig-supp-rq), except for scores of exactly zero, which were underestimated by the fitted Tweedie (power near 2; @tbl-supp-zeros).
 We noted 555 (0.27%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
 
@@ -223,7 +203,6 @@ We checked for concurvity (how far each smooth is reproduced by another term).
 #| label: tbl-supp-concurvity
 #| tbl-cap: >-
 #|   Pairwise concurvity (worst-case estimate) between the incidence and growth smooths and the other target-level terms.
-#| #|   Each value is the larger of the two directions: how far one term can be reproduced by the other, from 0 (none) to 1.
 
 conc <- results$checks$concurvity
 pair_conc <- function(a, b) max(conc[a, b], conc[b, a])
