@@ -19,7 +19,23 @@ Deaths per 100,000 were below 1 in most country-weeks, where log(x + 1) is nearl
 
 ### Natural scale WIS
 
+```{r}
+#| label: supplement-natural-setup
+#| include: false
+
+results_natural <- readRDS(here("output", "natural", "results.rds"))
+natural_structure <- filter(results_natural$effects, model == "Adjusted",
+                            group_var == "Structure")
+# The text states semi-mechanistic is the only structure excluding 1
+stopifnot(identical(
+  natural_structure$group[natural_structure$lower_2.5 > 0 |
+                            natural_structure$upper_97.5 < 0],
+  "Semi-mechanistic"))
+semi_natural <- filter(natural_structure, group == "Semi-mechanistic")
+```
+
 We repeated the analysis with WIS on the natural scale (incidence per 100,000 population, not log-transformed).
+Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r with(semi_natural, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`).
 
 ```{r}
 #| label: tbl-supp-natural-scale
@@ -28,7 +44,6 @@ We repeated the analysis with WIS on the natural scale (incidence per 100,000 po
 #|   main text Table 2, where a ratio below 1 indicates better-than-average
 #|   performance. 95% CI = 95% confidence interval.
 
-results_natural <- readRDS(here("output", "natural", "results.rds"))
 print_table2(results_natural$effects)
 ```
 
@@ -142,7 +157,7 @@ knitr::include_graphics(here("output", "sensitivity", "anomalies", "log",
 
 ### Covariate and horizon choices
 
-Earlier versions of the model adjusted for different covariates and specified the horizon term differently.
+Earlier versions of the model adjusted for different covariates, specified model structure as a random effect, and specified the horizon term differently.
 Each choice reflects a different assumption about what links model structure to the difficulty of the targets forecast, or about how models differ across horizons (@tbl-supp-covariate-choices).
 We refitted the primary model with each choice reversed in turn, holding everything else fixed (@tbl-supp-covariate-effects).
 The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by = Model, bs = "sz")`, but `mgcv` ignores `bs = "sz"` with `by =`, so it fitted a separate curve for each model with no shared curve; we refitted that term.
@@ -153,6 +168,7 @@ The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by
 | Categorical trend in place of growth | Difficulty depends on whether incidence was rising, stable or falling (±5%), not on how fast | Continuous growth, one curve per outcome: keeps the rate of change and avoids a fixed cut-off |
 | Remove variant phase | Incidence and growth already carry what variant phase adds | Adjusted for, added at peer review: variants changed transmission and reporting in ways recent incidence need not show |
 | One effect per model structure | A structure performs the same relative to others for cases and deaths | One effect per structure and outcome, since a single effect would average opposite differences towards zero |
+| Random effect of structure by outcome | The five structures are a sample from a population of structures, partially pooled towards a common distribution | Fixed effect for each structure and outcome: the five structures were defined before models were allocated to them, and the variance between five structures is poorly estimated (Methods) |
 | Remove model by outcome | An individual model performs the same relative to others for cases and deaths | One effect per model and outcome, so a model's own difference between cases and deaths is not attributed to its structure |
 | Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons |
 
@@ -205,10 +221,30 @@ separate_rho_all4 <- inner_join(
 ) |>
   filter(group %in% models_all_horizons) |>
   with(cor(value.x, value.y, method = "spearman"))
+
+# Semi-mechanistic ratio in each reversal; the text states it is the only
+# structure excluding 1 in every reversal, and that no structure excludes 1
+# with structure as a random effect
+excludes_1 <- function(x) x$lower_2.5 > 0 | x$upper_97.5 < 0
+stopifnot(all(map_lgl(covariate_fits[is_reversal], \(x) {
+  identical(x$structure$group[excludes_1(x$structure)], "Semi-mechanistic")
+})))
+semi_reversal <- map_dbl(covariate_fits[is_reversal], \(x) {
+  x$structure$value[x$structure$group == "Semi-mechanistic"]
+})
+semi_reversal_range <- sprintf("%.2f to %.2f", exp(min(semi_reversal)),
+                               exp(max(semi_reversal)))
+structure_random <- covariate_fits[["structure-random"]]$structure
+stopifnot(!any(excludes_1(structure_random)))
+semi_random <- filter(structure_random, group == "Semi-mechanistic")
 ```
 
-Reversing any one covariate choice changed no structure's adjusted ratio by more than `r round(max(covariate_max_shift[is_reversal]) * 100)`%, every interval still spanned 1, and the Spearman correlation of individual model effects with the primary fit was at least `r sprintf("%.2f", min(covariate_rho[is_reversal]))`.
+Reversing any one covariate choice changed no structure's adjusted ratio by more than `r round(max(covariate_max_shift[is_reversal]) * 100)`%, and semi-mechanistic models remained the only structure whose interval excluded 1 (ratios `r semi_reversal_range`), and the Spearman correlation of individual model effects with the primary fit was at least `r sprintf("%.2f", min(covariate_rho[is_reversal]))`.
 Adding single or multi-country changed no estimate, because its effect was shrunk to zero: it is constant within each model, so the individual-model term already carries it.
+
+With model structure as a random effect, the five structures were pulled towards the average and no interval excluded 1 (semi-mechanistic `r with(semi_random, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`; largest change in any ratio `r round(covariate_max_shift[["structure-random"]] * 100)`%).
+The variance between five structures is poorly estimated, so the estimates shrink strongly and the intervals are conditional on that variance; this is why we fitted structure as a fixed effect (Methods).
+Individual model effects correlated at `r sprintf("%.2f", covariate_rho[["structure-random"]])` with the primary fit.
 
 With a separate horizon curve for each model, structure ratios changed by at most `r round(covariate_max_shift[["horizon-separate"]] * 100)`%.
 Individual model effects correlated at `r sprintf("%.2f", separate_rho_all4)` with the primary fit among the `r length(models_all_horizons)` models forecasting all four horizons, and at `r sprintf("%.2f", covariate_rho[["horizon-separate"]])` overall.
@@ -290,7 +326,7 @@ Covariates in the target week adjust for the difficulty a target turned out to h
 The two measures of incidence were closely correlated (Spearman correlation `r timing_range(timing_agree$incidence)` across horizons), and variant phase agreed for `r timing_range(timing_agree$variant, "%.0f")`% of forecasts, falling with horizon.
 Growth differed most: growth before the forecast date was only weakly correlated with growth to the target week, from `r sprintf("%.2f", timing_agree$growth[1])` at one week ahead to `r sprintf("%.2f", timing_agree$growth[4])` at four weeks.
 Effects of model structure were essentially unchanged (@fig-supp-covariate-timing).
-Intervals for all structures included 1, although only just for semi-mechanistic models (ratio `r format_ratio(semi_target$value, semi_target$lower_2.5, semi_target$upper_97.5)`).
+Semi-mechanistic models remained the only structure whose interval excluded 1 (ratio `r format_ratio(semi_target$value, semi_target$lower_2.5, semi_target$upper_97.5)`).
 The Spearman correlation of individual model effects with the primary fit was `r round(timing_rho, 2)`.
 
 ```{r}

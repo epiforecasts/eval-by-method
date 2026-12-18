@@ -12,7 +12,7 @@ The second substantially revised the aim and scope:
 We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1).
 The joint model adjusts for:
 
-- Target features: `EpiTarget`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
+- Target features: `EpiTarget`, `ForecastWeek`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
 - Individual model, as a clustering term: `Model`
 
 ### Interactions
@@ -21,6 +21,33 @@ The joint model adjusts for:
   We also include a factor smooth giving each model its own deviation from it, `s(Horizon, Model, k = 4, bs = "fs")`.
 - Outcome: We give a random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`.
   This lets a model perform differently for cases and deaths.
+
+### Model structure as a fixed effect
+
+Model structure enters as a fixed effect for each combination of structure and epidemiological outcome, `Structure * Epi_target`.
+Both factors use sum-to-zero coding, so each structure's coefficient is its difference from the unweighted average of the five structures, and the outcome coefficient is the overall difference between deaths and cases.
+The pooled effect of a structure is the equal average of its two outcome effects, which equals its main-effect coefficient.
+We read both from the model's design matrix, so the results do not depend on the coding, and take intervals from the covariance matrix of the fitted model.
+The unadjusted effect is the same fixed effect fitted alone (`wis ~ Structure`), coded in the same way, so the unadjusted and adjusted ratios share one reference; its intervals treat forecasts as independent.
+The random-effect version is a sensitivity analysis ([[Sensitivity analyses, covariate and horizon choices](#covariate-and-horizon-choices)]{.content-visible when-format="pdf"}[[Sensitivity analyses, covariate and horizon choices](sensitivity.html#covariate-and-horizon-choices)]{.content-visible unless-format="pdf"}).
+
+### Forecast week
+
+```{r}
+#| label: supplement-forecast-week-text
+#| include: false
+
+forecast_week_wide <- results$forecast_week |>
+  select(ForecastWeek, Epi_target, value) |>
+  pivot_wider(names_from = Epi_target, values_from = value)
+forecast_week_rho <- with(forecast_week_wide,
+                          cor(Cases, Deaths, use = "complete.obs"))
+```
+
+The model has a random effect for each forecast week and outcome, `s(ForecastWeek, Epi_target, bs = "re")`: one effect for each of `r nrow(results$forecast_week)` weeks and outcomes, shared by all countries.
+Teams chose when to forecast and structures forecast at different times (covariate balance table), so this compares forecasts made in the same week.
+We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome because weekly variation in cases and deaths is only weakly correlated (`r sprintf("%.2f", forecast_week_rho)` between the fitted weekly effects).
+The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimates](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
 
 We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast (so no model is judged on horizons or outcomes it did not forecast).
 The same effect at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
@@ -210,7 +237,17 @@ fit_obs |>
   kable_styling(full_width = FALSE)
 ```
 
-We also checked our choice of basis size for continuous smooths on incidence and growth, with little difference between k=10 or k=20 (k-index 0.82-0.83).
+```{r}
+#| label: supplement-k-text
+#| include: false
+
+k_check <- results$checks$k
+k_index <- function(term) sprintf("%.2f", k_check[term, "k-index"])
+k_edf <- function(term) sprintf("%.1f", k_check[term, "edf"])
+```
+
+We also checked our choice of basis size for continuous smooths on incidence and growth (@tbl-supp-k-check).
+The k-index was `r k_index("s(Incidence):Epi_targetCases")` for incidence and `r k_index("s(Growth):Epi_targetCases")` for growth, and the case incidence and growth smooths used nearly all their basis functions (effective degrees of freedom `r k_edf("s(Incidence):Epi_targetCases")` and `r k_edf("s(Growth):Epi_targetCases")` of `r k_check["s(Incidence):Epi_targetCases", "k'"]`).
 
 ```{r}
 #| label: tbl-supp-k-check
