@@ -9,22 +9,19 @@
 #   Target data.
 #
 # Selection: each producer chose its forecast units (country, horizon,
-# outcome), and each unit has its own epidemic. So Model structure <- Forecast
-# producer -> Forecast unit -> Epidemic dynamics -> ... -> performance links
-# structure to how hard its targets were. Adjusting for the forecast unit
-# closes this path.
-#
-# Timing: each producer also chose when to forecast, and participation over
-# time differed by structure (Supplement, covariate balance). So Model
-# structure <- Forecast producer -> Forecast date -> Epidemic dynamics -> ...
-# -> performance links structure to the epidemic conditions it forecast in.
-# Forecast date is not adjusted for directly.
+# outcome, forecast date), and each unit has its own epidemic. Participation
+# over time differed by structure (Supplement, covariate balance). So Model
+# structure <- Forecast producer -> Forecast unit -> Epidemic dynamics -> ...
+# -> performance links structure to how hard its targets were. Adjusting for
+# the forecast unit closes this path. The model adjusts for each part of the
+# unit additively (country, horizon, outcome, forecast week by outcome), not
+# for their combinations.
 #
 # Proxies: target characteristics (incidence, growth, variant phase) are read
 # from the observation process in the week ending eight days before the forecast
-# date. They measure the epidemic dynamics on the timing path, so adjusting for
-# them closes it in part: they act as proxies for target difficulty, reducing
-# bias as well as narrowing uncertainty.
+# date. They measure the epidemic dynamics of each target, so they act as
+# proxies for target difficulty, which may reduce bias left by the additive
+# adjustment for the unit as well as narrow uncertainty.
 #
 # Forecasting process: what an individual model does beyond its structure. The
 # individual-model term pools these differences and assumes they are unrelated
@@ -48,7 +45,7 @@ library(dplyr)
 
 # Positions: forecasting on the top row, epidemic and observation on the
 # bottom row; the latent forecasting process above and the measured target
-# characteristics below mirror each other; forecast date sits between the rows.
+# characteristics below mirror each other.
 # dagitty's y axis points down.
 dag <- dagitty('
 dag {
@@ -57,7 +54,6 @@ dag {
 Forecast [pos="5.6,0"]
 "Forecast performance" [outcome,pos="8.4,0"]
 "Forecasting process" [latent,pos="4.2,-1.25"]
-"Forecast date" [pos="1.4,1"]
 "Forecast unit" [adjusted,pos="0,2"]
 "Epidemic dynamics" [latent,pos="2.8,2"]
 "Observation process" [latent,pos="5.6,2"]
@@ -66,8 +62,6 @@ Forecast [pos="5.6,0"]
 "Forecast producer" -> "Model structure"
 "Forecast producer" -> "Forecasting process"
 "Forecast producer" -> "Forecast unit"
-"Forecast producer" -> "Forecast date"
-"Forecast date" -> "Epidemic dynamics"
 "Model structure" -> Forecast
 "Forecasting process" -> Forecast
 Forecast -> "Forecast performance"
@@ -81,17 +75,15 @@ Forecast -> "Forecast performance"
 ')
 
 # adjustmentSets(dag) is empty: Producer -> Forecasting process cannot be
-# blocked. Given the forecast unit, target characteristics are not d-separated
-# from structure, because of the timing path: dseparated(dag, "Target
-# characteristics", "Model structure", "Forecast unit") is FALSE, and TRUE
-# once "Forecast date" is added to the conditioning set.
+# blocked. Given the forecast unit, target characteristics are d-separated from
+# structure: dseparated(dag, "Target characteristics", "Model structure",
+# "Forecast unit") is TRUE.
 
 dag_roles <- c(
   "Model structure" = "Exposure",
   "Forecast performance" = "Outcome",
   "Forecast unit" = "Adjusted for confounding",
   "Target characteristics" = "Adjusted as proxy",
-  "Forecast date" = "Observed",
   "Forecast" = "Observed",
   "Target data" = "Observed",
   "Forecast producer" = "Latent",
@@ -104,8 +96,7 @@ role_levels <- c("Exposure", "Outcome", "Adjusted for confounding",
 dag_labels <- c(
   "Model structure" = "Model structure",
   "Forecast performance" = "Forecast performance\n(LWIS)",
-  "Forecast unit" = "Forecast unit\n(country, horizon,\noutcome)",
-  "Forecast date" = "Forecast date",
+  "Forecast unit" = "Forecast unit\n(country, horizon,\noutcome, forecast date)",
   "Target characteristics" = "Target characteristics\n(incidence, growth,\nvariant phase)",
   "Forecast" = "Forecast",
   "Target data" = "Target data",
