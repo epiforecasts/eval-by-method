@@ -3,6 +3,22 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: forecast week in the model
+
+`R/analysis-model.R`
+
+- The joint model adjusts for forecast week: `s(ForecastWeek, Epi_target, bs = "re")`, one effect per week and outcome, shared across countries (208 effects). Producers chose when to forecast and structures forecast at different times (DAG, #231; covariate balance, #230); this closes the path through the forecast date that adjusting for country, horizon and outcome leaves open.
+- A random effect rather than a smooth over time: weeks are treated as unrelated, so there is no basis size to choose. Separate by outcome because leftover weekly variation in cases and deaths barely correlates. Variant phase stays.
+- `model_data()` adds `ForecastWeek` (factor of the forecast date). The weekly effects are saved as `results$forecast_week` and kept out of `results$effects`.
+
+## Unreleased: forecast date in the DAG
+
+`R/dag-check.R`, `report/quarto/_methods.qmd`
+
+- The DAG adds forecast date: producer -> forecast date -> epidemic dynamics. Participation over time differed by structure (covariate balance table, #230), so this path is open, and adjusting for the forecast unit no longer d-separates target characteristics from structure.
+- Target characteristics are relabelled from "Adjusted for precision" to "Adjusted as proxy": proxies for target difficulty on the timing path, reducing bias as well as improving precision. Caption and script comments updated.
+- Basis for adjusting for forecast week directly. No refit.
+
 ## Unreleased: covariate balance by model structure; saved variance components
 
 `report/quarto/supplement/_covariates.qmd`, `R/analysis-model.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`
