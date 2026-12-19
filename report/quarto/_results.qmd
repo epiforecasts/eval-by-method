@@ -402,7 +402,7 @@ incidence_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
   mutate(key = paste(Epi_target, quantile, sep = "_")) |>
   tibble::column_to_rownames("key")
 # Variant phase: the text states BA.2 is the worst phase and every other
-# phase is within 5% of average
+# phase is within 6% of average
 variant_ratio <- filter(results$effects, model == "Adjusted",
                         group_var == "VariantPhase") |>
   mutate(ratio = exp(value))
@@ -575,7 +575,7 @@ deaths_only <- model_effects |>
   tibble::column_to_rownames("model")
 stopifnot(deaths_only["Unadjusted", "n_better"] == deaths_only["Unadjusted", "n"])
 # Semi-mechanistic models after adjustment (individual and structure effects):
-# the text states 9 of 12 worse than average, five above 1.5
+# the text states 8 of 12 worse than average, five above 1.5
 semi_models <- model_effects |>
   filter(model == "Adjusted", Structure == "Semi-mechanistic") |>
   mutate(ratio = exp(total))
