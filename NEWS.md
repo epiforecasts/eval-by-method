@@ -14,6 +14,12 @@ Newest first.
 - `R/sensitivity/check-trend-spec.qmd` moved to `attic/` (stale, not rendered).
 - No refit: the remaining caches and fit-summary rows are unchanged.
 
+## Unreleased: retitled
+
+`_quarto.yml`, `index.qmd`, `README.md`, `report/supplement.qmd`, `report/quarto/supplement/_intro.qmd`
+
+- Retitled "Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts" (manuscript, supplement, site, README). Names what the model adjusts for; selection, the reason adjustment is needed, is set out in the abstract.
+
 ## Unreleased: spread of each term, each value counted once
 
 `R/analysis-model.R`, `R/plot-model-results.R`, `R/dag-check.R`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`

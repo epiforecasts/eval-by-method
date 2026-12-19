@@ -3,7 +3,7 @@
 [![Zenodo](https://img.shields.io/badge/Code%20DOI-10.5281/zenodo.14903161-blue)](https://doi.org/10.5281/zenodo.14903161)
 [![medRxiv](https://img.shields.io/badge/medRxiv-10.1101/2025.04.10.25325611-blue)](https://doi.org/10.1101/2025.04.10.25325611)
 
-## Accounting for selection effects when learning from multi-model forecast evaluation
+## Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts
 
 Katharine Sherratt (1), Rok Grah (2), Bastian Prasse (2), Friederike
 Becker (3), Jamie McLean (1), Sam Abbott (1), Sebastian Funk (1)

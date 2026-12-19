@@ -12,7 +12,7 @@ bibliography: report/references.bib
 csl: report/plos-computational-biology.csl
 
 website:
-  title: "Accounting for selection effects when learning from multi-model forecast evaluation"
+  title: "Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts"
   navbar:
     left:
       - text: "Manuscript"
