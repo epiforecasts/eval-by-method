@@ -14,11 +14,11 @@ Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], the data the Hub specified to teams for evaluation, converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
 Before evaluation, we normalised forecasts and observations to incidence per 100,000 population and log-transformed both.
-This supports comparability across varying populations with varying magnitude of incidence across locations and over time.
+This supports comparability across varying population sizes with varying magnitude of incidence across locations and over time.
 The log-transform can also be read as evaluating prediction of the growth rate [@bosse2023].
 
 We scored forecasts with the weighted interval score (WIS), a proper scoring rule and generalisation of the continuous ranked probability score, reflecting a forecast's dispersion, overprediction and underprediction [@bracher2021; @gneiting2007].
-We report this log-transformed data evaluated with the WIS as the LWIS, and separately report the natural-scale WIS in the Supplement.
+We report this log-transformed data evaluated with the WIS as the LWIS, and separately report results from the natural-scale WIS in the Supplement.
 
 ##### Classification of model structure
 
@@ -58,7 +58,7 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Adjusting for the forecast unit closes this path.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
-#|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision.
+#|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision, by explaining variation in scores unrelated to model structure.
 #|   Unmeasured characteristics of the forecast producer, such as skill and capacity, may affect both model structure and the forecasting process.
 
 source(here::here("R", "dag-check.R"))
@@ -78,6 +78,7 @@ We then considered observable time-varying factors associated with transmission 
 We included incidence per 100,000 population; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
 We measured time-varying factors (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
 This accounted for information available to teams as they produced predictions, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
+We chose covariates a priori from assumed causes of target difficulty (@fig-dag), rather than by model selection.
 
 #### Model-based analysis
 
@@ -145,11 +146,11 @@ We report the pooled effect of each structure as the equal average of its two ou
 
 For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
 We used 10 basis functions in smooths for incidence and growth.
-$f_{\text{Horizon}}$ was a smooth of horizon shared by all models.
+$f_{\text{Horizon}}$ was a smooth of horizon shared by all models and both outcomes.
 Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
 Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
 
-We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average (for model structure, the unweighted average of the five structures) with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
+We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average (for model structure, the unweighted average of the five structures, pooled equally over cases and deaths) with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].

@@ -172,7 +172,7 @@ The earlier horizon term requested sum-to-zero deviations through `s(Horizon, by
 | Remove model by outcome | An individual model performs the same relative to others for cases and deaths | One effect per model and outcome, so a model's own difference between cases and deaths is not attributed to its structure |
 | Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons |
 
-: Covariate and horizon choices that differed between model versions or were considered, the assumption each reflects, and the choice in the primary model. {#tbl-supp-covariate-choices}
+: Covariate and horizon choices that differed between earlier versions of this analysis or were considered, the assumption each reflects, and the choice in the primary model. {#tbl-supp-covariate-choices}
 
 ```{r}
 #| label: supplement-covariate-specs
