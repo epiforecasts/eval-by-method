@@ -527,6 +527,14 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
   mf <- fit$model
   outcomes <- levels(mf$Epi_target)
   by_outcome <- \(stem) paste0(stem, ":Epi_target", outcomes)
+  # Incidence and growth take one value per location, forecast week and outcome,
+  # and per horizon too when measured in the target week
+  # (covariate_date = "target")
+  covariate_by <- c("Location", "ForecastWeek", "Epi_target")
+  if (nrow(distinct(mf[c(covariate_by, "Incidence", "Growth")])) >
+        nrow(distinct(mf[covariate_by]))) {
+    covariate_by <- c(covariate_by, "Horizon")
+  }
   specs <- list(
     Structure = list(cols = c("Structure", "Structure:Epi_target"),
                      by = c("Structure", "Epi_target")),
@@ -537,9 +545,9 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
     "s(Epi_target,ForecastWeek)" = list(cols = "s(Epi_target,ForecastWeek)",
                                         by = c("ForecastWeek", "Epi_target")),
     "s(Incidence)" = list(cols = by_outcome("s(Incidence)"),
-                          by = c("Location", "ForecastWeek", "Epi_target")),
+                          by = covariate_by),
     "s(Growth)" = list(cols = by_outcome("s(Growth)"),
-                       by = c("Location", "ForecastWeek", "Epi_target")),
+                       by = covariate_by),
     "s(Location)" = list(cols = "s(Location)", by = "Location"),
     "s(VariantPhase)" = list(cols = "s(VariantPhase)", by = "VariantPhase"),
     "s(Horizon)" = list(cols = "s(Horizon)", by = "Horizon")
