@@ -261,8 +261,6 @@ median_by_target <- scores |>
   (\(x) setNames(x$median, x$epi_target))()
 ```
 
-#### Effect of model structure
-
 ```{r}
 #| label: results-scores-results
 
@@ -326,61 +324,30 @@ stopifnot(
   n_models_in("Judgement") == 3, n_models_in("Agent-based") == 3
 )
 
-```
-
-Before adjustment, judgement and agent-based models had lower LWIS than average and the other three structures higher (@tbl-structure).
-After adjustment, only semi-mechanistic models were clearly different from the average: their expected LWIS was `r semi_pct`% higher (ratio `r sub(",", ", 95% CI", ratio_txt(semi_adj))`; @fig-model-structure B).
-The adjusted ratio is the exponentiated effect of each model structure, averaged over its effects on cases and deaths.
-This multiplies the expected LWIS relative to the average across model structures, where a ratio below 1 indicates better-than-average performance.
-Statistical models moved from worse than average (`r ratio_pt("Unadjusted", "Statistical")`) to average (`r ratio_pt("Adjusted", "Statistical")`).
-Judgement and agent-based models stayed below average (`r ratio_pt("Adjusted", "Judgement")` for both) and mechanistic models near average (`r ratio_pt("Adjusted", "Mechanistic")`), with intervals spanning 1 for all three.
-Intervals reflect the number of models in each structure, from `r n_models_in("Mechanistic")` mechanistic models to `r n_models_in("Judgement")` each for agent-based and judgement models.
-For each outcome separately, semi-mechanistic models were worse than average for deaths (ratio `r ratio_txt(semi_target("Deaths"))`) and, less clearly, for cases (`r ratio_txt(semi_target("Cases"))`), and no other structure was clearly different from average for either outcome (Supplement).
-
-```{r}
-#| label: tbl-structure
-#| tbl-cap: >-
-#|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
-#|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
-#|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
-#|   Ratios are relative to the unweighted average of the five structures.
-#|   Unadjusted intervals treat forecasts as independent and are too narrow, so compare the unadjusted and adjusted ratios rather than their intervals.
-#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
-#|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
-#|   95% CI = 95% confidence interval.
-
-print_table2(results$effects)
-```
-
-```{r}
-#| label: fig-model-structure
-#| fig-cap: >-
-#|   Performance by model structure across all forecasts, and for individual models after adjustment.
-#|   (A) 207,905 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
-#|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
-#|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.5%) are not shown in the densities but are included in the means.
-#|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
-#|   A ratio below 1 indicates better-than-average performance.
-#|   (C) Adjusted effect of each of 48 individual models, as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
-#|   Point area as in (A).
-#|   (D) Rank of each model (1 = best) before adjustment, from a univariate model containing only model identity, and after, from its effect in (C) multiplied by that of its structure in (B).
-#|   Coloured lines mark models that moved two or more quartiles of rank, with grey horizontal lines at the quartiles.
-#| fig-height: 8
-#| fig-width: 10.5
-
-# the caption states these
-wis <- results$data$wis
-stopifnot(nrow(results$data) == 207905,
-          n_distinct(results$data$Model) == 48,
-          round(100 * mean(wis == 0), 1) == 0.3,
-          # plot_model_structure() crops panel A to 0.002-5
-          round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
-plot_model_structure(results)
+fmt2 <- function(x) sprintf("%.2f", x)
+# Spread of each term with each distinct value counted once (Supplement table
+# of each term's spread)
+spread <- term_spread(results)
+spread_sd_num <- \(term, outcome = NA) {
+  x <- spread$sd[spread$term == term &
+                   (is.na(spread$outcome) & is.na(outcome) |
+                      spread$outcome %in% outcome)]
+  stopifnot(length(x) == 1)
+  x
+}
+spread_sd <- \(term, outcome = NA) fmt2(spread_sd_num(term, outcome))
+# The text states horizon varies most, individual models about as much as
+# countries, and about twice as much as structures
+stopifnot(spread$term[which.max(spread$sd)] == "s(Horizon)",
+          abs(spread_sd_num("Model") - spread_sd_num("s(Location)")) < 0.05,
+          between(spread_sd_num("Model") / spread_sd_num("Structure"), 1.6, 2.4))
 ```
 
 #### Epidemic context of forecast performance
 
 Features of the forecast target were associated with larger differences in performance than model structure (@fig-covariate-smooths; Supplement).
+We saw greatest variation between forecast horizons (standard deviation of log expected LWIS `r spread_sd("s(Horizon)")`).
+Countries differed from each other about as much as individual models did, and about twice as much as model structures did (`r spread_sd("s(Location)")`, `r spread_sd("Model")` and `r spread_sd("Structure")`).
 
 ```{r}
 #| label: fig-covariate-smooths
@@ -433,6 +400,56 @@ Death forecasts performed better than case forecasts (lower LWIS; ratio `r table
 Performance also varied between countries (ratios `r country_range` of the average country) and between forecast weeks (a typical week differed from average by `r week_pct`%).
 We report the total set of modelled effects in the Supplement.
 
+#### Effect of model structure
+
+Before adjustment, judgement and agent-based models had lower LWIS than average and the other three structures higher (@tbl-structure).
+After adjustment, only semi-mechanistic models were clearly different from the average: their expected LWIS was `r semi_pct`% higher (ratio `r sub(",", ", 95% CI", ratio_txt(semi_adj))`; @fig-model-structure B).
+Statistical models moved from worse than average (`r ratio_pt("Unadjusted", "Statistical")`) to average (`r ratio_pt("Adjusted", "Statistical")`).
+Judgement and agent-based models stayed below average (`r ratio_pt("Adjusted", "Judgement")` for both) and mechanistic models near average (`r ratio_pt("Adjusted", "Mechanistic")`), with intervals spanning 1 for all three.
+Intervals reflect the number of models in each structure, from `r n_models_in("Mechanistic")` mechanistic models to `r n_models_in("Judgement")` each for agent-based and judgement models.
+For each outcome separately, semi-mechanistic models were worse than average for deaths (ratio `r ratio_txt(semi_target("Deaths"))`) and, less clearly, for cases (`r ratio_txt(semi_target("Cases"))`), and no other structure was clearly different from average for either outcome (Supplement).
+
+```{r}
+#| label: tbl-structure
+#| tbl-cap: >-
+#|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
+#|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
+#|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
+#|   Ratios are relative to the unweighted average of the five structures.
+#|   Unadjusted intervals treat forecasts as independent and are too narrow, so compare the unadjusted and adjusted ratios rather than their intervals.
+#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
+#|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
+#|   95% CI = 95% confidence interval.
+
+print_table2(results$effects)
+```
+
+```{r}
+#| label: fig-model-structure
+#| fig-cap: >-
+#|   Performance by model structure across all forecasts, and for individual models after adjustment.
+#|   (A) 207,905 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
+#|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
+#|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.5%) are not shown in the densities but are included in the means.
+#|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
+#|   A ratio below 1 indicates better-than-average performance.
+#|   (C) Adjusted effect of each of 48 individual models, as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
+#|   Point area as in (A).
+#|   (D) Rank of each model (1 = best) before adjustment, from a univariate model containing only model identity, and after, from its effect in (C) multiplied by that of its structure in (B).
+#|   Coloured lines mark models that moved two or more quartiles of rank, with grey horizontal lines at the quartiles.
+#| fig-height: 8
+#| fig-width: 10.5
+
+# the caption states these
+wis <- results$data$wis
+stopifnot(nrow(results$data) == 207905,
+          n_distinct(results$data$Model) == 48,
+          round(100 * mean(wis == 0), 1) == 0.3,
+          # plot_model_structure() crops panel A to 0.002-5
+          round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
+plot_model_structure(results)
+```
+
 #### Remaining between-model variation
 
 ```{r}
@@ -440,7 +457,6 @@ We report the total set of modelled effects in the Supplement.
 #| include: false
 
 model_effects <- model_total_effects(results)
-fmt2 <- function(x) sprintf("%.2f", x)
 model_range <- function(m) {
   x <- exp(model_effects$total[model_effects$model == m])
   paste0(fmt2(min(x)), "–", fmt2(max(x)))

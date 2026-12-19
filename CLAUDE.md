@@ -6,24 +6,25 @@ This is an R-based research project analysing COVID-19 forecast accuracy across 
 
 Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that file changes.
 
-Improving forecasting methods depends on evaluating and identifying which among many methodological choices influence resulting predictive accuracy.
-Recent investment in infectious disease modelling has enabled many modelling teams to contribute predictions for pre-specified targets in standardised format to public forecasting challenges, creating a potential dataset for this evaluation.
-However, when forecasting teams contribute opportunistically, comparisons between their forecasts are open to both bias and confounding, whereby the apparent effect of the forecasting method can be misconstrued due to uneven distribution in the difficulty of the forecast target across forecasting methods.
-With both high-dimensional data and potential selection effects, evaluation then requires suitable methods for adjustment.
-We propose a regression modelling approach that jointly adjusts for features of the forecast and its target together.
+Improving forecasting methods depends on knowing which methodological choices change predictive accuracy.
+Forecast Hubs collect predictions from many modelling teams in a standardised format, setting up an observational cohort for this comparison.
+However, teams choose which of many targets to forecast, and these targets differ in their intrinsic forecast difficulty.
+This creates selection bias when comparing methods by their average scores across targets.
+We propose a regression model that adjusts for features of the forecast and its target together, and use it to estimate the effect of five forecasting model structures.
 
-We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries, scored against observed data with the weighted interval score of log-transformed values (LWIS).
-We classified models by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model adjusting for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week, the forecast horizon, and differences between individual models.
+We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries.
+We scored against observed data with the weighted interval score of log-transformed values (LWIS).
+We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model.
+We adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
 
-Only semi-mechanistic models were clearly different from the average of the five model structures, with a 24% higher LWIS (ratio 1.24, 95% CI 1.08 to 1.42); the other four had ratios of 0.89 to 1.03, all intervals spanning 1.
-Adjustment removed the disadvantage of statistical models (ratio 1.18 before adjustment, 1.00 after) and weakened the advantage of judgement and agent-based models.
-Performance was associated more with features of the forecast target, such as its horizon, country and forecast week, than with model structure.
-Substantial variation between individual models remained unexplained, and rankings of individual models changed after adjustment (Kendall's rank correlation 0.23 between unadjusted and adjusted rankings).
+We found performance was associated more with features of the forecast target, such as its horizon, country and forecast week, than with model structure.
+Adjustment removed the disadvantage of statistical models (LWIS ratio 1.18 before adjustment, 1.00 after) and weakened the advantage of judgement and agent-based models.
+After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.24, 95% CI 1.08 to 1.42); the other four had ratios of 0.89 to 1.03, all intervals spanning 1.
+Our approach could not explain substantial remaining variation between individual models.
 
-Forecast Hubs could be better designed to explain causes of variation behind model performance.
-Where a Hub is not designed for comparison, comparing its models is an observational study.
-This needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustered data, which are not yet widely used in infectious disease forecast evaluation.
-In particular, comparing a sparse set of forecasts across multiple targets first requires accounting for the epidemiological conditions generating each target.
+Forecast Hubs show variation in epidemiological forecast performance, but without clearer recording of forecasting methods, current Hub data do not record sufficient data on individual forecasting methods to learn about shared methodological choices.
+Unless Hubs are designed for this comparison, comparing methods across many forecast targets needs the methods used for other high-dimensional observational data, such as adjustment for selection and models for clustered data, which are not yet widely used in infectious disease forecast evaluation.
+By better accounting for varying epidemiological conditions, comparative evaluation can give forecasters more accurate feedback to improve their methods.
 
 
 ## Project Structure

@@ -335,6 +335,47 @@ model_total_effects <- function(results) {
                            value + structure_value, value))
 }
 
+# Spread of each term of the adjusted model with each distinct value counted
+# once (term_sd_levels() in analysis-model.R): SD on the log scale, its
+# exponential as a ratio, and the number of distinct values. Terms that vary
+# by outcome have one row per outcome; structure and individual models also
+# have one row averaged over outcomes (and, for models, horizons).
+term_spread <- function(results) {
+  labels <- c(
+    "Structure" = "Model structure",
+    "Model" = "Individual model",
+    "s(Epi_target,ForecastWeek)" = "Forecast week",
+    "s(Incidence)" = "Incidence",
+    "s(Growth)" = "Growth",
+    "s(Location)" = "Country",
+    "s(VariantPhase)" = "Variant phase",
+    "s(Horizon)" = "Forecast horizon"
+  )
+  spread <- results$checks$vcomp$term_sd_levels
+  stopifnot(!is.null(spread), setequal(spread$term, names(labels)))
+  spread |>
+    mutate(label = unname(labels[term]),
+           # per-outcome model rows count model-by-horizon cells
+           label = if_else(term == "Model" & !is.na(outcome),
+                           "Individual model by horizon", label),
+           label = if_else(is.na(outcome), label,
+                           paste0(label, ", ", tolower(outcome))),
+           ratio = exp(sd))
+}
+
+# How much of the spread between individual models their structure explains:
+# variance of the five adjusted structure effects over that plus the variance
+# of the adjusted individual model effects, which have structure removed. 0 if
+# structure explains none of the differences between models, 1 if all. Each
+# model and structure counts once (unweighted by number of forecasts).
+structure_model_share <- function(results) {
+  adjusted <- filter(results$effects, model == "Adjusted")
+  sd_structure <- sd(adjusted$value[adjusted$group_var == "Structure"])
+  sd_model <- sd(adjusted$value[adjusted$group_var == "Model"])
+  list(sd_structure = sd_structure, sd_model = sd_model,
+       share = sd_structure^2 / (sd_structure^2 + sd_model^2))
+}
+
 # Performance by structure in four steps: raw scores (A), the adjusted effect
 # of each structure (B), what remains for each model once its structure is
 # removed (C), and how adjustment reorders models (D). A draws one-sided densities of log LWIS above each structure's

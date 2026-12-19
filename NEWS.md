@@ -14,6 +14,43 @@ Newest first.
 - `R/sensitivity/check-trend-spec.qmd` moved to `attic/` (stale, not rendered).
 - No refit: the remaining caches and fit-summary rows are unchanged.
 
+## Unreleased: one thread, adjusting for target difficulty
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_discussion.qmd`, `report/quarto/supplement/_model.qmd`, `CLAUDE.md`, `submission/Revision_reviews-response.md`
+
+- Abstract, Background and Discussion rewritten around one argument (draft in `submission/drafts/thread-alternative-b.md`): Hub data are an observational cohort in which teams choose targets of differing difficulty, so comparing methods needs adjustment for the target; current Hub data record too little about methods to learn about shared choices.
+- Background in four paragraphs: Hubs as a source of data; target difficulty and case mix; current approaches (restriction, stratification, pairwise matching) and observational methods; model structure and the aim.
+- Discussion: rank correlations left to Results; Hub design (eligibility thresholds, retrospective forecasts, full target sets, diversity) gathered before a pointer to a companion paper on design, cited as a `[companion]` placeholder.
+- Methods: the aim names the targets each team chose; the reasoning for a fixed rather than random structure effect moves to the Supplement (model section), leaving one sentence.
+- `CLAUDE.md` abstract copy resynced; response row for the matching comment updated to match the Background.
+
+## Unreleased: Results follow the adjustment
+
+`report/quarto/_results.qmd`
+
+- "Epidemic context of forecast performance" now comes before "Effect of model structure", matching the title and abstract: who forecast what, what makes targets hard, then the structure effect. The chunk reading `results.rds` and the term-spread helpers move up with it.
+- The two term-spread sentences open the epidemic context section, as the evidence that target features varied more than structure; countries now lead the comparison.
+- Cut the two sentences defining the structure ratio, which Methods already defines.
+- Figures renumber: covariate smooths are now Figure 3, model structure Figure 4.
+
+## Unreleased: retitled
+
+`_quarto.yml`, `index.qmd`, `README.md`, `report/supplement.qmd`, `report/quarto/supplement/_intro.qmd`
+
+- Retitled "Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts" (manuscript, supplement, site, README). Names what the model adjusts for; selection, the reason adjustment is needed, is set out in the abstract.
+
+## Unreleased: spread of each term, each value counted once
+
+`R/analysis-model.R`, `R/plot-model-results.R`, `R/dag-check.R`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`
+
+- `term_sd_levels()`, saved as `results$checks$vcomp$term_sd_levels`: the SD of each term's contribution to log expected LWIS over the distinct values at which the term varies, each counted once (Gelman 2005 finite-population SD, extended to continuous terms), within outcome where the term varies by outcome. Structure and individual models also get one value each, averaged over their cells. Counting each forecast once had let models and targets with many forecasts dominate, and shrank the individual-model term towards the Hub baseline, which forecast every target.
+- `term_spread()` reads it for the table and text; `structure_model_share()`: share of between-model variance explained by structure, each model once.
+- Supplement: `tbl-supp-variation` now gives each term's distinct values, SD and ratio, with no share-of-variance column or unexplained row, and a sentence comparing individual models, country, forecast week and structure.
+- Results: two sentences after "We found greater variation between individual models…": horizon varied most, and individual models about as much as countries and about twice as much as model structures (SDs inline, guarded by `stopifnot()`).
+- Methods: a paragraph on the spread of each term, after the ratio paragraph.
+- "Forecast unit" is now "forecast target" in the DAG and its Methods caption, matching the Results.
+- Refit the primary specification on the log scale.
+
 ## Unreleased: co-author update on changes since medRxiv
 
 `submission/development-since-first-submission.md`, `submission/pdf/development-since-first-submission.pdf`

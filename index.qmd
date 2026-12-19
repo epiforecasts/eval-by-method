@@ -1,5 +1,5 @@
 ---
-title: "Accounting for selection effects when learning from multi-model forecast evaluation"
+title: "Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts"
 ---
 
 {{< include report/manuscript.qmd >}}

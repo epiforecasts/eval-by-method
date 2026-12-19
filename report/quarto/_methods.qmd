@@ -1,6 +1,6 @@
 #### Study design
 
-We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries.
+We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries, accounting for the targets each team chose to forecast.
 We evaluated weekly forecasts of COVID-19 outcomes of incident cases and deaths, for 32 European countries between 8 March 2021 and 10 March 2023, collected by the public European COVID-19 Forecast Hub [@euroHub2021].
 The Hub solicited real-time forecasts one to four weeks ahead.
 We defined a forecast target as one combination of country, outcome, forecast week and horizon.
@@ -53,9 +53,9 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Directed acyclic graph of some assumed causes of forecast performance.
 #|   Forecasting and the epidemic are separate processes that meet in the score, computed from a forecast and its target data.
 #|   Here we use the log-transformed weighted interval score (LWIS).
-#|   Each forecast producer chose their forecast units (country, horizon, outcome and forecast date), and each unit has its own epidemic dynamics.
+#|   Each forecast producer chose their forecast targets (country, horizon, outcome and forecast date), and each target has its own epidemic dynamics.
 #|   Our analysis links model structure to the resulting difficulty of the forecast target.
-#|   Adjusting for the forecast unit closes this path.
+#|   Adjusting for the forecast target closes this path.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision, by explaining variation in scores unrelated to model structure.
@@ -125,18 +125,10 @@ $$
 $$
 
 We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
-We initially specified model structure as a random effect, before introducing a fixed effect on the following grounds.
-First, a fixed effect, estimated separately for each structure without pooling, reflects our study design where we pre-defined the set of five model structures before allocating each model to one structure; this makes the set of model structures a complete representation of the population of model structures in this study [@gelmanhill2006].
-This contrasts with a random-effect representation, which partially pools each structure towards a common distribution and assumes that each model structure is a realisation of that distribution (which, while very defensible, was not the definition used for this study).
+We used a fixed effect because we defined the five structures a priori before allocating models to them, and because the variance between so few groups is poorly estimated as a random effect [@gelman2006; @oberpriller2022].
+We report the random-effect version, and the full reasoning for this choice, in the Supplement.
 
 We crossed structure with outcome because a structure could predict one outcome better than the other, and a single effect per structure would average opposite differences towards zero.
-
-Second, a random-effect specification is typically the more conservative choice [@gelman2012].
-However, with only five levels of model structure, the between-structure variance is poorly identified with so few groups [@gelman2006].
-This results in overconfident intervals on random-effect estimates, as they are conditional on this variance [@veroniki2016].
-When the variance is estimated at or near zero, a fixed-effect term is recommended [@oberpriller2022; @mcneish2016].
-Alternatively, we could have used a Bayesian approach with an informative prior on the variance [@gelman2006], which was limited by our choice of model implementation [`mgcv`; @wood2011].
-We therefore present a fixed-effects term as the primary analysis, and fully report the random-effect version of our results in the Supplement.
 
 We respected the hierarchical ordering of our data with a random effect on each model by epidemiological outcome, allowing us to estimate between-model variance.
 Because each model sits within one structure, the intervals on structure effects reflect the number of models in each structure, not the number of forecasts.
@@ -151,6 +143,10 @@ Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, wi
 Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
 
 We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average (for model structure, the unweighted average of the five structures, pooled equally over cases and deaths) with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
+
+We assessed the expected variation in performance within each covariate.
+We took the standard deviation of each term's contribution to the log expected LWIS across the distinct values of that term, each counted once [@gelman2005].
+We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].

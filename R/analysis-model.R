@@ -65,7 +65,7 @@ m.formula_joint <- wis ~
 # + Note on the forecast week term:
 # Producers chose when to forecast, and structures forecast at different times
 # (R/dag-check.R; covariate balance in the Supplement), so the forecast week is
-# adjusted for directly, as a fourth part of the forecast unit with country,
+# adjusted for directly, as a fourth part of the forecast target with country,
 # horizon and outcome. One effect per week and outcome, shared across countries:
 # weeks are treated as unrelated, so there is no basis size to choose, and the
 # cases and deaths effects are separate because their leftover weekly variation
@@ -462,6 +462,8 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
 #     the fs horizon term a single variance, which it has no component for
 #   - var_dist: Tweedie variance on the log scale, ln(1 + phi * mu^(p - 2)) at
 #     the mean fitted value (Nakagawa et al. 2017, latent-scale ICC)
+#   - term_sd_levels: SD of each term's contribution with each distinct value
+#     of the term counted once (term_sd_levels())
 variance_components <- function(fit) {
   vc <- gam.vcomp(fit, rescale = FALSE)
   vc <- if (is.list(vc)) vc$vc else vc
@@ -481,5 +483,73 @@ variance_components <- function(fit) {
   list(sd = sd,
        term_var = term_var,
        tweedie = c(p = p, phi = phi, mu = mu),
-       var_dist = log(1 + phi * mu^(p - 2)))
+       var_dist = log(1 + phi * mu^(p - 2)),
+       term_sd_levels = term_sd_levels(fit, terms))
+}
+
+# Spread of each term with each distinct value counted once: the SD of the
+# term's contribution to the linear predictor over the distinct values at
+# which the term varies (Gelman 2005, finite-population SD, extended to
+# continuous terms). Unlike term_var, a value used by many forecasts counts
+# no more than one used by few. Terms that vary by outcome are reported within
+# each outcome (`outcome`), as term_var is. Structure and individual models
+# are also reported as one value each, averaged over cells as
+# structure_pooled_effects() (outcomes equally) and model_horizon_effects()
+# (each horizon and outcome the model forecast) do; `outcome` is NA there and
+# for terms that do not vary by outcome. Returns term, outcome, sd,
+# n_distinct.
+term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
+  mf <- fit$model
+  outcomes <- levels(mf$Epi_target)
+  by_outcome <- \(stem) paste0(stem, ":Epi_target", outcomes)
+  specs <- list(
+    Structure = list(cols = c("Structure", "Structure:Epi_target"),
+                     by = c("Structure", "Epi_target")),
+    Model = list(cols = c("s(Epi_target,Model)", "s(Horizon,Model)"),
+                 by = c("Model", "Epi_target", "Horizon")),
+    "s(Epi_target,ForecastWeek)" = list(cols = "s(Epi_target,ForecastWeek)",
+                                        by = c("ForecastWeek", "Epi_target")),
+    "s(Incidence)" = list(cols = by_outcome("s(Incidence)"),
+                          by = c("Location", "ForecastWeek", "Epi_target")),
+    "s(Growth)" = list(cols = by_outcome("s(Growth)"),
+                       by = c("Location", "ForecastWeek", "Epi_target")),
+    "s(Location)" = list(cols = "s(Location)", by = "Location"),
+    "s(VariantPhase)" = list(cols = "s(VariantPhase)", by = "VariantPhase"),
+    "s(Horizon)" = list(cols = "s(Horizon)", by = "Horizon")
+  )
+  stopifnot(all(unlist(map(specs, "cols")) %in% colnames(terms)))
+  # One row per distinct value of the term's grouping columns; the term's
+  # contribution must be constant within each
+  cells <- imap(specs, \(spec, term) {
+    d <- as_tibble(mf[spec$by]) |>
+      mutate(across(everything(), as.character),
+             value = rowSums(terms[, spec$cols, drop = FALSE])) |>
+      group_by(across(all_of(spec$by))) |>
+      summarise(range = diff(range(value)), value = first(value),
+                .groups = "drop")
+    stopifnot(max(d$range) < 1e-8)
+    select(d, -range)
+  })
+  spread <- \(d, term) {
+    if ("Epi_target" %in% names(d)) {
+      d |>
+        group_by(outcome = Epi_target) |>
+        summarise(term = term, sd = sd(value), n_distinct = n(),
+                  .groups = "drop")
+    } else {
+      tibble(term = term, outcome = NA_character_, sd = sd(d$value),
+             n_distinct = nrow(d))
+    }
+  }
+  # One value per structure and per model, averaged over its cells
+  pooled <- list(
+    Structure = cells$Structure |>
+      group_by(Structure) |>
+      summarise(value = mean(value)),
+    Model = cells$Model |>
+      group_by(Model) |>
+      summarise(value = mean(value))
+  )
+  bind_rows(unname(c(imap(cells, spread), imap(pooled, spread)))) |>
+    select(term, outcome, sd, n_distinct)
 }
