@@ -22,6 +22,6 @@ knitr::opts_chunk$set(
 # Load data
 scores <- process_data(scoring_scale = "log", covariate_date = "target")
 scores <- scores |>
-  filter(!grepl("EuroCOVIDhub-ensemble", Model))
+  filter(!is_hub_model(Model))
 results <- readRDS(here("output", "log", "results.rds"))
 ```

@@ -3,6 +3,18 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: team random effect; Hub baseline out of the comparison
+
+`R/analysis-model.R`, `R/process-data.R`, `R/utils-effects.R`, `R/plot-model-flow.R`, `R/plot-model-results.R`, `R/dag-check.R`, `R/sensitivity/check-covariates.R`, `report/quarto/`, `output/`
+
+- `s(Team, bs = "re")` added to the primary: 47 models come from 36 teams, and five teams submitted 2 to 5 models each. The model had treated models from one team as independent. One effect per team, not per outcome. Team is the model-name prefix (`model_team()`), with MUNI and MUNI_DMS as one team and ITWW and itwm as two.
+- Every individual model effect is now model + team, because the two can be told apart only within the five multi-model teams. Team effects are saved as `results$team` for checks and not shown.
+- `within_team_correlation()`, saved as `results$checks$vcomp$team`: the correlation between the effects of two models from one team, with a 95% CI from the covariance of the smoothing parameters. Reported in Results, defined in the Supplement.
+- `EuroCOVIDhub-baseline` excluded wherever the ensemble is (`is_hub_model()`): it is the Hub's reference, not a team's method. 48 models become 47, statistical models 13 become 12. Its scores stay in `data/scores-raw-*.csv` as the reference for relative skill.
+- Results: statistical models no longer contribute the largest share of forecasts, so that sentence gives the three shares. Agreement of the language-model classification is computed (43 of 47).
+- DAG: the forecast producer is labelled as the team. It stays latent and unadjusted: structure is constant within almost every team, so the random effect models clustering, not confounding.
+- Primary refitted on both scales; the previous fits' rows in `fit-summary.csv` are kept as `primary-no-team`. Sensitivity refits are not rerun here.
+
 ## Unreleased: score components and calibration by model structure
 
 `report/quarto/supplement/_data.qmd`, `report/quarto/_results.qmd`, `attic/explain-structure.R`, `attic/refit-team-re.R`

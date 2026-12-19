@@ -26,4 +26,4 @@ Forecasting models range from data-driven statistical models to mechanistic mode
 While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy; @becker2026], evidence on performance between structures is mixed.
 Some evaluations found statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others found no meaningful difference [@viboud2018; @reich2019; @mathis2024].
 Here, we apply these methods, proposing a regression model that adjusts for features of the forecast and its target together, using all available forecasts.
-We use it to estimate the effect of model structure on forecasts from 48 models of weekly COVID-19 cases and deaths across 32 European countries over two years, and to show what adjustment changes.
+We use it to estimate the effect of model structure on forecasts from 47 models of weekly COVID-19 cases and deaths across 32 European countries over two years, and to show what adjustment changes.
