@@ -17,8 +17,10 @@
 #
 #      Tweedie with 1 < p < 2 has a genuine point mass at zero, so it models
 #      those forecasts as what they are. The primary specification therefore
-#      keeps the exact zeros, and the "tweedie-offset" arm shows what adding the
-#      constant back would cost.
+#      keeps the exact zeros. The "tweedie-offset" arm adds the constant, so it
+#      compares like for like with Gamma, and against the primary fit shows what
+#      the constant costs. Tweedie without the constant is the primary itself
+#      (spec_label "primary"), so it is not refitted here.
 # The first specification used gaussian(link = "log"), which left strongly
 # skewed deviance residuals (skew ~5.9, kurtosis ~71). It is misspecified for
 # this outcome and no longer fitted here (see git history).
@@ -36,11 +38,10 @@ source(here("R", "analysis-model.R")) # m.formula_joint, archive_diagnostics()
 
 # Candidate families. `offset` records whether a 1e-7 constant is added to every
 # score for that arm, displacing the exact zeros. It is required for Gamma,
-# which has no support at zero. The Tweedie arms are fitted both
-# ways to show what the constant costs.
+# which has no support at zero, and added to the Tweedie arm so the two are
+# fitted to the same response vector.
 .family_candidates <- list(
   list(label = "gamma-log",       family = quote(Gamma(link = "log")),    offset = TRUE),
-  list(label = "tweedie-log",     family = quote(tw(link = "log")),       offset = FALSE),
   list(label = "tweedie-offset",  family = quote(tw(link = "log")),       offset = TRUE)
 )
 
@@ -101,7 +102,5 @@ check_family <- function(candidates = .family_candidates,
     )
   })
 
-  # AIC is comparable only within an offset arm: the no-offset fit has a
-  # different response vector, so its likelihood is on a different scale.
   bind_rows(results)
 }

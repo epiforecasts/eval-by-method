@@ -93,10 +93,9 @@ read_csv(here("output", "diagnostics", "fit-summary.csv"),
   filter(grepl("^family-", spec_label), scale == "log") |>
   # Gamma has no support at zero, so every arm in this table adds the 1e-7
   # constant and both are fitted to the same response vector. The primary
-  # fit drops the constant, giving a different response vector and a likelihood
-  # that is not comparable here; it is reported separately below. The Gaussian
+  # fit drops the constant; it is compared separately below. The Gaussian
   # arm is misspecified for a skewed outcome and is not reported.
-  filter(!spec_label %in% c("family-tweedie-log", "family-gaussian-log")) |>
+  filter(spec_label != "family-gaussian-log") |>
   transmute(
     Family = family,
     `Residual skew` = round(as.numeric(resid_skew), 2),
@@ -113,18 +112,16 @@ read_csv(here("output", "diagnostics", "fit-summary.csv"),
 
 family_fits <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
                         show_col_types = FALSE) |>
-  filter(grepl("^family-", spec_label), scale == "log")
-offset_arms <- setNames(
-  split(family_fits, sub("^family-", "", family_fits$spec_label)),
-  sub("^family-", "", family_fits$spec_label)
-)
+  filter(spec_label %in% c("family-tweedie-offset", "primary"), scale == "log")
+offset_arms <- split(family_fits, family_fits$spec_label)
 fmt_arm <- function(arm, col, digits) {
   sprintf(paste0("%.", digits, "f"),
           as.numeric(offset_arms[[arm]][[col]]))
 }
+# The Tweedie arm with the constant against the primary fit without it
 ```
 
-Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("tweedie-offset", "resid_skew", 2)` against `r fmt_arm("tweedie-log", "resid_skew", 2)`).
+Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("family-tweedie-offset", "resid_skew", 2)` against `r fmt_arm("primary", "resid_skew", 2)`).
 
 ### Model checks
 

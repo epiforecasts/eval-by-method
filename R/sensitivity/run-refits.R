@@ -4,7 +4,7 @@
 # consequence of selection into target; see NEWS). Then, on the log scale:
 # error families, covariates at the target week, excluding the forecasts
 # around Hub data anomalies or with fewer than 10 counts in the covariate week,
-# and reversing each covariate choice that differed between model versions.
+# and the two viable alternatives to the structure term (check-covariates.R).
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.

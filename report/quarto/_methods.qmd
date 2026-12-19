@@ -166,10 +166,8 @@ $\tau$ is the proportion of pairs of models that both rankings put in the same o
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.
 For model structure, this was a fixed effect for structure alone, coded as in the adjusted model, with intervals that treat forecasts as independent.
 We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with time-varying covariates measured in the target week rather than before the forecast date.
-Earlier versions of the model adjusted for different covariates, each reflecting a different assumption about what links model structure to the difficulty of the targets forecast (whether a model forecast one or several countries, a categorical epidemic trend in place of continuous growth, and without variant phase).
-
-We refitted the model with each of these choices reversed in turn, with one effect per model structure in place of one per structure and outcome, with model structure as a random effect in place of a fixed effect, and without the effect of each individual model by outcome.
-We also refitted it with an alternative horizon term (a separate horizon curve for each model).
+We refitted the model with one effect per model structure in place of one per structure and outcome, and with model structure as a random effect in place of a fixed effect.
+We did not refit other specifications from earlier versions of this analysis, because they cannot be estimated from these data or leave out a term the primary model needs (Supplement).
 We report all sensitivity analyses in the Supplement.
 
 All data and code are publicly available online [@sherratt2025].
