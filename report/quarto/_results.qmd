@@ -450,14 +450,12 @@ For each outcome separately, semi-mechanistic models were worse than average for
 #|   We measured performance as LWIS (weighted interval score of log-transformed forecasts).
 #|   Every column is a ratio to the unweighted geometric mean of the five structures.
 #|   Crude: mean LWIS.
-#|   Target difficulty: average score of the Hub baseline model on the targets that models of this structure forecast, weighted by how often they forecast each (above 1, harder than average).
-#|   Standardised: crude divided by target difficulty.
 #|   Pairwise relative skill: as Forecast Hubs report it, averaged over the models in each structure and then equally over cases and deaths.
 #|   Adjusted: from a fully adjusted generalised additive mixed model.
 #|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
 #|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; each individual model by outcome; and team.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
-#|   Crude, target difficulty and standardised ratios weight each forecast equally, while pairwise relative skill and the adjusted ratio weight each model roughly equally.
+#|   Crude ratios weight each forecast equally, while pairwise relative skill and the adjusted ratio weight each model roughly equally.
 #|   Intervals are given only for the adjusted ratio: forecasts are clustered in models, teams, countries and weeks, so simple intervals for the other columns would be far too narrow.
 #|   95% CI = 95% confidence interval.
 
@@ -497,8 +495,11 @@ plot_model_structure(results)
 #| label: results-current-practice
 #| include: false
 
-prog <- function(g, col) progression[[col]][progression$Structure == g]
 practice_scores <- match_baseline(results)
+# The baseline's mean LWIS on the targets each structure forecast, counting a
+# target once for every forecast of it
+baseline_by_structure <- with(practice_scores,
+                              tapply(baseline_wis, Structure, mean))
 p_cases <- with(practice_scores, 100 * tapply(epi_target == "Cases",
                                                Structure, mean))
 # How much higher the baseline scored on cases than on deaths
@@ -511,42 +512,18 @@ p_top_two <- practice_scores |>
   group_by(Structure) |>
   summarise(p = round(100 * sum(sort(n, decreasing = TRUE)[1:2]) / sum(n)))
 p_stat_top_two <- p_top_two$p[p_top_two$Structure == "Statistical"]
-# Mean LWIS of models of other structures against the baseline's, on the
-# targets a structure forecast, as % below the baseline
-others_below_baseline <- function(g) {
-  own_targets <- practice_scores |>
-    filter(Structure == g) |>
-    distinct(epi_target, Location, forecast_date, Horizon)
-  practice_scores |>
-    filter(Structure != g) |>
-    semi_join(own_targets,
-              by = c("epi_target", "Location", "forecast_date", "Horizon")) |>
-    with(100 * (1 - mean(wis) / mean(baseline_wis)))
-}
-below_agent <- others_below_baseline("Agent-based")
-below_judgement <- others_below_baseline("Judgement")
 # The text states: statistical models forecast the hardest targets and the
-# largest share of cases; agent-based
-# and judgement ratios are lowest after standardising, on targets where other
-# models also beat the baseline, although not overall; pairwise ratios are
-# within 0.03 of the adjusted ones
+# largest share of cases; pairwise ratios are within 0.03 of the adjusted ones
 stopifnot(
-  progression$Structure[which.max(progression$difficulty)] == "Statistical",
+  names(which.max(baseline_by_structure)) == "Statistical",
   names(which.max(p_cases)) == "Statistical",
   between(baseline_by_outcome[["Cases"]] / baseline_by_outcome[["Deaths"]],
           2.75, 3.25),
-  setequal(progression$Structure[rank(progression$standardised) <= 2],
-           c("Agent-based", "Judgement")),
-  fmt2(prog("Agent-based", "to_baseline")) ==
-    fmt2(prog("Judgement", "to_baseline")),
-  below_agent > 25, below_judgement > 10,
-  mean(practice_scores$wis) > mean(practice_scores$baseline_wis),
   all(abs(progression$pairwise - progression$adjusted) < 0.03)
 )
 ```
 
-Statistical models forecast the hardest targets (target difficulty `r fmt2(prog("Statistical", "difficulty"))`; @tbl-structure), partly because they had the largest share of case forecasts (`r round(p_cases[["Statistical"]])`%), and the baseline model scored about three times higher for cases than for deaths.
-Agent-based and judgement models performed best after standardising (mean LWIS `r fmt2(prog("Agent-based", "to_baseline"))` times that of the baseline model for both), but on the targets they forecast, models of other structures also scored `r round(below_agent)`% and `r round(below_judgement)`% lower than the baseline.
+Statistical models forecast the hardest targets, judged by the Hub baseline model's mean LWIS on the same targets, partly because they had the largest share of case forecasts (`r round(p_cases[["Statistical"]])`%), and the baseline model scored about three times higher for cases than for deaths.
 Pairwise relative skill, which compares models with each other as well as with the baseline, gave ratios within 0.03 of the adjusted ratio for every structure.
 Weighting also differs between the columns: two of the `r n_models_in("Statistical")` statistical models made `r p_stat_top_two`% of statistical forecasts.
 

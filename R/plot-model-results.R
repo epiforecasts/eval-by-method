@@ -644,29 +644,23 @@ compare_relative_wis <- function(results,
 
 # Model structures from raw scores to the adjusted effect, one row each:
 #   - crude: mean LWIS
-#   - difficulty: the baseline's mean LWIS on the same forecasts' targets
-#   - standardised: crude / difficulty (indirect standardisation), so
-#     crude = difficulty x standardised
 #   - pairwise: geometric mean of the structure's models' relative skill for
 #     each outcome (relative_lwis()), averaged equally over outcomes on the log
 #     scale as structure_pooled_effects() does
 #   - adjusted, lower, upper: pooled structure effect from the GAMM
 # Every ratio is relative to the unweighted geometric mean of the five
-# structures, the GAMM's reference. `to_baseline` is the standardised ratio
-# before that, as Hubs report it. The first three weight each forecast equally;
+# structures, the GAMM's reference. Crude weights each forecast equally;
 # pairwise and adjusted weight models roughly equally.
 structure_progression <- function(results,
                                   baseline = "EuroCOVIDhub-baseline") {
   to_average <- \(x) x / exp(mean(log(x)))
-  scores <- match_baseline(results, baseline) |>
+  scores <- results$data |>
+    mutate(Model = as.character(Model)) |>
     group_by(Structure) |>
     summarise(models = n_distinct(Model),
               teams = n_distinct(model_team(Model)),
-              crude = mean(wis), difficulty = mean(baseline_wis),
-              .groups = "drop") |>
-    mutate(to_baseline = crude / difficulty,
-           standardised = to_average(to_baseline),
-           crude = to_average(crude), difficulty = to_average(difficulty))
+              crude = mean(wis), .groups = "drop") |>
+    mutate(crude = to_average(crude))
   pairwise <- relative_lwis(results, baseline) |>
     group_by(Structure, epi_target) |>
     summarise(skill = mean(log(relative_wis)), .groups = "drop_last") |>
@@ -687,7 +681,6 @@ structure_progression <- function(results,
   stopifnot(
     identical(out$Structure, structure_levels), !anyNA(out),
     all(out$n_outcomes == 2),
-    all(abs(out$crude - out$difficulty * out$standardised) < 1e-9),
     # the crude ratio is the GAMM's unadjusted effect of structure
     all(abs(out$crude -
               exp(unadjusted$value[match(out$Structure, unadjusted$group)])) <
