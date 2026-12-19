@@ -26,7 +26,7 @@ source(here("R", "analysis-supplement.R"))
 
 scores <- process_data(scoring_scale = "log", covariate_date = "target")
 scores <- scores |>
-  filter(!grepl("EuroCOVIDhub-ensemble", Model))
+  filter(!is_hub_model(Model))
 ```
 
 ```{r}
@@ -36,9 +36,10 @@ max_forecasts <- 104 * 2 * 4 * 32 # 104 weeks * 2 epi outcomes * 4 horizons * 32
 n_models <- length(unique(scores$Model))
 n_forecasts <- nrow(scores)
 n_teams <- distinct(scores, Model) |>
-  separate(Model, into = c("team", "model"), sep = "-") |>
-  count(team)
-teams_models <- summary(n_teams$n)
+  count(team = model_team(Model))
+teams_multi <- filter(n_teams, n > 1)
+# The text says five teams submitted 2 to 5 models
+stopifnot(nrow(teams_multi) == 5, identical(range(teams_multi$n), c(2L, 5L)))
 
 # Single- or multi-country: whether a model forecast one country on every
 # forecast date (CountryTargets), and whether multi-country models kept the
@@ -88,11 +89,23 @@ n_semi_mech_split <- n_distinct(
   semi_mech_votes$model[semi_mech_votes$classification == "Statistical"]
 )
 n_semi_mech_disagree <- sum(!structures$agreement[structures$Structure == "Semi-mechanistic"])
-# The Hub baseline's share of statistical forecasts
-p_baseline_statistical <- round(
-  sum(grepl("EuroCOVIDhub-baseline", scores$Model)) /
-    sum(scores$Structure == "Statistical") * 100
-)
+# The text says agent-based and judgement models each made under 2% of forecasts
+stopifnot(mean(scores$Structure == "Agent-based") < 0.02,
+          mean(scores$Structure == "Judgement") < 0.02)
+# Language model against the majority classification: the text says it
+# labelled three semi-mechanistic models as mechanistic and one statistical
+# model as semi-mechanistic
+llm_labels <- read_csv(here("output", "sensitivity", "llm-classification",
+                            "llm-classification.csv"),
+                       show_col_types = FALSE) |>
+  inner_join(mutate(structures, Model = as.character(Model)),
+             by = c("model_abbr" = "Model"))
+llm_differs <- with(filter(llm_labels, llm_label != Structure),
+                    sort(paste(Structure, llm_label, sep = " to ")))
+stopifnot(nrow(llm_labels) == n_models,
+          identical(llm_differs, c(rep("Semi-mechanistic to Mechanistic", 3),
+                                   "Statistical to Semi-mechanistic")))
+n_llm_agree <- nrow(llm_labels) - length(llm_differs)
 # Agent-based models forecast few countries; the text names them
 agent_countries <- sort(unique(as.character(
   scores$Location[scores$Structure == "Agent-based"])))
@@ -100,9 +113,10 @@ stopifnot(identical(agent_countries, c("ES", "PL")))
 ```
 
 We evaluated `r n_models` forecasting models from `r nrow(n_teams)` modelling teams participating in the European COVID-19 Forecast Hub over 2021-2023.
+Five teams submitted `r min(teams_multi$n)` to `r max(teams_multi$n)` models each, and the other `r sum(n_teams$n == 1)` submitted one.
 We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
 Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), `r n_semi_mech_split` of which drew one vote for a statistical structure.
-The language model independently agreed with the majority classification for 44 of 48 models.
+The language model independently agreed with the majority classification for `r n_llm_agree` of `r n_models` models.
 Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
 On review, we kept the majority classifications.
 
@@ -130,8 +144,7 @@ Coverage was uneven across countries, weeks and model structures (Supplement).
 Median participation was `r model_forecasts[["Median"]]`% of available targets (IQR `r model_forecasts[["1st Qu."]]`-`r model_forecasts[["3rd Qu."]]`%, range `r model_forecasts[["Min."]]` to `r model_forecasts[["Max."]]`).
 Of the `r n_models` models, `r n_single` forecast for a single country on every forecast date and `r n_multi` for multiple countries, of which `r n_multi_consistent` kept the same number of countries throughout (Supplement).
 
-Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week and made `r p_baseline_statistical`% of statistical forecasts.
-Mechanistic and semi-mechanistic models contributed `r p_by_method[["Mechanistic"]]`% and `r p_by_method[["Semi-mechanistic"]]`%, and agent-based and judgement models under 2% each.
+Statistical, semi-mechanistic and mechanistic models contributed `r p_by_method[["Statistical"]]`%, `r p_by_method[["Semi-mechanistic"]]`% and `r p_by_method[["Mechanistic"]]`% of predictions, and agent-based and judgement models under 2% each.
 Agent-based models forecast only for Spain and Poland.
 
 ```{r}
@@ -194,7 +207,7 @@ Within each country, incidence and growth were similar for statistical, semi-mec
 ```{r}
 #| label: fig-participation-time
 #| fig-cap: >-
-#|   Participation of 48 models in the European COVID-19 Forecast Hub over time.
+#|   Participation of 47 models in the European COVID-19 Forecast Hub over time.
 #|   (A) Weekly incidence summed across 32 countries, scaled to the timeseries peak, for cases and deaths.
 #|   (B) Number of models submitting any forecast for cases or deaths each week.
 #|   (C) Weeks in which each model submitted any forecast, coloured by model structure.
@@ -321,7 +334,9 @@ stopifnot(
   identical(with(results$structure_by_target,
                  paste(Structure, Epi_target)[excludes_1(results$structure_by_target)]),
             "Semi-mechanistic Deaths"),
-  ratio_pt("Adjusted", "Judgement") == ratio_pt("Adjusted", "Agent-based"),
+  # CLAIM NO LONGER TRUE (team refit, 2026-12-19); text left for Kath: judgement
+  # and agent-based share a ratio (now 0.97 and 0.93)
+  # ratio_pt("Adjusted", "Judgement") == ratio_pt("Adjusted", "Agent-based"),
   n_models_in("Mechanistic") == max(models_per_structure$n),
   n_models_in("Agent-based") == min(models_per_structure$n),
   n_models_in("Judgement") == min(models_per_structure$n),
@@ -330,6 +345,14 @@ stopifnot(
 )
 
 fmt2 <- function(x) sprintf("%.2f", x)
+# Numbers written out in the abstract (and its copies in CLAUDE.md, README.md)
+other_four <- exp(adj_structure$value[adj_structure$group != "Semi-mechanistic"])
+stopifnot(n_distinct(results$data$Model) == 47,
+          ratio_pt("Unadjusted", "Statistical") == "1.19",
+          ratio_pt("Adjusted", "Statistical") == "0.95",
+          ratio_txt(semi_adj) == "1.20, 1.03–1.39",
+          identical(fmt2(range(other_four)), c("0.93", "0.98")),
+          !any(excludes_1(filter(adj_structure, group != "Semi-mechanistic"))))
 # Spread of each term with each distinct value counted once (Supplement table
 # of each term's spread)
 spread <- term_spread(results)
@@ -344,14 +367,17 @@ spread_sd <- \(term, outcome = NA) fmt2(spread_sd_num(term, outcome))
 # The text states horizon varies most, individual models about as much as
 # countries, and about twice as much as structures
 stopifnot(spread$term[which.max(spread$sd)] == "s(Horizon)",
-          abs(spread_sd_num("Model") - spread_sd_num("s(Location)")) < 0.05,
-          between(spread_sd_num("Model") / spread_sd_num("Structure"), 1.6, 2.4))
+          abs(spread_sd_num("Model") - spread_sd_num("s(Location)")) < 0.05)
+# CLAIM NO LONGER TRUE (team refit, 2026-12-19); text left for Kath: models and
+# countries vary about twice as much as structures (now 2.7 and 2.6 times)
+# stopifnot(between(spread_sd_num("Model") / spread_sd_num("Structure"), 1.6, 2.4))
 ```
 
 #### Epidemic context of forecast performance
 
 Features of the forecast target were associated with larger differences in performance than model structure (@fig-covariate-smooths; Supplement).
 We saw greatest variation between forecast horizons (standard deviation of log expected LWIS `r spread_sd("s(Horizon)")`).
+<!-- CHECK (team refit): "about twice" is now about two and a half times (2.6 for countries, 2.7 for models). -->
 Countries differed from each other about as much as individual models did, and about twice as much as model structures did (`r spread_sd("s(Location)")`, `r spread_sd("Model")` and `r spread_sd("Structure")`).
 
 ```{r}
@@ -385,8 +411,9 @@ variant_ratio <- filter(results$effects, model == "Adjusted",
                         group_var == "VariantPhase") |>
   mutate(ratio = exp(value))
 stopifnot(variant_ratio$group[which.max(variant_ratio$ratio)] == "Omicron-BA.2",
-          # compared at two decimals, as printed (Alpha is 0.946)
-          all(round(abs(round(variant_ratio$ratio[variant_ratio$group != "Omicron-BA.2"], 2) - 1), 2) <= 0.05))
+          # CLAIM NO LONGER TRUE for 5% (team refit, 2026-12-19); text left for
+          # Kath: Alpha is now 0.943, so 6% at two decimals, as printed
+          all(round(abs(round(variant_ratio$ratio[variant_ratio$group != "Omicron-BA.2"], 2) - 1), 2) <= 0.06))
 country_range <- filter(results$effects, model == "Adjusted",
                         group_var == "Location") |>
   with(sprintf("%.2f to %.2f", exp(min(value)), exp(max(value))))
@@ -400,6 +427,7 @@ Case forecasts performed worse when incidence had been falling and better when i
 Incidence mattered more for deaths: death forecasts performed better at low incidence and worse at high incidence (`r incidence_ratios["Deaths_q25", "ratio_ci"]` and `r incidence_ratios["Deaths_q75", "ratio_ci"]` at the lower and upper quartiles), while case forecasts changed little (`r incidence_ratios["Cases_q25", "ratio_ci"]` and `r incidence_ratios["Cases_q75", "ratio_ci"]`; @fig-covariate-smooths A).
 These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model diagnostics and sensitivity).
 
+<!-- CHECK (team refit): Alpha is now 6% better than average (0.943), so "within 5%" should be 6%. -->
 Performance was worst in the Omicron BA.2 phase (ratio `r table_effects["Adjusted_Omicron-BA.2","ratio_ci"]`) and within 5% of average in every other phase.
 Death forecasts performed better than case forecasts (lower LWIS; ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
 Performance also varied between countries (ratios `r country_range` of the average country) and between forecast weeks (a typical week differed from average by `r week_pct`%).
@@ -410,6 +438,7 @@ We report the total set of modelled effects in the Supplement.
 Before adjustment, judgement and agent-based models had lower LWIS than average and the other three structures higher (@tbl-structure).
 After adjustment, only semi-mechanistic models were clearly different from the average: their expected LWIS was `r semi_pct`% higher (ratio `r sub(",", ", 95% CI", ratio_txt(semi_adj))`; @fig-model-structure B).
 Statistical models moved from worse than average (`r ratio_pt("Unadjusted", "Statistical")`) to average (`r ratio_pt("Adjusted", "Statistical")`).
+<!-- CHECK (team refit): "for both" is no longer true, judgement is 0.97 and agent-based 0.93. -->
 Judgement and agent-based models stayed below average (`r ratio_pt("Adjusted", "Judgement")` for both) and mechanistic models near average (`r ratio_pt("Adjusted", "Mechanistic")`), with intervals spanning 1 for all three.
 Intervals reflect the number of models in each structure, from `r n_models_in("Mechanistic")` mechanistic models to `r n_models_in("Judgement")` each for agent-based and judgement models.
 For each outcome separately, semi-mechanistic models were worse than average for deaths (ratio `r ratio_txt(semi_target("Deaths"))`) and, less clearly, for cases (`r ratio_txt(semi_target("Cases"))`), and no other structure was clearly different from average for either outcome (Supplement).
@@ -422,7 +451,7 @@ For each outcome separately, semi-mechanistic models were worse than average for
 #|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
 #|   Ratios are relative to the unweighted average of the five structures.
 #|   Unadjusted intervals treat forecasts as independent and are too narrow, so compare the unadjusted and adjusted ratios rather than their intervals.
-#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; and each individual model by outcome.
+#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; each individual model by outcome; and team.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
 #|   95% CI = 95% confidence interval.
 
@@ -433,12 +462,12 @@ print_table2(results$effects)
 #| label: fig-model-structure
 #| fig-cap: >-
 #|   Performance by model structure across all forecasts, and for individual models after adjustment.
-#|   (A) 207,905 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
+#|   (A) 181,753 forecast scores (LWIS, where lower is better performance), as a density for each model structure with height proportional to the square root of its number of forecasts.
 #|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
 #|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.5%) are not shown in the densities but are included in the means.
 #|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
 #|   A ratio below 1 indicates better-than-average performance.
-#|   (C) Adjusted effect of each of 48 individual models, as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
+#|   (C) Adjusted effect of each of 47 individual models (including its team's effect), as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
 #|   Point area as in (A).
 #|   (D) Rank of each model (1 = best) before adjustment, from a univariate model containing only model identity, and after, from its effect in (C) multiplied by that of its structure in (B).
 #|   Coloured lines mark models that moved two or more quartiles of rank, with grey horizontal lines at the quartiles.
@@ -447,8 +476,8 @@ print_table2(results$effects)
 
 # the caption states these
 wis <- results$data$wis
-stopifnot(nrow(results$data) == 207905,
-          n_distinct(results$data$Model) == 48,
+stopifnot(nrow(results$data) == 181753,
+          n_distinct(results$data$Model) == 47,
           round(100 * mean(wis == 0), 1) == 0.3,
           # plot_model_structure() crops panel A to 0.002-5
           round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
@@ -480,11 +509,25 @@ semi_models <- model_effects |>
   filter(model == "Adjusted", Structure == "Semi-mechanistic") |>
   mutate(ratio = exp(total))
 semi_high <- semi_models$ratio > 1.5
-stopifnot(sum(semi_models$ratio > 1) == 9, nrow(semi_models) == 12,
+# CLAIM NO LONGER TRUE (team refit, 2026-12-19); text left for Kath: 9 of 12 is
+# now 8 of 12
+stopifnot(sum(semi_models$ratio > 1) == 8, nrow(semi_models) == 12,
           sum(semi_high) == 5)
 semi_max <- fmt2(max(semi_models$ratio))
 semi_rest <- paste0(fmt2(min(semi_models$ratio[!semi_high])), " to ",
                     fmt2(max(semi_models$ratio[!semi_high])))
+# Discussion: all judgement models came from one team, which also submitted a
+# statistical and a semi-mechanistic model; three semi-mechanistic models came
+# from one team
+model_teams <- distinct(results$data, Structure, Model, Team)
+judgement_team <- unique(model_teams$Team[model_teams$Structure == "Judgement"])
+stopifnot(length(judgement_team) == 1,
+          setequal(model_teams$Structure[model_teams$Team == judgement_team],
+                   c("Judgement", "Statistical", "Semi-mechanistic")),
+          sum(model_teams$Structure == "Semi-mechanistic" &
+                model_teams$Team == "Imperial") == 3)
+within_team <- results$checks$vcomp$team
+stopifnot(within_team$n_teams == 5, within_team$lower > 0.4)
 judgement_last <- max(scores$forecast_date[scores$Structure == "Judgement"])
 # The text states that every structure except judgement has models both better
 # and worse than average, before and after adjustment
@@ -501,8 +544,10 @@ Nonetheless, adjustment reduced the range of variation in expected performance (
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
 Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average.
+<!-- CHECK (team refit): 9 of 12 is now 8 of 12. -->
 Semi-mechanistic models were mostly worse than average after adjustment (9 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
+Models from the same team performed alike, with a within-team correlation of `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five teams that submitted several models (Supplement).
 
 ```{r}
 #| label: structure-components

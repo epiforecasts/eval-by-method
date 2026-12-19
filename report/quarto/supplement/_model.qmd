@@ -13,7 +13,7 @@ We estimated the association between model structure and LWIS under the assumpti
 The joint model adjusts for:
 
 - Target features: `EpiTarget`, `ForecastWeek`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
-- Individual model, as a clustering term: `Model`
+- Individual model and team, as clustering terms: `Model`, `Team`
 
 ### Interactions
 
@@ -21,6 +21,15 @@ The joint model adjusts for:
   We also include a factor smooth giving each model its own deviation from it, `s(Horizon, Model, k = 4, bs = "fs")`.
 - Outcome: We give a random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`.
   This lets a model perform differently for cases and deaths.
+
+### Team
+
+Models from one team share code, data and people, so we include a random effect for team, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` teams.
+Team is the part of a model's name before the hyphen, with MUNI and MUNI_DMS as one team.
+Team and model effects can be told apart only within the five teams that submitted several models (16 models).
+Elsewhere the data hold only their sum, so we report each model's effect as the sum of the two.
+We fitted one effect per team rather than one per team and outcome, because five teams are too few to estimate how teams differ between outcomes.
+Structure is constant within most teams, so this term accounts for clustering and not for confounding by team characteristics.
 
 ### Model structure as a fixed effect
 
@@ -60,7 +69,7 @@ Teams chose when to forecast and structures forecast at different times (covaria
 We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome because weekly variation in cases and deaths is only weakly correlated (`r sprintf("%.2f", forecast_week_rho)` between the fitted weekly effects).
 The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimates](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
 
-We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast (so no model is judged on horizons or outcomes it did not forecast).
+We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, plus its team's effect (so no model is judged on horizons or outcomes it did not forecast).
 The same effect at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
 
 See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
@@ -189,7 +198,7 @@ fit_obs_structure |>
 
 We assessed model fit with randomised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
 This suggested appropriate fit across the distribution of scores (@fig-supp-rq), except for scores of exactly zero, which were underestimated by the fitted Tweedie (power near 2; @tbl-supp-zeros).
-We noted 555 (0.27%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
+We noted `r sum(results$data$wis == 0)` (`r sprintf("%.2f", 100 * mean(results$data$wis == 0))`%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
 
 ```{r}
 #| label: fit-obs-load
@@ -303,7 +312,7 @@ tribble(
 
 Our approach treats forecasts as independent given the covariates.
 However, forecasts of the same target week share a residual, as do forecasts made from the same origin (@tbl-supp-clustering).
-This gives an effective sample much smaller than the >200,000, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
+This gives an effective sample much smaller than the `r format(nrow(results$data), big.mark = ",")` forecasts, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
 
 ```{r}
 #| label: tbl-supp-clustering

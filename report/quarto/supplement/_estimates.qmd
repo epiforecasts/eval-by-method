@@ -11,6 +11,7 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 #|   Distinct values are the levels of a categorical term, the four horizons, model-by-horizon cells for individual models within an outcome, and country-by-week cells for incidence and growth.
 #|   Terms that vary by outcome are given within each outcome.
 #|   Model structure combines the structure and structure-by-outcome terms; without an outcome, each structure is averaged over the two outcomes, and each individual model over the outcomes and horizons it forecast.
+#|   Individual models include the effect of their team.
 #|   Each SD refers to its own set of values, so the SDs do not add.
 #|   Five structures give an imprecise SD.
 
@@ -41,6 +42,23 @@ structure_share <- structure_model_share(results)
 
 Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
 Model structure accounted for `r sprintf("%.0f", structure_share$share * 100)`% of the variance between individual models.
+
+```{r}
+#| label: supplement-within-team
+#| include: false
+
+within_team <- results$checks$vcomp$team
+fmt_within_team <- with(within_team, sprintf("%.2f, 95%% CI %.2f–%.2f",
+                                             estimate, lower, upper))
+stopifnot(within_team$n_teams == 5, within_team$n_models == 16)
+```
+
+Every individual model's effect includes that of its team.
+For the `r nrow(results$team) - within_team$n_teams` teams with one model, the data hold only the sum of the two effects, so we do not report team effects separately.
+The within-team correlation is $\sigma^2_{\text{team}} / (\sigma^2_{\text{team}} + \sigma^2_{\text{model}})$: the correlation between the effects of two models from the same team, 0 if they are no more alike than models from different teams and 1 if identical.
+$\sigma^2_{\text{model}}$ is the variance of a model's own effect, averaged over both outcomes and all horizons, from the model-by-outcome and model-by-horizon terms.
+The estimate was `r fmt_within_team` (standard deviations `r sprintf("%.2f", within_team$sd_team)` between teams and `r sprintf("%.2f", within_team$sd_model)` between models within a team).
+It rests on the `r within_team$n_models` models from the five teams that submitted several.
 
 ## Partial effects across covariates
 
@@ -194,7 +212,7 @@ rank_caption <- paste0(
 #| label: fig-supp-model-effects
 #| fig-cap: >-
 #|   Adjusted performance ratio (95% CI) for each model, ordered by effect and labelled by the model's unadjusted rank.
-#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast).
+#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast), plus its team's effect.
 #|   This multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted as in the main text.
 #| fig-height: 8
 #| fig-width: 6.5
@@ -270,8 +288,8 @@ plot_relative_wis(relative_wis_comparison)
 #|   Individual model effects evaluated at one week ahead, the horizon every model
 #|   forecast, against the effect averaged over the horizons each model forecast
 #|   (main text). Each point is a model, as the exponentiated deviation from the
-#|   shared horizon curve plus its effect for each outcome; the dashed line marks
-#|   equality.
+#|   shared horizon curve plus its effect for each outcome and its team's effect;
+#|   the dashed line marks equality.
 #| fig-height: 4
 #| fig-width: 5
 

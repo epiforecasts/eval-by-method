@@ -31,7 +31,9 @@ library(purrr)
 llm_dir <- here("output", "sensitivity", "llm-classification")
 llm_models <- read_csv(file.path(llm_dir, "llm-classification.csv"),
                        show_col_types = FALSE) |>
-  filter(analysed)
+  # the Hub baseline was classified but is not in the analysis
+  filter(analysed, !is_hub_model(model_abbr))
+stopifnot(nrow(llm_models) == 47)
 llm_runs <- read_csv(file.path(llm_dir, "llm-runs.csv"),
                      show_col_types = FALSE) |>
   filter(model_abbr %in% llm_models$model_abbr)
@@ -113,7 +115,7 @@ cat_fill <- set_names(
 ```{r}
 #| label: tbl-supp-llm-agreement
 #| tbl-cap: >-
-#|   Agreement between the blinded LLM and the human raters, among the 48
+#|   Agreement between the blinded LLM and the human raters, among the 47
 #|   models analysed. LLM label: the modal label across 3 runs. Intervals:
 #|   95% percentile bootstrap over models (1,000 resamples). Krippendorff's
 #|   alpha (nominal) uses each rater's votes and allows missing votes.
@@ -150,7 +152,7 @@ tibble(
 ```{r}
 #| label: fig-supp-llm-raters
 #| fig-cap: >-
-#|   Labels for each of the 48 models analysed, from each human rater (KS, FB,
+#|   Labels for each of the 47 models analysed, from each human rater (KS, FB,
 #|   SF, JM), the human majority used in the analysis, and each of 3 LLM runs.
 #|   Rows are grouped by the human majority; within each group, models where
 #|   the LLM's modal label differs from the majority come first, marked with a

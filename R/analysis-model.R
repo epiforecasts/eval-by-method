@@ -32,6 +32,10 @@ m.formula_joint <- wis ~
   s(Location, bs = "re") +
   # VariantPhase: dominant variant phase (random effect)
   s(VariantPhase, bs = "re") +
+  # Team: the team behind each model, as its models share code, data and people
+  # (random effect). One effect per team, not per outcome: only five teams
+  # submitted several models, too few to estimate team-by-outcome variation=
+  s(Team, bs = "re") +
   # ForecastWeek: week of the forecast date, by outcome (random effect)+
   s(ForecastWeek, Epi_target, bs = "re") +
   # Horizon: shared forecast-horizon curve (smooth)~
@@ -70,6 +74,16 @@ m.formula_joint <- wis ~
 # weeks are treated as unrelated, so there is no basis size to choose, and the
 # cases and deaths effects are separate because their leftover weekly variation
 # barely correlates. Kept out of `effects`; saved as `forecast_week`.
+# = Note on the team term:
+# Models from one team are clustered, as patients are within a GP practice.
+# Team and model effects can only be told apart within teams that submitted
+# several models (5 teams, 16 models). For the 31 single-model teams the data
+# hold only their sum, split according to the estimated variances. So a model's
+# effect is always reported as model + team (model_horizon_effects()), and the
+# team term itself only as the within-team correlation
+# (within_team_correlation()). Structure is constant within most teams, so the
+# term models clustering and does not adjust for confounding by team
+# (R/dag-check.R).
 # ~ Note on the horizon and model terms:
 # Performance is known a priori to worsen with horizon, so s(Horizon) carries
 # one curve shared by all models. bs = "fs" gives each model its own curve,
@@ -79,8 +93,8 @@ m.formula_joint <- wis ~
 # horizons, so the penalty rather than the basis limits their shape. The fs
 # term includes a per-model level, so there is no separate s(Model, bs = "re").
 # A model's effect is its fs deviation averaged over the horizons it forecast,
-# plus its s(Model, Epi_target) cells averaged over the outcomes it forecast
-# (model_horizon_effects()).
+# plus its s(Model, Epi_target) cells averaged over the outcomes it forecast,
+# plus its team's effect (model_horizon_effects()).
 # See R/sensitivity/check-horizon-spec.qmd
 
 # --- Fitting ---
@@ -117,7 +131,7 @@ model_data <- function(scoring_scale = "log",
   m.data <- process_data(scoring_scale = scoring_scale,
                          covariate_date = covariate_date,
                          covariate_lag_weeks = covariate_lag_weeks) |>
-    filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
+    filter(!is_hub_model(Model)) |>
     filter(!is.na(wis)) |> # drop unscored forecasts explicitly
     # complete cases on the joint model's covariates, so the univariate and
     # joint fits use the same forecasts (bam() would otherwise drop NAs per
@@ -125,7 +139,8 @@ model_data <- function(scoring_scale = "log",
     # date, where a week the covariates read had a negative count
     filter(!is.na(Incidence), !is.na(Growth), !is.na(VariantPhase)) |>
     mutate(Epi_target = as.factor(epi_target),
-           ForecastWeek = as.factor(forecast_date))
+           ForecastWeek = as.factor(forecast_date),
+           Team = as.factor(model_team(Model)))
   # Incidence per 100,000 population, the units the scores are on
   # (process-score.R). Count keeps the raw weekly count for count-based
   # filters (drop_low_count()). Growth stays on counts: population cancels
@@ -229,10 +244,10 @@ model_wis <- function(
 
   # Drop the raw interaction cells from `effects`: structure cells are fixed
   # coefficients, reported per target via `structure_by_target` and pooled by
-  # structure_pooled_effects(); model cells are folded into each model's effect by
-  # model_horizon_effects()
+  # structure_pooled_effects(); model cells and team effects are folded into each
+  # model's effect by model_horizon_effects()
   random_effects_joint <- extract_ranef_terms(m.fits_joint) |>
-    filter(!group_var %in% c("Model:Epi_target",
+    filter(!group_var %in% c("Model:Epi_target", "Team",
                              "ForecastWeek:Epi_target")) |>
     bind_rows(structure_pooled_effects(m.fits_joint)) |>
     bind_rows(model_horizon_effects(m.fits_joint)) |>
@@ -262,6 +277,12 @@ model_wis <- function(
     separate_wider_delim(group, ":", names = c("ForecastWeek", "Epi_target")) |>
     mutate(ForecastWeek = as.Date(ForecastWeek), model = "Adjusted")
 
+  # Team effects, for checks only: not separable from the model's own effect in
+  # single-model teams, so not shown in tables or figures
+  team <- extract_ranef_terms(m.fits_joint) |>
+    filter(group_var == "Team") |>
+    mutate(model = "Adjusted")
+
   # Incidence and growth curves per outcome, relative to that outcome's
   # average forecast, on the link (log) scale
   smooths <- outcome_smooth_curves(m.fits_joint, m.data, mean_rows)
@@ -280,6 +301,7 @@ model_wis <- function(
     structure_by_target = structure_by_target,
     model_h1 = model_h1,
     forecast_week = forecast_week,
+    team = team,
     smooths = smooths,
     checks = checks,
     formula = formula
@@ -464,6 +486,8 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
 #     the mean fitted value (Nakagawa et al. 2017, latent-scale ICC)
 #   - term_sd_levels: SD of each term's contribution with each distinct value
 #     of the term counted once (term_sd_levels())
+#   - team: correlation between the effects of two models from one team
+#     (within_team_correlation()), for fits with a team term
 variance_components <- function(fit) {
   vc <- gam.vcomp(fit, rescale = FALSE)
   vc <- if (is.list(vc)) vc$vc else vc
@@ -484,7 +508,8 @@ variance_components <- function(fit) {
        term_var = term_var,
        tweedie = c(p = p, phi = phi, mu = mu),
        var_dist = log(1 + phi * mu^(p - 2)),
-       term_sd_levels = term_sd_levels(fit, terms))
+       term_sd_levels = term_sd_levels(fit, terms),
+       team = within_team_correlation(fit))
 }
 
 # Spread of each term with each distinct value counted once: the SD of the
@@ -505,7 +530,9 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
   specs <- list(
     Structure = list(cols = c("Structure", "Structure:Epi_target"),
                      by = c("Structure", "Epi_target")),
-    Model = list(cols = c("s(Epi_target,Model)", "s(Horizon,Model)"),
+    # includes the model's team, which is constant within a model
+    Model = list(cols = c("s(Epi_target,Model)", "s(Horizon,Model)",
+                          intersect("s(Team)", colnames(terms))),
                  by = c("Model", "Epi_target", "Horizon")),
     "s(Epi_target,ForecastWeek)" = list(cols = "s(Epi_target,ForecastWeek)",
                                         by = c("ForecastWeek", "Epi_target")),
@@ -552,4 +579,90 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
   )
   bind_rows(unname(c(imap(cells, spread), imap(pooled, spread)))) |>
     select(term, outcome, sd, n_distinct)
+}
+
+# --- Within-team correlation ---
+# Correlation between the effects of two models from the same team, each
+# forecasting every horizon and both outcomes: the share of the between-model
+# variance that models from one team have in common,
+#   team variance / (team variance + variance of a model's own effect).
+# A model's own effect is as model_horizon_effects() reports it: its horizon
+# curve averaged over horizons plus the average of its two outcome effects, so
+# its variance comes from both terms, at the fitted smoothing parameters, with
+# the s(Model, Epi_target) variance halved by averaging two outcomes.
+# `outcome_term_only` is the simpler team / (team + s(Model, Epi_target)), which
+# ignores the averaging and the level in the horizon curve.
+# The interval is from the covariance of the log smoothing parameters, by the
+# delta method on the logit scale (the dispersion cancels).
+# `empirical` is a check: variance of the fitted team effects over that of the
+# model + team effects, across models in teams with several models. Five teams,
+# so a rough one.
+within_team_correlation <- function(fit, ci_level = 0.95) {
+  team <- keep(fit$smooth, \(s) identical(s$term, "Team"))
+  if (length(team) == 0) return(NULL)
+  team <- team[[1]]
+  mo <- keep(fit$smooth, \(s) inherits(s, "random.effect") &&
+               setequal(s$term, c("Model", "Epi_target")))[[1]]
+  fs <- keep(fit$smooth, \(s) inherits(s, "fs.interaction"))[[1]]
+
+  # Variance, over the dispersion, of the mean row of each term for one model,
+  # per penalty. Each penalty is a multiple of the identity on the coefficients
+  # it covers, so coefficients are independent with variance 1 / (sp * S_ii)
+  grid <- expand_grid(
+    Model = factor(levels(fit$model$Model)[1], levels(fit$model$Model)),
+    Horizon = sort(unique(fit$model$Horizon)),
+    Epi_target = factor(levels(fit$model$Epi_target),
+                        levels(fit$model$Epi_target))
+  )
+  penalty_var <- function(s) {
+    row <- colMeans(PredictMat(s, grid))
+    sp <- fit$sp[s$first.sp:s$last.sp]
+    map2_dbl(s$S, sp, \(S, lambda) {
+      stopifnot(sum(abs(S)) - sum(abs(diag(S))) < 1e-8)
+      on <- diag(S) > 0
+      sum(row[on]^2 / (lambda * diag(S)[on]))
+    })
+  }
+  v_team <- 1 / fit$sp[team$first.sp]
+  v_own <- c(penalty_var(mo), penalty_var(fs))
+  logit <- unname(log(v_team / sum(v_own)))
+
+  # d logit / d log(sp): -1 for team, the share of own variance for the others
+  grad <- numeric(length(fit$sp))
+  grad[team$first.sp] <- -1
+  grad[c(mo$first.sp, fs$first.sp:fs$last.sp)] <- v_own / sum(v_own)
+  # Hessian of the REML criterion in log(sp), then log(dispersion) if estimated
+  H <- fit$outer.info$hess
+  if (nrow(H) == length(grad) + 1) grad <- c(grad, 0)
+  stopifnot(nrow(H) == length(grad))
+  # As gam.vcomp() does, drop directions in which the criterion is flat: a
+  # smoothing parameter at its boundary, whose variance is effectively zero and
+  # contributes nothing to v_own, makes the Hessian singular
+  eig <- eigen(H, symmetric = TRUE)
+  keep_eig <- eig$values > max(eig$values) * .Machine$double.eps^0.75
+  stopifnot(any(keep_eig))
+  se <- sqrt(sum(drop(crossprod(eig$vectors[, keep_eig, drop = FALSE], grad))^2 /
+                   eig$values[keep_eig]))
+  mult <- stats::qnorm(1 - (1 - ci_level) / 2)
+
+  # Fitted effects in teams with several models
+  models <- model_horizon_effects(fit, digits = 10) |>
+    mutate(team = model_team(group)) |>
+    filter(n() > 1, .by = team)
+  team_effect <- extract_ranef_terms(fit, digits = 10) |>
+    filter(group_var == "Team") |>
+    with(setNames(value, group))
+
+  scale <- fit$sig2
+  list(
+    estimate = plogis(logit),
+    lower = plogis(logit - mult * se),
+    upper = plogis(logit + mult * se),
+    sd_team = sqrt(scale * unname(v_team)),
+    sd_model = sqrt(scale * sum(v_own)),
+    outcome_term_only = unname(v_team / (v_team + 1 / fit$sp[mo$first.sp])),
+    empirical = var(team_effect[models$team]) / var(models$value),
+    n_teams = n_distinct(models$team),
+    n_models = nrow(models)
+  )
 }

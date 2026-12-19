@@ -248,15 +248,17 @@ extract_ranef_terms <- function(fit, ci_level = 0.95, digits = 3) {
 
 # Per-model effect under s(Horizon, Model, bs = "fs"): each model's deviation
 # from the shared horizon curve, averaged over horizons, plus its cells of
-# s(Model, Epi_target) where the fit has that term. There is no separate
-# s(Model) term, because the fs term already carries each model's level.
+# s(Model, Epi_target) and its team's effect s(Team), where the fit has those
+# terms. There is no separate s(Model) term, because the fs term already carries
+# each model's level. Team is included for every model because the split between
+# team and model is not identified in teams with one model.
 #
 # `horizons = NULL` averages over the horizon and outcome combinations each
 # model actually forecast, with equal weight per combination, so a model is
 # never judged on a horizon or outcome it did not forecast. A fixed vector
 # (e.g. 1) evaluates every model at those horizons, over the outcomes it
-# forecast. Each effect is a linear contrast of the fs and model-by-outcome
-# coefficients, so its interval uses the full posterior covariance.
+# forecast. Each effect is a linear contrast of the fs, model-by-outcome and
+# team coefficients, so its interval uses the full posterior covariance.
 model_horizon_effects <- function(fit, horizons = NULL, ci_level = 0.95,
                                   digits = 3) {
   fs <- keep(fit$smooth, \(s) inherits(s, "fs.interaction"))
@@ -267,6 +269,9 @@ model_horizon_effects <- function(fit, horizons = NULL, ci_level = 0.95,
   # Optional s(Model, Epi_target, bs = "re")
   mo <- keep(fit$smooth, \(s) inherits(s, "random.effect") &&
                identical(sort(all.vars(s$form)), c("Epi_target", "Model")))
+  # Optional s(Team, bs = "re")
+  team <- keep(fit$smooth, \(s) inherits(s, "random.effect") &&
+                 identical(all.vars(s$form), "Team"))
   models <- levels(droplevels(fit$model$Model))
 
   grid <- if (is.null(horizons)) {
@@ -279,7 +284,12 @@ model_horizon_effects <- function(fit, horizons = NULL, ci_level = 0.95,
                  Model = factor(Model, levels = levels(fit$model$Model)),
                  Epi_target = factor(Epi_target,
                                      levels = levels(fit$model$Epi_target)))
-  blocks <- c(list(fs), mo)
+  if (length(team) > 0) {
+    grid <- mutate(grid, Team = factor(model_team(Model),
+                                       levels = levels(fit$model$Team)))
+    stopifnot(!anyNA(grid$Team))
+  }
+  blocks <- c(list(fs), mo, team)
   X <- map(blocks, \(s) PredictMat(s, grid))
 
   n_coef <- length(coef(fit))

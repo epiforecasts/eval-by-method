@@ -11,6 +11,23 @@ source(here("R", "utils-data.R"))
 structure_levels <- c("Statistical", "Semi-mechanistic", "Mechanistic",
                       "Agent-based", "Judgement")
 
+# Models made by the Hub rather than by a team, so not in the comparison: the
+# ensemble, built from the other forecasts, and the baseline, the reference for
+# relative skill. Their scores stay in data/scores-raw-*.csv, where
+# relative_wis() reads the baseline's.
+is_hub_model <- function(model) {
+  grepl("^EuroCOVIDhub-(ensemble|baseline)$", model)
+}
+
+# Team that submitted each model: the model name up to its first "-". Decisions
+# on ambiguous names (Kath, 2026-12-19):
+#   - MUNI and MUNI_DMS are the same group, so one team
+#   - ITWW and itwm do not share people, so separate teams
+model_team <- function(model) {
+  team <- sub("-.*", "", as.character(model))
+  if_else(team == "MUNI_DMS", "MUNI", team)
+}
+
 # Metadata ----------------------------------------------------------------
 # Get classification of model types
 classify_models <- function(file = here("data", "model-classification.csv"),
