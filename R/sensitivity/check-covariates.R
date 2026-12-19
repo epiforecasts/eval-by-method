@@ -1,25 +1,19 @@
-# Sensitivity: covariates that differed between model versions
+# Sensitivity: alternative specifications of the structure term
 #
-# Earlier versions of the model adjusted for different covariates, each
-# reflecting a different assumption about what links model structure to the
-# difficulty of the targets forecast. This refits the primary with each
-# contested choice reversed, one at a time, on the log scale:
+# Refits the primary with each viable alternative to the structure term, one
+# at a time, on the log scale:
 #
-#   - single-country: adds s(CountryTargets, bs = "re"), whether a model
-#     forecast one country or several (in the primary until it was dropped as a
-#     consequence of target choice, constant within each model)
-#   - trend: replaces s(Growth, by = Epi_target) with s(Trend, bs = "re"), the
-#     categorical rising, stable or falling trend (+/-5%) used before
-#     continuous growth
-#   - no-variant: drops s(VariantPhase, bs = "re"), added at peer review
+#   - no-outcome-interaction: drops Structure:Epi_target, leaving one fixed effect
+#     per structure and a separate outcome effect
 #   - structure-random: replaces the fixed Structure * Epi_target with the random
 #     effect s(Structure, Epi_target, bs = "re") plus Epi_target, the primary until
 #     structure became a fixed effect (five levels leave the between-structure
 #     variance poorly identified, so those intervals are conditional on it)
-#   - no-outcome-interaction: drops Structure:Epi_target, leaving one fixed effect
-#     per structure and a separate outcome effect
-#   - horizon-separate: the earlier horizon term, one curve per model with a
-#     model random effect and no shared curve
+#
+# Other choices from earlier versions are not refitted, because they cannot be
+# estimated from these data or omit a term the primary needs (reasons in
+# tbl-supp-covariate-choices): single or multi-country, categorical trend,
+# no variant phase, no model-by-outcome term, a separate horizon curve per model.
 #
 # Individual model effects are every term involving the model, averaged over
 # the horizons and outcomes it forecast (model_specific_effects()), so they compare across
@@ -41,33 +35,13 @@ source(here("R", "analysis-model.R"))
 covariate_dir <- here("output", "sensitivity", "covariates")
 
 covariate_specs <- list(
-  "single-country" = update(m.formula_joint,
-                            . ~ . + s(CountryTargets, bs = "re")),
-  "trend" = update(m.formula_joint,
-                   . ~ . - s(Growth, by = Epi_target) + s(Trend, bs = "re")),
-  "no-variant" = update(m.formula_joint, . ~ . - s(VariantPhase, bs = "re")),
-  # The primary before #218: no model-by-outcome term, so each model's own
-  # difference between cases and deaths falls to its structure's cell
-  "no-model-outcome" = update(m.formula_joint,
-                              . ~ . - s(Model, Epi_target, bs = "re")),
   "no-outcome-interaction" = update(m.formula_joint,
                                     . ~ . - Structure:Epi_target),
   # The primary before the fixed structure term: partial pooling of the
   # structure-by-outcome cells towards zero, with Epi_target as before
   "structure-random" = update(m.formula_joint,
                               . ~ . - Structure * Epi_target +
-                                s(Structure, Epi_target, bs = "re") + Epi_target),
-  # Horizon terms (see R/sensitivity/check-horizon-spec.qmd). The primary has
-  # a shared curve and penalised per-model deviations (fs).
-  # Separate curves: the primary specification from February 2025 until the
-  # fs term, s(Horizon, by = Model, k = 3, bs = "sz"); mgcv ignores bs = "sz"
-  # with by =, so it is fitted as plain thin-plate curves, one per model, with
-  # a model random effect and no shared curve
-  "horizon-separate" = update(m.formula_joint,
-                              . ~ . - s(Horizon, k = 4) -
-                                s(Horizon, Model, k = 4, bs = "fs") +
-                                s(Model, bs = "re") +
-                                s(Horizon, by = Model, k = 3))
+                                s(Structure, Epi_target, bs = "re") + Epi_target)
 )
 
 # Individual model effects for any horizon specification: every term involving
@@ -106,9 +80,6 @@ structure_effects <- function(fit) {
 fit_covariate_spec <- function(label, formula, data) {
   path <- file.path(covariate_dir, paste0(label, ".rds"))
   formula_text <- paste(deparse(formula), collapse = " ")
-  # Trend is NA wherever a week it reads is missing; drop those forecasts for
-  # the trend fit only, and record n so the difference is visible
-  if (label == "trend") data <- filter(data, !is.na(Trend))
   if (file.exists(path)) {
     cached <- readRDS(path)
     if (identical(cached$formula, formula_text) && cached$n == nrow(data)) {

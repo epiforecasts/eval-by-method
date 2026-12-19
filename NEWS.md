@@ -3,6 +3,17 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: sensitivity refits limited to viable alternatives
+
+`R/sensitivity/check-covariates.R`, `R/sensitivity/check-family.R`, `R/sensitivity/run-refits.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `report/quarto/supplement/_model.qmd`, `output/sensitivity/covariates/`, `output/diagnostics/fit-summary.csv`, `CLAUDE.md`
+
+- Refits kept only where the alternative can be estimated from these data and keeps every term the primary needs: one effect per structure, and structure as a random effect. No longer refitted: single or multi-country (not estimable apart from the individual-model term), categorical trend (coarser coding of growth), no variant phase (a confounder), no model-by-outcome term (intervals too narrow), separate horizon curve per model (slope not estimable for one-horizon models). Their caches are removed.
+- Supplement: `tbl-supp-covariate-choices` keeps all seven choices and adds a Refitted column giving the reason for each one not refitted; text and `tbl-supp-covariate-effects` cover the two refits. The separate-horizon paragraph is removed; `check-horizon-spec.qmd` still documents horizon terms.
+- Methods and Results sensitivity sentences name the two refits and say why the others were not refitted. Supersedes the Results sentence listing the covariate choices refitted from earlier versions.
+- Family check: the Tweedie arm without the constant duplicated the primary fit, so it is dropped and the offset comparison reads the `primary` row. The Tweedie arm with the constant stays as Gamma's like-for-like comparator.
+- `R/sensitivity/check-trend-spec.qmd` moved to `attic/` (stale, not rendered).
+- No refit: the remaining caches and fit-summary rows are unchanged.
+
 ## Unreleased: co-author update on changes since medRxiv
 
 `submission/development-since-first-submission.md`, `submission/pdf/development-since-first-submission.pdf`

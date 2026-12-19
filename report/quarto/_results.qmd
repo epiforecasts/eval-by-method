@@ -542,8 +542,8 @@ semi_natural <- results_natural$effects |>
   filter(model == "Adjusted", group_var == "Structure",
          group == "Semi-mechanistic")
 
-# Refits reversing each covariate or horizon choice that differed between
-# model versions (R/sensitivity/check-covariates.R)
+# Refits with one effect per structure, or structure as a random effect
+# (R/sensitivity/check-covariates.R)
 covariate_fits <- list.files(here("output", "sensitivity", "covariates"),
                              pattern = "\\.rds$", full.names = TRUE) |>
   map(readRDS) |>
@@ -561,11 +561,9 @@ model_rho <- function(x, models = primary_models$group) {
     filter(group %in% models) |>
     with(cor(value.x, value.y, method = "spearman"))
 }
-# Covariate reversals only: not the horizon term or the random-effect structure
-is_reversal <- !grepl("^horizon", names(covariate_fits)) &
-  names(covariate_fits) != "structure-random"
-covariate_max_shift <- max(map_dbl(covariate_fits[is_reversal], structure_shift))
-covariate_min_rho <- min(map_dbl(covariate_fits[is_reversal], model_rho))
+one_effect <- covariate_fits[["no-outcome-interaction"]]
+one_effect_shift <- structure_shift(one_effect)
+one_effect_rho <- model_rho(one_effect)
 structure_random <- covariate_fits[["structure-random"]]$structure
 semi_random <- filter(structure_random, group == "Semi-mechanistic")
 # Semi-mechanistic ratio excluding anomalies or low counts, or with covariates
@@ -592,7 +590,6 @@ stopifnot(identical(natural_structure$group[excludes_1(natural_structure)],
 We repeated the analysis on the natural scale.
 Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
 Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged (semi-mechanistic `r semi_refit_range`).
-Reversing each covariate choice that differed between earlier versions of this analysis produced little change (<`r ceiling(covariate_max_shift * 100)`% change in any adjusted ratio, individual model effects correlated at $\geq$ `r sprintf("%.2f", floor(covariate_min_rho * 100) / 100)` compared to the primary specification reported above).
+Fitting one effect per model structure, in place of one per structure and outcome, produced little change (<`r ceiling(one_effect_shift * 100)`% change in any adjusted ratio, individual model effects correlated at `r sprintf("%.2f", floor(one_effect_rho * 100) / 100)` with the primary specification reported above).
 Fitting model structure as a random effect, as in an earlier version, pulled every structure towards the average (semi-mechanistic `r ratio_txt(semi_random)`), because the variance between five structures is poorly estimated (Methods).
-We also considered alternative specifications of whether forecasts should share the effect of horizon.
 All sensitivity analyses are reported in the Supplement.

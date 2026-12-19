@@ -64,13 +64,12 @@ In particular, comparing a sparse set of forecasts across multiple targets first
 
 ### Sensitivity Scripts (R/sensitivity/)
 
-- **check-family.R**: Gamma and Tweedie error families compared on the primary specification (Gaussian dropped as misspecified)
+- **check-family.R**: Gamma against Tweedie on the primary specification, both with a 1e-7 constant so they share a response vector; the Tweedie without the constant is the primary row (Gaussian dropped as misspecified)
 - **check-anomalies.R**: Primary refitted without forecasts around Hub-flagged data anomalies (`drop_anomalies()`, flags in `data/anomalies.csv`)
 - **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
-- **check-covariates.R**: Primary refitted with each covariate choice that differed between model versions reversed in turn (add single or multi-country, categorical trend in place of growth, no variant phase, one structure effect instead of structure by outcome, the random-effect structure term, no model-by-outcome term) and the earlier horizon term (separate per-model curves). Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
+- **check-covariates.R**: Primary refitted with the two viable alternatives to the structure term: one structure effect instead of structure by outcome, and the random-effect structure term. Other earlier choices (single or multi-country, categorical trend, no variant phase, no model-by-outcome term, separate per-model horizon curves) are not refitted; reasons in `tbl-supp-covariate-choices`. Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
 - **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week. The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
-- **check-trend-spec.qmd**: Covariate timing and epidemic growth, exploratory. Cumulative fits from the target-date model (step 0) to covariates at the week ending the day before the forecast date, incidence and growth by outcome, and a growth-by-incidence interaction, plus a realised-growth diagnostic. Built before the one-week lag and with missing weeks carried forward, so it does not match the primary (step 4 is now the primary); to be reworked with the sensitivity refits. Not rendered on the site: its check that step 0 matches the primary formula fails since the primary changed. Cached fit summaries in `output/sensitivity/trend-spec/`, reused when formula and n match
 - **check-horizon-spec.R** / **check-horizon-spec.qmd**: Sensitivity to the model-by-horizon specification (reduced model, six specifications; cached fits in `output/sensitivity/horizon-spec/`)
 - **model-building.qmd**: Notebook documenting model specifications tried
 
