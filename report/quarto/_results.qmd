@@ -447,15 +447,22 @@ For each outcome separately, semi-mechanistic models were worse than average for
 #| label: tbl-structure
 #| tbl-cap: >-
 #|   Estimated effects of model structure on COVID-19 forecast performance, where a ratio below 1 indicates better-than-average performance.
-#|   We measured performance as LWIS (weighted interval score of log-transformed forecasts), and estimated effects from an unadjusted model containing model structure alone and from a fully adjusted generalised additive mixed model.
+#|   We measured performance as LWIS (weighted interval score of log-transformed forecasts).
+#|   Every column is a ratio to the unweighted geometric mean of the five structures.
+#|   Crude: mean LWIS.
+#|   Target difficulty: average score of the Hub baseline model on the targets that models of this structure forecast, weighted by how often they forecast each (above 1, harder than average).
+#|   Standardised: crude divided by target difficulty.
+#|   Pairwise relative skill: as Forecast Hubs report it, averaged over the models in each structure and then equally over cases and deaths.
+#|   Adjusted: from a fully adjusted generalised additive mixed model.
 #|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
-#|   Ratios are relative to the unweighted average of the five structures.
-#|   Unadjusted intervals treat forecasts as independent and are too narrow, so compare the unadjusted and adjusted ratios rather than their intervals.
 #|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; location; forecast week by outcome; forecast horizon; a horizon curve for each individual model; each individual model by outcome; and team.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
+#|   Crude, target difficulty and standardised ratios weight each forecast equally, while pairwise relative skill and the adjusted ratio weight each model roughly equally.
+#|   Intervals are given only for the adjusted ratio: forecasts are clustered in models, teams, countries and weeks, so simple intervals for the other columns would be far too narrow.
 #|   95% CI = 95% confidence interval.
 
-print_table2(results$effects)
+progression <- structure_progression(results)
+print_table_progression(progression)
 ```
 
 ```{r}
@@ -483,6 +490,100 @@ stopifnot(nrow(results$data) == 181753,
           round(100 * mean(wis > 0 & (wis < 0.002 | wis > 5)), 1) == 0.5)
 plot_model_structure(results)
 ```
+
+#### Comparison with current practice
+
+```{r}
+#| label: results-current-practice
+#| include: false
+
+prog <- function(g, col) progression[[col]][progression$Structure == g]
+practice_scores <- match_baseline(results)
+p_cases <- with(practice_scores, 100 * tapply(epi_target == "Cases",
+                                               Structure, mean))
+# How much higher the baseline scored on cases than on deaths
+baseline_by_outcome <- practice_scores |>
+  distinct(epi_target, Location, forecast_date, Horizon, baseline_wis) |>
+  with(tapply(baseline_wis, epi_target, mean))
+# Share of each structure's forecasts from its two largest models
+p_top_two <- practice_scores |>
+  count(Structure, Model) |>
+  group_by(Structure) |>
+  summarise(p = round(100 * sum(sort(n, decreasing = TRUE)[1:2]) / sum(n)))
+p_stat_top_two <- p_top_two$p[p_top_two$Structure == "Statistical"]
+# Mean LWIS of models of other structures against the baseline's, on the
+# targets a structure forecast, as % below the baseline
+others_below_baseline <- function(g) {
+  own_targets <- practice_scores |>
+    filter(Structure == g) |>
+    distinct(epi_target, Location, forecast_date, Horizon)
+  practice_scores |>
+    filter(Structure != g) |>
+    semi_join(own_targets,
+              by = c("epi_target", "Location", "forecast_date", "Horizon")) |>
+    with(100 * (1 - mean(wis) / mean(baseline_wis)))
+}
+below_agent <- others_below_baseline("Agent-based")
+below_judgement <- others_below_baseline("Judgement")
+# The text states: statistical models forecast the hardest targets and the
+# largest share of cases; agent-based
+# and judgement ratios are lowest after standardising, on targets where other
+# models also beat the baseline, although not overall; pairwise ratios are
+# within 0.03 of the adjusted ones
+stopifnot(
+  progression$Structure[which.max(progression$difficulty)] == "Statistical",
+  names(which.max(p_cases)) == "Statistical",
+  between(baseline_by_outcome[["Cases"]] / baseline_by_outcome[["Deaths"]],
+          2.75, 3.25),
+  setequal(progression$Structure[rank(progression$standardised) <= 2],
+           c("Agent-based", "Judgement")),
+  fmt2(prog("Agent-based", "to_baseline")) ==
+    fmt2(prog("Judgement", "to_baseline")),
+  below_agent > 25, below_judgement > 10,
+  mean(practice_scores$wis) > mean(practice_scores$baseline_wis),
+  all(abs(progression$pairwise - progression$adjusted) < 0.03)
+)
+```
+
+Statistical models forecast the hardest targets (target difficulty `r fmt2(prog("Statistical", "difficulty"))`; @tbl-structure), partly because they had the largest share of case forecasts (`r round(p_cases[["Statistical"]])`%), and the baseline model scored about three times higher for cases than for deaths.
+Agent-based and judgement models performed best after standardising (mean LWIS `r fmt2(prog("Agent-based", "to_baseline"))` times that of the baseline model for both), but on the targets they forecast, models of other structures also scored `r round(below_agent)`% and `r round(below_judgement)`% lower than the baseline.
+Pairwise relative skill, which compares models with each other as well as with the baseline, gave ratios within 0.03 of the adjusted ratio for every structure.
+Weighting also differs between the columns: two of the `r n_models_in("Statistical")` statistical models made `r p_stat_top_two`% of statistical forecasts.
+
+```{r}
+#| label: results-relative-wis
+#| include: false
+
+relative_wis_tau <- compare_relative_wis(results) |>
+  summarise_relative_wis() |>
+  filter(scores == "LWIS, both outcomes")
+relative_wis_tau <- with(relative_wis_tau, setNames(
+  sprintf("%.2f (95%% CI %.2f-%.2f)", kendall, kendall_lo, kendall_hi),
+  gamm))
+```
+
+Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Kendall's rank correlation `r relative_wis_tau[["Adjusted"]]`, compared with `r relative_wis_tau[["Unadjusted"]]` before adjustment; Supplement).
+
+```{r}
+#| label: structure-components
+# Interval coverage and WIS components by structure (Supplement). The text
+# says every structure's case intervals were too narrow, mechanistic most,
+# and semi-mechanistic case scores came mostly from underprediction
+structure_cov90 <- results$data |>
+  filter(Epi_target == "Cases") |>
+  group_by(Structure) |>
+  summarise(cov90 = mean(interval_coverage_90),
+            under_share = sum(underprediction) / sum(wis))
+cov90_case <- setNames(round(100 * structure_cov90$cov90),
+                       as.character(structure_cov90$Structure))
+semi_under_pct <- round(100 * structure_cov90$under_share[
+  structure_cov90$Structure == "Semi-mechanistic"])
+stopifnot(all(structure_cov90$cov90 < 0.9),
+          names(which.min(cov90_case)) == "Mechanistic",
+          semi_under_pct > 50)
+```
+
+Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
 
 #### Remaining between-model variation
 
@@ -550,27 +651,6 @@ Every category of model structure included some models that performed better tha
 Models from the same team performed alike, with a within-team correlation of `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five teams that submitted several models (Supplement).
 
 ```{r}
-#| label: structure-components
-# Interval coverage and WIS components by structure (Supplement). The text
-# says every structure's case intervals were too narrow, mechanistic most,
-# and semi-mechanistic case scores came mostly from underprediction
-structure_cov90 <- results$data |>
-  filter(Epi_target == "Cases") |>
-  group_by(Structure) |>
-  summarise(cov90 = mean(interval_coverage_90),
-            under_share = sum(underprediction) / sum(wis))
-cov90_case <- setNames(round(100 * structure_cov90$cov90),
-                       as.character(structure_cov90$Structure))
-semi_under_pct <- round(100 * structure_cov90$under_share[
-  structure_cov90$Structure == "Semi-mechanistic"])
-stopifnot(all(structure_cov90$cov90 < 0.9),
-          names(which.min(cov90_case)) == "Mechanistic",
-          semi_under_pct > 50)
-```
-
-Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
-
-```{r}
 #| label: results-ranks
 #| include: false
 
@@ -584,20 +664,6 @@ fmt_kendall <- function(x) {
 
 Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-structure D).
 `r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-structure D; Supplement).
-
-```{r}
-#| label: results-relative-wis
-#| include: false
-
-relative_wis_tau <- compare_relative_wis(results) |>
-  summarise_relative_wis() |>
-  filter(scores == "LWIS, both outcomes")
-relative_wis_tau <- with(relative_wis_tau, setNames(
-  sprintf("%.2f (95%% CI %.2f-%.2f)", kendall, kendall_lo, kendall_hi),
-  gamm))
-```
-
-Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Kendall's rank correlation `r relative_wis_tau[["Adjusted"]]`, compared with `r relative_wis_tau[["Unadjusted"]]` before adjustment; Supplement).
 
 #### Model diagnostics and sensitivity
 

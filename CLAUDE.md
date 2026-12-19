@@ -56,10 +56,12 @@ By better accounting for varying epidemiological conditions, comparative evaluat
 - **analysis-descriptive.R**: Descriptive statistics and summary tables
   - Bootstrap confidence intervals
   - Score distributions by model characteristics
+  - `print_table_progression()`: main table of structures, from crude score to adjusted effect
 
 - **plot-model-results.R**: Visualization of GAMM model effects
   - Adjusted vs unadjusted effects by model
   - Supports anonymized output for peer review
+  - `structure_progression()`: crude score, target difficulty (Hub baseline on the same targets), standardised ratio, pairwise relative skill (`relative_lwis()`, one comparison per outcome) and adjusted effect, each relative to the geometric mean of the five structures
 
 - **plot-model-flow.R**: STROBE-style model-inclusion flowchart (`create_model_flow()` → `output/flowchart.png`)
 
