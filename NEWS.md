@@ -14,6 +14,25 @@ Newest first.
 - `R/sensitivity/check-trend-spec.qmd` moved to `attic/` (stale, not rendered).
 - No refit: the remaining caches and fit-summary rows are unchanged.
 
+## Unreleased: one thread, adjusting for target difficulty
+
+`report/quarto/_abstract.qmd`, `_background.qmd`, `_methods.qmd`, `_discussion.qmd`, `report/quarto/supplement/_model.qmd`, `CLAUDE.md`, `submission/Revision_reviews-response.md`
+
+- Abstract, Background and Discussion rewritten around one argument (draft in `submission/drafts/thread-alternative-b.md`): Hub data are an observational cohort in which teams choose targets of differing difficulty, so comparing methods needs adjustment for the target; current Hub data record too little about methods to learn about shared choices.
+- Background in four paragraphs: Hubs as a source of data; target difficulty and case mix; current approaches (restriction, stratification, pairwise matching) and observational methods; model structure and the aim.
+- Discussion: rank correlations left to Results; Hub design (eligibility thresholds, retrospective forecasts, full target sets, diversity) gathered before a pointer to a companion paper on design, cited as a `[companion]` placeholder.
+- Methods: the aim names the targets each team chose; the reasoning for a fixed rather than random structure effect moves to the Supplement (model section), leaving one sentence.
+- `CLAUDE.md` abstract copy resynced; response row for the matching comment updated to match the Background.
+
+## Unreleased: Results follow the adjustment
+
+`report/quarto/_results.qmd`
+
+- "Epidemic context of forecast performance" now comes before "Effect of model structure", matching the title and abstract: who forecast what, what makes targets hard, then the structure effect. The chunk reading `results.rds` and the term-spread helpers move up with it.
+- The two term-spread sentences open the epidemic context section, as the evidence that target features varied more than structure; countries now lead the comparison.
+- Cut the two sentences defining the structure ratio, which Methods already defines.
+- Figures renumber: covariate smooths are now Figure 3, model structure Figure 4.
+
 ## Unreleased: retitled
 
 `_quarto.yml`, `index.qmd`, `README.md`, `report/supplement.qmd`, `report/quarto/supplement/_intro.qmd`

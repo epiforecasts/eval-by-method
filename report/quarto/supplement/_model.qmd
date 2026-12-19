@@ -31,6 +31,17 @@ We read both from the model's design matrix, so the results do not depend on the
 The unadjusted effect is the same fixed effect fitted alone (`wis ~ Structure`), coded in the same way, so the unadjusted and adjusted ratios share one reference; its intervals treat forecasts as independent.
 The random-effect version is a sensitivity analysis ([[Sensitivity analyses, covariate and horizon choices](#covariate-and-horizon-choices)]{.content-visible when-format="pdf"}[[Sensitivity analyses, covariate and horizon choices](sensitivity.html#covariate-and-horizon-choices)]{.content-visible unless-format="pdf"}).
 
+We initially specified model structure as a random effect, before introducing a fixed effect on the following grounds.
+First, a fixed effect, estimated separately for each structure without pooling, reflects our study design where we pre-defined the set of five model structures before allocating each model to one structure; this makes the set of model structures a complete representation of the population of model structures in this study [@gelmanhill2006].
+This contrasts with a random-effect representation, which partially pools each structure towards a common distribution and assumes that each model structure is a realisation of that distribution (which, while very defensible, was not the definition used for this study).
+
+Second, a random-effect specification is typically the more conservative choice [@gelman2012].
+However, with only five levels of model structure, the between-structure variance is poorly identified with so few groups [@gelman2006].
+This results in overconfident intervals on random-effect estimates, as they are conditional on this variance [@veroniki2016].
+When the variance is estimated at or near zero, a fixed-effect term is recommended [@oberpriller2022; @mcneish2016].
+Alternatively, we could have used a Bayesian approach with an informative prior on the variance [@gelman2006], which was limited by our choice of model implementation [`mgcv`; @wood2011].
+We therefore present a fixed-effects term as the primary analysis, and report the random-effect version among the sensitivity analyses.
+
 ### Forecast week
 
 ```{r}
