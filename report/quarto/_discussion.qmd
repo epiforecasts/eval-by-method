@@ -16,7 +16,8 @@ Where models do not share targets, pairwise comparison implicitly estimates how 
 Pairwise comparison also gives one score per model, so it cannot separate a method from the models that use it.
 Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
 We have not seen evaluations that treat teams' choice of targets as a selection bias within this estimation.
-Adjustment could also sit inside the score, through transformation [@bosse2023] or threshold weighting [@lerch2017], rather than after scoring as here.
+Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
+Threshold weighting [@lerch2017] could build further adjustment into the score itself.
 
 Adjustment addresses selection only as far as the forecast week and the measured target features capture differences in difficulty.
 We could not observe why teams joined, paused, or stopped.

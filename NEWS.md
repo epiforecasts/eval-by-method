@@ -10,6 +10,7 @@ Newest first.
 - `tbl-structure` now has one row per structure from crude score, through pairwise relative skill, to the adjusted effect (`structure_progression()`, `print_table_progression()`). The crude ratio matches the GAMM's unadjusted effect within 0.01. The former unadjusted intervals are dropped from the main table, and stay in the supplement's natural-scale table.
 - Results: new subsection, Comparison with current practice, on why the columns differ. The sentences on interval coverage and on agreement with relative WIS move there unchanged.
 - Methods: definition of pairwise relative skill, citing the Hub evaluations that report it.
+- Background and Discussion: log transformation reduces differences in scores due to target size, and adjustment handles the variation that remains.
 - Pairwise relative skill on LWIS now runs one comparison per outcome, on the forecasts in the GAMM with the baseline taking part (`relative_lwis()`), averaged over the outcomes each model forecast. It pooled both outcomes before. Kendall's tau with the adjusted effects is 0.78 (was 0.77), and with the unadjusted effects 0.23 (was 0.21).
 
 ## Unreleased: sensitivity refits with the team effect
