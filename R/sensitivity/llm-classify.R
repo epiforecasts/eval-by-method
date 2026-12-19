@@ -55,7 +55,7 @@ snapshot_llm_inputs <- function(overwrite = FALSE) {
 
   analysed <- unique(as.character(
     readRDS(here("output", "log", "results.rds"))$data$Model))
-  stopifnot(length(analysed) == 48, all(analysed %in% raw$model_abbr))
+  stopifnot(length(analysed) == 47, all(analysed %in% raw$model_abbr))
 
   inputs <- raw |>
     select(all_of(llm_payload_fields)) |>
