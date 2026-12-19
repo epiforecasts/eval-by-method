@@ -182,7 +182,6 @@ Outstanding issues.
 Status: [ ] not started, [x] done.
 - [x] Update manuscript text to clarify what the structure term reports. Superseded by the structure-by-outcome interaction: the pooled effect is now a contrast across a structure's two cells and carries real estimates, so the text reports imprecision rather than a term shrunk to nothing.
 - [ ] Model fitting outputs are labelled `primary` in `output/diagnostics/fit-summary.csv` (previously `forecast-lag1`, and before that `primary-fs`). Pass that `spec_label` when refitting the primary specification, or the Methods chunk reading the Tweedie power parameter finds no row. Rename once the term for the covariate week is settled.
-- [ ] Rerun the sensitivity refits (`R/sensitivity/run-refits.R`) against the primary with a team random effect and without the Hub baseline. Until then the sensitivity section compares fits without a team term, and with the baseline, against the new primary.
 - [ ] Add `crossref` numbering configuration for the `fig-supp-*`/`tbl-supp-*` labels introduced by the modular supplement split, once the chapter-lettered numbering scheme (so labels match between the web pages and the PDF) is finalised in a local spike.
 
 ### Verification
