@@ -11,6 +11,8 @@ Newest first.
 - Results: new subsection, Comparison with current practice, on why the columns differ. The sentences on interval coverage and on agreement with relative WIS move there unchanged.
 - Methods: definition of pairwise relative skill, citing the Hub evaluations that report it.
 - Background and Discussion: log transformation reduces differences in scores due to target size, and adjustment handles the variation that remains.
+- Results: four statements corrected after the team refit (spread of models and countries against structures, variant phases, judgement and agent-based ratios, semi-mechanistic models worse than average), with their checks restored.
+- The `[companion]` placeholders are removed.
 - Background and Discussion: relative skill does not support formal inference, and inference from Hub data is confounded by target choice, which we adjust for, and by how models were built, which needs better documentation of methods.
 - Pairwise relative skill on LWIS now runs one comparison per outcome, on the forecasts in the GAMM with the baseline taking part (`relative_lwis()`), averaged over the outcomes each model forecast. It pooled both outcomes before. Kendall's tau with the adjusted effects is 0.78 (was 0.77), and with the unadjusted effects 0.23 (was 0.21).
 

@@ -55,7 +55,6 @@ Recording how teams choose targets, when they join or leave, and how they revise
 Hubs already limit selective submission by design, for example through eligibility thresholds [@gozzi2026], or by inviting teams to submit forecasts for rounds they missed, using only data available at the time [@fiandrino2026].
 Such retrospective forecasts fill gaps in the target set but are not made under real-time conditions, so recording which forecasts were retrospective would let evaluations adjust for this.
 They could go further by committing each participating forecaster to predicting the full set of targets, and by encouraging methodological diversity [@dudley2025; @kim2026; @fiandrino2026], which would widen the range of model structures available to compare.
-Designing Hubs so that comparisons are not confounded in the first place is the subject of [companion].
 
 Where a Hub is not designed for comparison, comparing its models is an observational study.
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.

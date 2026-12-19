@@ -12,7 +12,7 @@ When each team forecasts a different set of targets, summarising a score across 
 This is analogous to a "case mix" problem (for example, comparing health outcomes between general or specialist hospitals, each only accepting patients of a particular severity).
 In a collaborative forecast setting, a team that reviews each forecast may skip weeks with poor data, while another submits regardless.
 
-One route is to design Hubs so that comparisons are not confounded [companion].
+One route is to design Hubs so that comparisons are not confounded.
 With data as collected, comparing methods across many self-selected targets is a high-dimensional observational inference problem.
 One option is to compare only forecasts of the same target, but this loses forecasts from teams that did not forecast it.
 Stratifying by target instead needs many forecasts in each stratum [@greenland2016].
