@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: score components and calibration by model structure
+
+`report/quarto/supplement/_data.qmd`, `report/quarto/_results.qmd`, `attic/explain-structure.R`, `attic/refit-team-re.R`
+
+- Supplement: mean LWIS split into dispersion, over- and underprediction by structure and outcome, and 50% and 90% interval coverage by structure, outcome and horizon. Descriptive, not adjusted for targets.
+- Results: agent-based models forecast only Spain and Poland; case intervals too narrow in every structure, most for mechanistic models; semi-mechanistic case LWIS mostly underprediction. Each claim checked by `stopifnot()`.
+- Exploratory scripts (not rendered): indirect standardisation of structure scores (crude ratio = case mix x observed/expected), target overlap and difficulty, and a refit adding a team random effect.
+
 ## Unreleased: sensitivity refits limited to viable alternatives
 
 `R/sensitivity/check-covariates.R`, `R/sensitivity/check-family.R`, `R/sensitivity/run-refits.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `report/quarto/supplement/_model.qmd`, `output/sensitivity/covariates/`, `output/diagnostics/fit-summary.csv`, `CLAUDE.md`

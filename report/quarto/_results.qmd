@@ -93,6 +93,10 @@ p_baseline_statistical <- round(
   sum(grepl("EuroCOVIDhub-baseline", scores$Model)) /
     sum(scores$Structure == "Statistical") * 100
 )
+# Agent-based models forecast few countries; the text names them
+agent_countries <- sort(unique(as.character(
+  scores$Location[scores$Structure == "Agent-based"])))
+stopifnot(identical(agent_countries, c("ES", "PL")))
 ```
 
 We evaluated `r n_models` forecasting models from `r nrow(n_teams)` modelling teams participating in the European COVID-19 Forecast Hub over 2021-2023.
@@ -128,6 +132,7 @@ Of the `r n_models` models, `r n_single` forecast for a single country on every 
 
 Statistical models contributed the largest share of predictions (`r p_by_method[["Statistical"]]`%), partly because the Hub baseline model submitted for every country in almost every week and made `r p_baseline_statistical`% of statistical forecasts.
 Mechanistic and semi-mechanistic models contributed `r p_by_method[["Mechanistic"]]`% and `r p_by_method[["Semi-mechanistic"]]`%, and agent-based and judgement models under 2% each.
+Agent-based models forecast only for Spain and Poland.
 
 ```{r}
 #| label: results-participation-time
@@ -498,6 +503,27 @@ The wider range before adjustment partly reflected differences in the selection 
 Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average.
 Semi-mechanistic models were mostly worse than average after adjustment (9 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
+
+```{r}
+#| label: structure-components
+# Interval coverage and WIS components by structure (Supplement). The text
+# says every structure's case intervals were too narrow, mechanistic most,
+# and semi-mechanistic case scores came mostly from underprediction
+structure_cov90 <- results$data |>
+  filter(Epi_target == "Cases") |>
+  group_by(Structure) |>
+  summarise(cov90 = mean(interval_coverage_90),
+            under_share = sum(underprediction) / sum(wis))
+cov90_case <- setNames(round(100 * structure_cov90$cov90),
+                       as.character(structure_cov90$Structure))
+semi_under_pct <- round(100 * structure_cov90$under_share[
+  structure_cov90$Structure == "Semi-mechanistic"])
+stopifnot(all(structure_cov90$cov90 < 0.9),
+          names(which.min(cov90_case)) == "Mechanistic",
+          semi_under_pct > 50)
+```
+
+Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
 
 ```{r}
 #| label: results-ranks
