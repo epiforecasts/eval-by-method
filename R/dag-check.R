@@ -8,20 +8,20 @@
 # - Epidemic and observation: Epidemic dynamics -> Observation process ->
 #   Target data.
 #
-# Selection: each producer chose its forecast units (country, horizon,
-# outcome, forecast date), and each unit has its own epidemic. Participation
+# Selection: each producer chose its forecast targets (country, horizon,
+# outcome, forecast date), and each target has its own epidemic. Participation
 # over time differed by structure (Supplement, covariate balance). So Model
-# structure <- Forecast producer -> Forecast unit -> Epidemic dynamics -> ...
+# structure <- Forecast producer -> Forecast target -> Epidemic dynamics -> ...
 # -> performance links structure to how hard its targets were. Adjusting for
-# the forecast unit closes this path. The model adjusts for each part of the
-# unit additively (country, horizon, outcome, forecast week by outcome), not
+# the forecast target closes this path. The model adjusts for each part of the
+# target additively (country, horizon, outcome, forecast week by outcome), not
 # for their combinations.
 #
 # Proxies: target characteristics (incidence, growth, variant phase) are read
 # from the observation process in the week ending eight days before the forecast
 # date. They measure the epidemic dynamics of each target, so they act as
 # proxies for target difficulty, which may reduce bias left by the additive
-# adjustment for the unit as well as narrow uncertainty.
+# adjustment for the target as well as narrow uncertainty.
 #
 # Forecasting process: what an individual model does beyond its structure. The
 # individual-model term pools these differences and assumes they are unrelated
@@ -30,11 +30,12 @@
 # open, and adjustmentSets() returns none.
 #
 # Not drawn, assumed absent:
-# - Epidemic dynamics -> Forecast unit: units were not chosen for their
+# - Epidemic dynamics -> Forecast target: targets were not chosen for their
 #   incidence, growth or variant, or for recent performance.
-# - Forecast unit -> Forecast (horizon widens the forecast) and Forecast unit ->
-#   Target characteristics (outcome picks the series, country the population):
-#   both closed by adjusting for the forecast unit.
+# - Forecast target -> Forecast (horizon widens the forecast) and
+#   Forecast target -> Target characteristics (outcome picks the series,
+#   country the population):
+#   both closed by adjusting for the forecast target.
 #
 # The structure-by-outcome interaction is effect modification. A DAG encodes
 # conditional independence, not effect modification, so it does not appear here.
@@ -54,18 +55,18 @@ dag {
 Forecast [pos="5.6,0"]
 "Forecast performance" [outcome,pos="8.4,0"]
 "Forecasting process" [latent,pos="4.2,-1.25"]
-"Forecast unit" [adjusted,pos="0,2"]
+"Forecast target" [adjusted,pos="0,2"]
 "Epidemic dynamics" [latent,pos="2.8,2"]
 "Observation process" [latent,pos="5.6,2"]
 "Target data" [pos="8.4,2"]
 "Target characteristics" [adjusted,pos="4.2,3.25"]
 "Forecast producer" -> "Model structure"
 "Forecast producer" -> "Forecasting process"
-"Forecast producer" -> "Forecast unit"
+"Forecast producer" -> "Forecast target"
 "Model structure" -> Forecast
 "Forecasting process" -> Forecast
 Forecast -> "Forecast performance"
-"Forecast unit" -> "Epidemic dynamics"
+"Forecast target" -> "Epidemic dynamics"
 "Epidemic dynamics" -> "Observation process"
 "Epidemic dynamics" -> "Target characteristics"
 "Observation process" -> "Target characteristics"
@@ -75,14 +76,14 @@ Forecast -> "Forecast performance"
 ')
 
 # adjustmentSets(dag) is empty: Producer -> Forecasting process cannot be
-# blocked. Given the forecast unit, target characteristics are d-separated from
+# blocked. Given the forecast target, target characteristics are d-separated from
 # structure: dseparated(dag, "Target characteristics", "Model structure",
-# "Forecast unit") is TRUE.
+# "Forecast target") is TRUE.
 
 dag_roles <- c(
   "Model structure" = "Exposure",
   "Forecast performance" = "Outcome",
-  "Forecast unit" = "Adjusted for confounding",
+  "Forecast target" = "Adjusted for confounding",
   "Target characteristics" = "Adjusted as proxy",
   "Forecast" = "Observed",
   "Target data" = "Observed",
@@ -96,7 +97,7 @@ role_levels <- c("Exposure", "Outcome", "Adjusted for confounding",
 dag_labels <- c(
   "Model structure" = "Model structure",
   "Forecast performance" = "Forecast performance\n(LWIS)",
-  "Forecast unit" = "Forecast unit\n(country, horizon,\noutcome, forecast date)",
+  "Forecast target" = "Forecast target\n(country, horizon,\noutcome, forecast date)",
   "Target characteristics" = "Target characteristics\n(incidence, growth,\nvariant phase)",
   "Forecast" = "Forecast",
   "Target data" = "Target data",

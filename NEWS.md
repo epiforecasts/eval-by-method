@@ -14,6 +14,18 @@ Newest first.
 - `R/sensitivity/check-trend-spec.qmd` moved to `attic/` (stale, not rendered).
 - No refit: the remaining caches and fit-summary rows are unchanged.
 
+## Unreleased: spread of each term, each value counted once
+
+`R/analysis-model.R`, `R/plot-model-results.R`, `R/dag-check.R`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/references.bib`
+
+- `term_sd_levels()`, saved as `results$checks$vcomp$term_sd_levels`: the SD of each term's contribution to log expected LWIS over the distinct values at which the term varies, each counted once (Gelman 2005 finite-population SD, extended to continuous terms), within outcome where the term varies by outcome. Structure and individual models also get one value each, averaged over their cells. Counting each forecast once had let models and targets with many forecasts dominate, and shrank the individual-model term towards the Hub baseline, which forecast every target.
+- `term_spread()` reads it for the table and text; `structure_model_share()`: share of between-model variance explained by structure, each model once.
+- Supplement: `tbl-supp-variation` now gives each term's distinct values, SD and ratio, with no share-of-variance column or unexplained row, and a sentence comparing individual models, country, forecast week and structure.
+- Results: two sentences after "We found greater variation between individual models…": horizon varied most, and individual models about as much as countries and about twice as much as model structures (SDs inline, guarded by `stopifnot()`).
+- Methods: a paragraph on the spread of each term, after the ratio paragraph.
+- "Forecast unit" is now "forecast target" in the DAG and its Methods caption, matching the Results.
+- Refit the primary specification on the log scale.
+
 ## Unreleased: co-author update on changes since medRxiv
 
 `submission/development-since-first-submission.md`, `submission/pdf/development-since-first-submission.pdf`

@@ -7,37 +7,40 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 #| label: tbl-supp-variation
 #| tbl-cap: >-
 #|   Spread in expected LWIS contributed by each term of the adjusted model.
-#|   Standard deviation, across forecasts and within outcome, of each term's contribution to the log expected LWIS, and its exponential as a ratio.
-#|   Terms are not independent, so the spreads do not add.
-#|   Model structure combines the structure and structure-by-outcome terms.
+#|   Standard deviation of each term's contribution to the log expected LWIS, and its exponential as a ratio, with each distinct value of the term counted once (finite-population SD [@gelman2005]), so that values used by more forecasts do not count more.
+#|   Distinct values are the levels of a categorical term, the four horizons, model-by-horizon cells for individual models within an outcome, and country-by-week cells for incidence and growth.
+#|   Terms that vary by outcome are given within each outcome.
+#|   Model structure combines the structure and structure-by-outcome terms; without an outcome, each structure is averaged over the two outcomes, and each individual model over the outcomes and horizons it forecast.
+#|   Each SD refers to its own set of values, so the SDs do not add.
+#|   Five structures give an imprecise SD.
 
-term_labels <- c(
-  "s(Horizon)" = "Forecast horizon (shared curve)",
-  "s(Location)" = "Country",
-  "s(Epi_target,ForecastWeek)" = "Forecast week by outcome",
-  "s(Incidence):Epi_targetDeaths" = "Incidence, deaths",
-  "s(Epi_target,Model)" = "Individual model by outcome",
-  "Structure" = "Model structure (fixed effects)",
-  "s(Horizon,Model)" = "Horizon deviation by individual model",
-  "s(Incidence):Epi_targetCases" = "Incidence, cases",
-  "s(Growth):Epi_targetCases" = "Growth, cases",
-  "s(Growth):Epi_targetDeaths" = "Growth, deaths",
-  "s(VariantPhase)" = "Variant phase"
-)
-term_var <- results$checks$vcomp$term_var
-# Structure and structure-by-outcome as one term; the outcome contrast does
-# not vary within outcome
-term_var["Structure"] <- term_var["Structure"] + term_var["Structure:Epi_target"]
-term_var <- term_var[setdiff(names(term_var),
-                             c("Structure:Epi_target", "Epi_target"))]
-stopifnot(setequal(names(term_var), names(term_labels)))
-tibble(Term = term_labels[names(term_var)], sd = sqrt(term_var)) |>
+spread <- term_spread(results)
+spread |>
   arrange(desc(sd)) |>
-  transmute(Term, `SD (log scale)` = sprintf("%.2f", sd),
-            `As a ratio` = sprintf("%.2f", exp(sd))) |>
-  kable(align = c("l", "r", "r")) |>
+  transmute(Term = label,
+            `Distinct values` = n_distinct,
+            `SD (log scale)` = sprintf("%.2f", sd),
+            `As a ratio` = sprintf("%.2f", ratio)) |>
+  kable(align = c("l", "r", "r", "r")) |>
   kable_styling(full_width = FALSE)
 ```
+
+```{r}
+#| label: supplement-variation-spread
+#| include: false
+
+spread_sd <- \(term, outcome = NA) {
+  x <- spread$sd[spread$term == term &
+                   (is.na(spread$outcome) & is.na(outcome) |
+                      spread$outcome %in% outcome)]
+  stopifnot(length(x) == 1)
+  sprintf("%.2f", x)
+}
+structure_share <- structure_model_share(results)
+```
+
+Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
+Model structure accounted for `r sprintf("%.0f", structure_share$share * 100)`% of the variance between individual models.
 
 ## Partial effects across covariates
 

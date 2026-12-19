@@ -53,9 +53,9 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Directed acyclic graph of some assumed causes of forecast performance.
 #|   Forecasting and the epidemic are separate processes that meet in the score, computed from a forecast and its target data.
 #|   Here we use the log-transformed weighted interval score (LWIS).
-#|   Each forecast producer chose their forecast units (country, horizon, outcome and forecast date), and each unit has its own epidemic dynamics.
+#|   Each forecast producer chose their forecast targets (country, horizon, outcome and forecast date), and each target has its own epidemic dynamics.
 #|   Our analysis links model structure to the resulting difficulty of the forecast target.
-#|   Adjusting for the forecast unit closes this path.
+#|   Adjusting for the forecast target closes this path.
 #|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision, by explaining variation in scores unrelated to model structure.
@@ -151,6 +151,10 @@ Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, wi
 Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
 
 We report each categorical effect as a ratio, giving the exponentiated effect, which multiplies the expected LWIS relative to the average (for model structure, the unweighted average of the five structures, pooled equally over cases and deaths) with all other terms held fixed (e.g. a ratio of 0.9 is an expected LWIS 10% lower, or better, than average).
+
+We assessed the expected variation in performance within each covariate.
+We took the standard deviation of each term's contribution to the log expected LWIS across the distinct values of that term, each counted once [@gelman2005].
+We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
