@@ -188,3 +188,79 @@ plot_ensemble_curves(ensemble_curves, "Cases")
 
 plot_ensemble_curves(ensemble_curves, "Deaths")
 ```
+
+## Score components and calibration by model structure
+
+```{r}
+#| label: supplement-structure-scores
+#| include: false
+
+structure_scores <- results$data |>
+  filter(Structure %in% plot_config$structure_levels) |>
+  mutate(Structure = factor(Structure, levels = plot_config$structure_levels))
+
+wis_components <- structure_scores |>
+  group_by(Structure, Epi_target) |>
+  summarise(Dispersion = mean(dispersion),
+            Overprediction = mean(overprediction),
+            Underprediction = mean(underprediction),
+            .groups = "drop") |>
+  pivot_longer(c(Dispersion, Overprediction, Underprediction),
+               names_to = "component", values_to = "lwis") |>
+  mutate(component = factor(component, levels = c("Underprediction",
+                                                  "Overprediction",
+                                                  "Dispersion")))
+
+coverage <- structure_scores |>
+  group_by(Structure, Epi_target, Horizon) |>
+  summarise(`50%` = mean(interval_coverage_50),
+            `90%` = mean(interval_coverage_90), .groups = "drop") |>
+  pivot_longer(c(`50%`, `90%`), names_to = "interval",
+               values_to = "coverage") |>
+  mutate(nominal = as.numeric(sub("%", "", interval)) / 100,
+         interval = paste(interval, "interval"))
+```
+
+```{r}
+#| label: fig-supp-wis-components
+#| fig-cap: >-
+#|   Mean LWIS by model structure and outcome, split into its three
+#|   components: the width of the forecast distribution (dispersion), and
+#|   penalties for observations falling above (underprediction) or below
+#|   (overprediction) its prediction intervals. Means are over all forecasts,
+#|   so models that forecast more targets carry more weight, and are not
+#|   adjusted for the targets each structure forecast.
+#| fig-height: 3.5
+#| fig-width: 7
+
+ggplot(wis_components, aes(x = Structure, y = lwis, fill = component)) +
+  geom_col(width = 0.7) +
+  facet_wrap(~Epi_target, scales = "free_y") +
+  scale_fill_grey(start = 0.2, end = 0.8) +
+  labs(x = NULL, y = "Mean LWIS", fill = NULL) +
+  theme(axis.text.x = element_text(angle = 30, hjust = 1),
+        legend.position = "bottom")
+```
+
+```{r}
+#| label: fig-supp-coverage
+#| fig-cap: >-
+#|   Empirical coverage of the central 50% and 90% prediction intervals by
+#|   model structure, outcome and forecast horizon: the share of forecasts
+#|   whose interval contained the observed value. The dashed line marks
+#|   nominal coverage; points below it indicate intervals that were too
+#|   narrow. Not adjusted for the targets each structure forecast.
+#| fig-height: 5
+#| fig-width: 7
+
+ggplot(coverage, aes(x = Horizon, y = coverage, colour = Structure)) +
+  geom_hline(aes(yintercept = nominal), linetype = "dashed",
+             colour = "grey50") +
+  geom_line() +
+  geom_point() +
+  facet_grid(interval ~ Epi_target) +
+  scale_structure() +
+  scale_y_continuous(limits = c(0, 1)) +
+  labs(x = "Horizon (weeks)", y = "Empirical coverage", colour = NULL) +
+  theme(legend.position = "bottom")
+```
