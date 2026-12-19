@@ -162,6 +162,15 @@ The unadjusted rank came from a model containing individual model alone, and the
 We compared the two rankings with Kendall's rank correlation $\tau$, with a 95% CI from its Fisher z-transformation [@fieller1957].
 $\tau$ is the proportion of pairs of models that both rankings put in the same order, minus the proportion they put in opposite orders: 0 if the rankings were unrelated, and 1 if they were identical.
 
+#### Comparison with current practice
+
+We compared the adjusted effect of each model structure with simpler summaries of the same forecasts.
+We measured target difficulty as the mean LWIS of the Hub baseline model on the targets each structure forecast, counting a target once for every forecast of it.
+Dividing each structure's mean LWIS by this gave a standardised ratio (indirect standardisation), similar to the baseline-relative scores that Forecast Hubs report [@mathis2024; @lopez2024; @gozzi2026].
+We also calculated pairwise relative skill as Forecast Hubs do [@cramer2022; @sherratt2023]: for each pair of models, the ratio of their mean LWIS on the targets both forecast, then each model's geometric mean of those ratios, divided by that of the baseline model.
+We did this separately for cases and deaths, pooled over countries and horizons as in the US COVID-19 Forecast Hub [@cramer2022], and took the geometric mean over the models in each structure, then over the two outcomes.
+We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
+
 #### Sensitivity analysis
 
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.
