@@ -17,8 +17,9 @@ With data as collected, comparing methods across many self-selected targets is a
 One option is to compare only forecasts of the same target, but this loses forecasts from teams that did not forecast it.
 Stratifying by target instead needs many forecasts in each stratum [@greenland2016].
 Alternatively, forecast Hubs use a form of matching, comparing models pairwise on the targets they share and scaling to a common baseline model, and often evaluate only models that forecast a minimum share of targets [@cramer2022; @bosse2022; @johnson2026].
-This ranks individual models, but gives one score per model [@lopez2024].
+This ranks individual models, but gives one score per model and does not support formal inference, such as confidence intervals [@lopez2024].
 It cannot estimate the effect of a choice shared by several models, such as model structure, with uncertainty that depends on the number of models rather than the number of forecasts, since many forecasts do not guarantee a diverse sample of methods [@heffner1996pseudoreplication].
+Such inference from Hub data is observational, so it is open to confounding, both by which targets each model forecast and by how each model was built and validated [@cramer2022].
 Some evaluations have used regression to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019].
 Other methods for observational data, such as adjustment for selection on measured features [@hernan2020] and models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], are not widely used in forecast evaluation.
 

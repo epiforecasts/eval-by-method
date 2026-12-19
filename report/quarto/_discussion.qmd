@@ -15,6 +15,7 @@ Forecast Hubs rank individual models by relative skill, comparing scores pairwis
 Where models do not share targets, pairwise comparison implicitly estimates how a model would have performed on targets it did not forecast, so these rankings depend on the choice of baseline [@bosse2022; @stapper].
 Pairwise comparison also gives one score per model, so it cannot separate a method from the models that use it.
 Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
+Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and teams, after adjusting for measured differences between the targets each model forecast.
 We have not seen evaluations that treat teams' choice of targets as a selection bias within this estimation.
 Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
 Threshold weighting [@lerch2017] could build further adjustment into the score itself.
@@ -25,13 +26,16 @@ For example, all human judgement models stopped forecasting before the Omicron v
 If teams stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
 If teams chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
 Unobserved team characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
+This is the confounding by how models were built and validated that Hub evaluations have anticipated [@cramer2022], and adjusting for the target does not address it.
 The model-specific terms absorb stable differences between models, but not those correlated with structure.
 
 Most variation lay between individual models rather than between model structures.
+This variation remained after adjusting for measured differences between targets, so it may hold valuable insight into what makes a model perform well.
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
 Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
 Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
+Unpicking the variation between models is only possible if their methods are better documented, so that evaluations can address confounding by how models were built and validated.
 
 We measured target features before the forecast date, describing the conditions a team could anticipate.
 This suits assessing predictive value, and so selecting or weighting models.
