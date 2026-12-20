@@ -208,7 +208,7 @@ plot_models <- function(random_effects, ranks, x_labels = TRUE) {
 # Rank 1 is the best-performing model. Both ranks use the model's total
 # difference from average (`total` from model_total_effects()): unadjusted,
 # the univariate model effect; adjusted, the model's own effect plus its
-# structure's. Adjustment then changes only what is attributed to the targets.
+# team's and its structure's. Adjustment then changes only what is attributed to the targets.
 rank_models <- function(results, anonymise = TRUE) {
   classification <- classify_models() |>
     select(group = model, classification)
@@ -313,7 +313,7 @@ plot_model_ranks <- function(ranks) {
 
 # Each model's difference from average, unadjusted and adjusted, as one value
 # (`total`, log scale). The adjusted value adds the effect of the model's
-# structure to the model's own effect, averaged over the horizon and outcome
+# structure to the model's own effect, which already includes its team's, averaged over the horizon and outcome
 # combinations it forecast, as model_horizon_effects() does. `outcomes` lists
 # the outcomes each model forecast.
 model_total_effects <- function(results) {
@@ -343,6 +343,7 @@ model_total_effects <- function(results) {
 term_spread <- function(results) {
   labels <- c(
     "Structure" = "Model structure",
+    # the model's own effect plus its team's
     "Model" = "Individual model",
     "s(Epi_target,ForecastWeek)" = "Forecast week",
     "s(Incidence)" = "Incidence",
@@ -554,37 +555,82 @@ relative_wis <- function(scores, baseline = "EuroCOVIDhub-baseline") {
     distinct(Model = model, relative_wis = wis_scaled_relative_skill)
 }
 
-# Relative WIS on LWIS, both outcomes pooled as in the GAMM, and on
-# natural-scale WIS per outcome, as in Sherratt et al. 2023, for the models in
-# the GAMM. Joined to each model's unadjusted and adjusted total effect
+# Each forecast in the GAMM, with the baseline's LWIS on the same target
+# (outcome, country, forecast date, horizon). The baseline is outside the
+# structures compared, and must have forecast every one of their targets.
+match_baseline <- function(results, baseline = "EuroCOVIDhub-baseline") {
+  keys <- c("epi_target", "Location", "forecast_date", "Horizon")
+  forecasts <- results$data |>
+    mutate(across(c(Model, Location), as.character)) |>
+    select(all_of(keys), Model, Structure, wis)
+  stopifnot(!baseline %in% forecasts$Model)
+  reference <- c(Cases = "case", Deaths = "death") |>
+    map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
+                             show_col_types = FALSE)) |>
+    list_rbind(names_to = "epi_target") |>
+    filter(model == baseline, scale == "log", !is.na(wis)) |>
+    select(epi_target, Location = location, forecast_date, Horizon = horizon,
+           baseline_wis = wis)
+  matched <- left_join(forecasts, reference, by = keys,
+                       relationship = "many-to-one")
+  stopifnot(!anyNA(matched$baseline_wis))
+  matched
+}
+
+# Pairwise relative skill on LWIS as Forecast Hubs report it: one tournament
+# per outcome, pooled over countries and horizons, on the forecasts in the GAMM
+# with the baseline taking part and as the scale. One row per model and outcome.
+relative_lwis <- function(results, baseline = "EuroCOVIDhub-baseline") {
+  matched <- match_baseline(results, baseline)
+  keys <- c("epi_target", "Location", "forecast_date", "Horizon")
+  reference <- matched |>
+    distinct(across(all_of(keys)), wis = baseline_wis) |>
+    mutate(model = baseline)
+  input <- matched |>
+    select(all_of(keys), model = Model, wis) |>
+    bind_rows(reference)
+  n_input <- table(input$epi_target)
+  stopifnot(all(n_input == table(matched$epi_target) +
+                  table(reference$epi_target)))
+  skill <- split(input, input$epi_target) |>
+    map(\(x) relative_wis(x, baseline = baseline)) |>
+    list_rbind(names_to = "epi_target")
+  own <- skill$relative_wis[skill$Model == baseline]
+  stopifnot(length(own) == 2, all(abs(own - 1) < 1e-9))
+  skill |>
+    filter(Model != baseline) |>
+    left_join(distinct(matched, Model, Structure), by = "Model")
+}
+
+# Relative WIS for each model in the GAMM: on LWIS, the geometric mean over the
+# outcomes it forecast of relative_lwis(), on the GAMM's forecasts; and on
+# natural-scale WIS per outcome from all scored forecasts, as in Sherratt et al.
+# 2023. Joined to each model's unadjusted and adjusted total effect
 # (model_total_effects()). The baseline, at 1 by construction, is dropped.
 compare_relative_wis <- function(results,
                                  baseline = "EuroCOVIDhub-baseline") {
   effects <- model_total_effects(results) |>
     select(Model = group, gamm = model, total)
-  raw <- c(Cases = "case", Deaths = "death") |>
+  rel_log <- relative_lwis(results, baseline) |>
+    group_by(Model) |>
+    summarise(relative_wis = exp(mean(log(relative_wis)))) |>
+    mutate(scores = "LWIS, both outcomes")
+  rel_natural <- c(Cases = "case", Deaths = "death") |>
     map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
                              show_col_types = FALSE)) |>
     list_rbind(names_to = "epi_target") |>
-    filter(model %in% effects$Model, !is.na(wis)) |>
-    select(epi_target, location, target_end_date, horizon, model, scale, wis)
-  stopifnot(baseline %in% raw$model)
-
-  rel_log <- raw |>
-    filter(scale == "log") |>
-    select(-scale) |>
-    relative_wis(baseline = baseline) |>
-    mutate(scores = "LWIS, both outcomes")
-  rel_natural <- raw |>
-    filter(scale == "natural") |>
-    select(-scale) |>
+    # the baseline is not in the GAMM, but is the reference here
+    filter(model %in% c(effects$Model, baseline), scale == "natural",
+           !is.na(wis)) |>
+    select(epi_target, location, target_end_date, horizon, model, wis) |>
     split(~epi_target) |>
     map(\(x) relative_wis(x, baseline = baseline)) |>
     list_rbind(names_to = "outcome") |>
     mutate(scores = paste("Natural-scale WIS,", outcome)) |>
     select(-outcome)
+  own <- rel_natural$relative_wis[rel_natural$Model == baseline]
+  stopifnot(length(own) == 2, all(abs(own - 1) < 1e-9))
   rel <- bind_rows(rel_log, rel_natural)
-  stopifnot(all(abs(rel$relative_wis[rel$Model == baseline] - 1) < 1e-9))
 
   structures <- results$data |>
     distinct(Model = as.character(Model), Structure)
@@ -594,6 +640,106 @@ compare_relative_wis <- function(results,
     left_join(structures, by = "Model") |>
     mutate(scores = factor(scores, levels = unique(rel$scores)),
            gamm = factor(gamm, levels = c("Unadjusted", "Adjusted")))
+}
+
+# The LWIS expected for each forecast in the GAMM had an average model made it
+# (`expected`). Every forecast of a target gets the same value, whichever model
+# made it, estimated from all models. The fitted linear predictor splits
+# exactly into a target part (outcome, country, forecast week, horizon,
+# incidence, growth, variant phase) and a forecaster part (structure, model,
+# team), because forecaster terms vary only with model, outcome and horizon. An
+# average model has a forecaster part averaging zero within each outcome and
+# horizon, weighting structures equally, then models within structures.
+target_difficulty <- function(results, fit_obs) {
+  stopifnot(
+    identical(as.character(fit_obs$Model), as.character(results$data$Model)),
+    identical(as.character(fit_obs$Location),
+              as.character(results$data$Location)),
+    all(fit_obs$forecast_date == results$data$forecast_date),
+    all(fit_obs$Horizon == results$data$Horizon),
+    all(fit_obs$observed == results$data$wis)
+  )
+  forecasts <- results$data |>
+    transmute(Structure, Model = as.character(Model), epi_target,
+              Location = as.character(Location), forecast_date, Horizon,
+              lp = fit_obs$linear_predictor)
+  target <- with(forecasts, as.integer(
+    interaction(epi_target, Location, forecast_date, Horizon, drop = TRUE)))
+  forecaster <- with(forecasts, as.integer(
+    interaction(Model, epi_target, Horizon, drop = TRUE)))
+  group_mean <- \(x, g) (rowsum(x, g)[, 1] / tabulate(g))[g]
+  forecaster_part <- 0
+  for (i in 1:100) {
+    target_part <- group_mean(forecasts$lp - forecaster_part, target)
+    forecaster_part <- group_mean(forecasts$lp - target_part, forecaster)
+  }
+  stopifnot(max(abs(forecasts$lp - target_part - forecaster_part)) < 1e-8)
+  forecasts <- mutate(forecasts, target_part = target_part,
+                      forecaster_part = forecaster_part)
+  average_model <- forecasts |>
+    distinct(epi_target, Horizon, Structure, Model, forecaster_part) |>
+    group_by(epi_target, Horizon, Structure) |>
+    summarise(forecaster_part = mean(forecaster_part), .groups = "drop_last") |>
+    summarise(average = mean(forecaster_part), .groups = "drop")
+  forecasts |>
+    left_join(average_model, by = c("epi_target", "Horizon")) |>
+    mutate(expected = exp(target_part + average)) |>
+    select(Structure, Model, epi_target, Location, forecast_date, Horizon,
+           expected)
+}
+
+# Model structures from raw scores to the adjusted effect, one row each:
+#   - crude: mean LWIS
+#   - pairwise: geometric mean of the structure's models' relative skill for
+#     each outcome (relative_lwis()), averaged equally over outcomes on the log
+#     scale as structure_pooled_effects() does
+#   - difficulty: mean LWIS expected from an average model on the same
+#     forecasts (target_difficulty())
+#   - adjusted, lower, upper: pooled structure effect from the GAMM
+# Every ratio is relative to the unweighted geometric mean of the five
+# structures, the GAMM's reference. Crude and difficulty weight each
+# forecast equally; pairwise and adjusted weight models roughly equally.
+structure_progression <- function(results, difficulty,
+                                  baseline = "EuroCOVIDhub-baseline") {
+  to_average <- \(x) x / exp(mean(log(x)))
+  scores <- results$data |>
+    mutate(Model = as.character(Model)) |>
+    group_by(Structure) |>
+    summarise(models = n_distinct(Model),
+              teams = n_distinct(model_team(Model)),
+              crude = mean(wis), .groups = "drop") |>
+    mutate(crude = to_average(crude))
+  difficulty <- difficulty |>
+    group_by(Structure = as.character(Structure)) |>
+    summarise(difficulty = mean(expected)) |>
+    mutate(difficulty = to_average(difficulty))
+  pairwise <- relative_lwis(results, baseline) |>
+    group_by(Structure, epi_target) |>
+    summarise(skill = mean(log(relative_wis)), .groups = "drop_last") |>
+    summarise(n_outcomes = n(), pairwise = exp(mean(skill))) |>
+    mutate(pairwise = to_average(pairwise))
+  effects <- filter(results$effects, group_var == "Structure")
+  adjusted <- filter(effects, model == "Adjusted") |>
+    transmute(Structure = group, adjusted = exp(value),
+              lower = exp(lower_2.5), upper = exp(upper_97.5))
+  unadjusted <- filter(effects, model == "Unadjusted")
+
+  out <- scores |>
+    mutate(Structure = as.character(Structure)) |>
+    left_join(mutate(pairwise, Structure = as.character(Structure)),
+              by = "Structure") |>
+    left_join(difficulty, by = "Structure") |>
+    left_join(adjusted, by = "Structure") |>
+    arrange(match(Structure, structure_levels))
+  stopifnot(
+    identical(out$Structure, structure_levels), !anyNA(out),
+    all(out$n_outcomes == 2),
+    # the crude ratio is the GAMM's unadjusted effect of structure
+    all(abs(out$crude -
+              exp(unadjusted$value[match(out$Structure, unadjusted$group)])) <
+          0.01)
+  )
+  select(out, -n_outcomes)
 }
 
 # Kendall's rank correlation between relative WIS and the GAMM effect, per

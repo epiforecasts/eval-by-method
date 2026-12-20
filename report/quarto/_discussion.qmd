@@ -1,4 +1,4 @@
-Across 48 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
+Across 47 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
 Teams chose which targets to forecast, so we treated their scores as observational data: we set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
 Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models, leaving only semi-mechanistic models distinguishable from the average (`r semi_pct`% higher LWIS).
 Substantial differences between individual models remained unexplained.
@@ -6,6 +6,8 @@ Substantial differences between individual models remained unexplained.
 Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
 Our comparison did not show a statistical advantage, before or after adjustment, and semi-mechanistic models were worse than average with and without it.
 This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
+All three judgement models came from one team, which also submitted a statistical and a semi-mechanistic model, so the judgement estimate depends partly on how those performed.
+Three of the 12 semi-mechanistic models were variants from one team.
 The larger role of the target is consistent with evidence that some pathogens and seasons are harder to forecast than others [@white2025; @bay2026], and that predictability is limited around epidemic turning points [@castro2020; @scarpino2019].
 Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
 
@@ -13,8 +15,10 @@ Forecast Hubs rank individual models by relative skill, comparing scores pairwis
 Where models do not share targets, pairwise comparison implicitly estimates how a model would have performed on targets it did not forecast, so these rankings depend on the choice of baseline [@bosse2022; @stapper].
 Pairwise comparison also gives one score per model, so it cannot separate a method from the models that use it.
 Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
+Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and teams, after adjusting for measured differences between the targets each model forecast.
 We have not seen evaluations that treat teams' choice of targets as a selection bias within this estimation.
-Adjustment could also sit inside the score, through transformation [@bosse2023] or threshold weighting [@lerch2017], rather than after scoring as here.
+Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
+Threshold weighting [@lerch2017] could build further adjustment into the score itself.
 
 Adjustment addresses selection only as far as the forecast week and the measured target features capture differences in difficulty.
 We could not observe why teams joined, paused, or stopped.
@@ -22,13 +26,16 @@ For example, all human judgement models stopped forecasting before the Omicron v
 If teams stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
 If teams chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
 Unobserved team characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
+This is the confounding by how models were built and validated that Hub evaluations have anticipated [@cramer2022], and adjusting for the target does not address it.
 The model-specific terms absorb stable differences between models, but not those correlated with structure.
 
 Most variation lay between individual models rather than between model structures.
+This variation remained after adjusting for measured differences between targets, so it may hold valuable insight into what makes a model perform well.
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
 Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
 Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
+Unpicking the variation between models is only possible if their methods are better documented, so that evaluations can address confounding by how models were built and validated.
 
 We measured target features before the forecast date, describing the conditions a team could anticipate.
 This suits assessing predictive value, and so selecting or weighting models.
@@ -52,7 +59,6 @@ Recording how teams choose targets, when they join or leave, and how they revise
 Hubs already limit selective submission by design, for example through eligibility thresholds [@gozzi2026], or by inviting teams to submit forecasts for rounds they missed, using only data available at the time [@fiandrino2026].
 Such retrospective forecasts fill gaps in the target set but are not made under real-time conditions, so recording which forecasts were retrospective would let evaluations adjust for this.
 They could go further by committing each participating forecaster to predicting the full set of targets, and by encouraging methodological diversity [@dudley2025; @kim2026; @fiandrino2026], which would widen the range of model structures available to compare.
-Designing Hubs so that comparisons are not confounded in the first place is the subject of [companion].
 
 Where a Hub is not designed for comparison, comparing its models is an observational study.
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.

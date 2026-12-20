@@ -12,6 +12,39 @@ Newest first.
 - Discussion: regression can account for correlation across horizons but does not assess trajectories; multivariate scores could be the outcome in the same approach, given sampled trajectories over the same horizons.
 - `residual_clustering()` and `clustering_groups` shared by the Results text and the table. No refit.
 
+## Unreleased: results from crude score to adjusted effect
+
+`R/plot-model-results.R`, `R/analysis-descriptive.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+- `tbl-structure` now has one row per structure from crude score, through pairwise relative skill and target difficulty, to the adjusted effect (`structure_progression()`, `print_table_progression()`). Target difficulty is the mean LWIS expected had an average model made the same forecasts, from the target terms of the saved GAMM fit (`target_difficulty()`). The crude ratio matches the GAMM's unadjusted effect within 0.01. The former unadjusted intervals are dropped from the main table, and stay in the supplement's natural-scale table.
+- Results: new subsection, Comparison with current practice, on why the columns differ. The sentences on interval coverage and on agreement with relative WIS move there unchanged.
+- Methods: definitions of pairwise relative skill, citing the Hub evaluations that report it, and of target difficulty.
+- Background and Discussion: log transformation reduces differences in scores due to target size, and adjustment handles the variation that remains.
+- Results: four statements corrected after the team refit (spread of models and countries against structures, variant phases, judgement and agent-based ratios, semi-mechanistic models worse than average), with their checks restored.
+- The `[companion]` placeholders are removed.
+- Background and Discussion: relative skill does not support formal inference, and inference from Hub data is confounded by target choice, which we adjust for, and by how models were built, which needs better documentation of methods.
+- Pairwise relative skill on LWIS now runs one comparison per outcome, on the forecasts in the GAMM with the baseline taking part (`relative_lwis()`), averaged over the outcomes each model forecast. It pooled both outcomes before. Kendall's tau with the adjusted effects is 0.78 (was 0.77), and with the unadjusted effects 0.23 (was 0.21).
+
+## Unreleased: sensitivity refits with the team effect
+
+`R/analysis-model.R`, `output/sensitivity/`, `output/diagnostics/`
+
+- Every cited sensitivity analysis refitted with the team random effect and without the Hub baseline (`R/sensitivity/run-refits.R`). Semi-mechanistic models remain the only structure whose interval excludes 1 in every refit, except with structure as a random effect, where none does. The sensitivity text reads these fits, so its numbers update.
+- `term_sd_levels()`: covariates measured in the target week vary by horizon, so their spread is computed per horizon too. The covariate-date refit stopped without this. The primary is unchanged.
+- The natural-scale target-week fit, not cited, is not refitted.
+
+## Unreleased: team random effect; Hub baseline out of the comparison
+
+`R/analysis-model.R`, `R/process-data.R`, `R/utils-effects.R`, `R/plot-model-flow.R`, `R/plot-model-results.R`, `R/dag-check.R`, `R/sensitivity/check-covariates.R`, `report/quarto/`, `output/`
+
+- `s(Team, bs = "re")` added to the primary: 47 models come from 36 teams, and five teams submitted 2 to 5 models each. The model had treated models from one team as independent. One effect per team, not per outcome. Team is the model-name prefix (`model_team()`), with MUNI and MUNI_DMS as one team and ITWW and itwm as two.
+- Every individual model effect is now model + team, because the two can be told apart only within the five multi-model teams. Team effects are saved as `results$team` for checks and not shown.
+- `within_team_correlation()`, saved as `results$checks$vcomp$team`: the correlation between the effects of two models from one team, with a 95% CI from the covariance of the smoothing parameters. Reported in Results, defined in the Supplement.
+- `EuroCOVIDhub-baseline` excluded wherever the ensemble is (`is_hub_model()`): it is the Hub's reference, not a team's method. 48 models become 47, statistical models 13 become 12. Its scores stay in `data/scores-raw-*.csv` as the reference for relative skill.
+- Results: statistical models no longer contribute the largest share of forecasts, so that sentence gives the three shares. Agreement of the language-model classification is computed (43 of 47).
+- DAG: the forecast producer is labelled as the team. It stays latent and unadjusted: structure is constant within almost every team, so the random effect models clustering, not confounding.
+- Primary refitted on both scales; the previous fits' rows in `fit-summary.csv` are kept as `primary-no-team`. Sensitivity refits are not rerun here.
+
 ## Unreleased: score components and calibration by model structure
 
 `report/quarto/supplement/_data.qmd`, `report/quarto/_results.qmd`, `attic/explain-structure.R`, `attic/refit-team-re.R`

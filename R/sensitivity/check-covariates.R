@@ -15,7 +15,7 @@
 # tbl-supp-covariate-choices): single or multi-country, categorical trend,
 # no variant phase, no model-by-outcome term, a separate horizon curve per model.
 #
-# Individual model effects are every term involving the model, averaged over
+# Individual model effects are every term involving the model or its team, averaged over
 # the horizons and outcomes it forecast (model_specific_effects()), so they compare across
 # horizon specifications; under fs this equals model_horizon_effects().
 #
@@ -56,7 +56,7 @@ model_specific_effects <- function(fit, ci_level = 0.95, digits = 3) {
     slice(1) |>
     ungroup()
   X <- predict(fit, newdata = grid, type = "lpmatrix")
-  model_cols <- grepl("Model", colnames(X))
+  model_cols <- grepl("Model|Team", colnames(X))
   models <- levels(droplevels(fit$model$Model))
   contrasts <- map(models, function(m) {
     cvec <- colMeans(X[grid$Model == m, , drop = FALSE])

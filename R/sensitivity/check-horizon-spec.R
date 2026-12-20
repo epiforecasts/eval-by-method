@@ -43,7 +43,7 @@ horizon_spec_dir <- here("output", "sensitivity", "horizon-spec")
 # Same data as the primary fit: the saved results carry the fitted data.
 load_horizon_data <- function() {
   readRDS(here("output", "log", "results.rds"))$data |>
-    filter(!grepl("EuroCOVIDhub-ensemble", Model)) |>
+    filter(!grepl("EuroCOVIDhub-(ensemble|baseline)", Model)) |>
     select(wis, Model, Horizon, Epi_target) |>
     mutate(Model = droplevels(Model), HorizonF = factor(Horizon))
 }

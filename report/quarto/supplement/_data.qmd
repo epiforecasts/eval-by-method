@@ -33,7 +33,7 @@ For this study, we collected all forecasts made between 8 March 2021 and 10 Marc
 We excluded forecasts of hospitalisations, which experienced multiple changes in source data during the study period.
 We excluded forecasts that did not report the full set of 23 quantiles, in order to ensure fair comparison among probabilistic model results.
 We also excluded the ensemble model created by the Hub team, because it is constructed from the contributed forecasts and so would double-count them.
-We retained the Hub baseline model: it is an independently specified statistical model, and including it gives a naive reference point against which participant forecasts can be read.
+We also excluded the Hub baseline model, which is the Hub's reference rather than a team's method, and used it as the reference for relative skill.
 
 ```{r}
 #| label: supplement-model-flow-counts

@@ -1,0 +1,109 @@
+---
+title: "What is target difficulty?"
+date: 2026-12-20
+format: html
+---
+
+<!-- LLM-written (Claude), copied verbatim from a chat while reviewing PR 247, as material for a later sketch or vignette. Numbers are from the primary log-scale fit (spec_label "primary", 47 models). -->
+
+It's the LWIS we'd expect **if an average model had made exactly the forecasts that structure made**. It depends only on which targets were forecast, not on how well the structure did.
+
+**Hospital analogy**
+
+It's the expected mortality rate in a case-mix comparison: given each hospital's patients (age, severity), how many would die at an average hospital? A specialist centre can have high expected mortality before you look at how well it treats anyone. Here the patients are the targets, the hospitals are the structures, and deaths are LWIS.
+
+**How it's built**
+
+The GAMM splits each forecast's expected score into two parts that multiply together:
+
+> expected LWIS = target part × forecaster part
+
+- **Target part:** outcome, country, week, horizon, incidence, growth and variant.
+- **Forecaster part:** structure, individual model and team.
+
+Setting the forecaster part to average (a ratio of 1) leaves the target part.
+
+**Step 1: every target gets a difficulty score**
+
+These are from the fitted model, for Germany and forecasts made on 19 December 2021:
+
+| Target | Expected LWIS, average model |
+|---|---|
+| Deaths, 1 week ahead | 0.08 |
+| Deaths, 4 weeks ahead | 0.21 |
+| Cases, 1 week ahead | 0.25 |
+| Cases, 4 weeks ahead | 0.71 |
+
+Every model that forecast the same target gets the same number, whatever its own score was.
+
+**Step 2: average over the targets each structure forecast**
+
+| Structure | Average expected LWIS | Target difficulty (÷ 0.29, the five-structure average) |
+|---|---|---|
+| Statistical | 0.37 | 1.27 |
+| Judgement | 0.24 | 0.81 |
+
+So an average model given the statistical models' targets would score 27% worse than the five-structure average. Given the judgement models' targets, it would score 19% better.
+
+**Reading it with the crude score**
+
+- **Statistical:** the crude ratio is 1.19 on targets worth 1.27, so these models did a little better than their targets would suggest. The adjusted ratio is 0.95.
+- **Judgement:** the crude ratio of 0.74 looks excellent, but the targets were worth 0.81, so most of that advantage came from easier targets. The adjusted ratio is 0.97.
+
+The baseline version asked the same question, but used one real model's scores in place of the average model.
+
+A possible caption line: "Target difficulty: the LWIS expected from the adjusted model if an average forecasting model had made the same forecasts (above 1, harder than average)."
+
+## Code for the numbers
+
+```{r}
+#| eval: false
+
+# Split the fitted linear predictor into a target part and a forecaster part:
+# lp = T(outcome, country, forecast date, horizon) + F(model, outcome, horizon).
+# Exact for the primary model, whose structure, model and team terms vary only
+# with model, outcome and horizon. Run from the project root.
+library(here)
+library(dplyr)
+results <- readRDS(here("output", "log", "results.rds"))
+fit_obs <- readRDS(here("output", "log", "fit_obs.rds"))
+stopifnot(identical(as.character(fit_obs$Model),
+                    as.character(results$data$Model)),
+          all(fit_obs$observed == results$data$wis))
+d <- results$data |>
+  transmute(Structure = droplevels(Structure), Model = as.character(Model),
+            epi_target, Location = as.character(Location), forecast_date,
+            Horizon, wis, lp = fit_obs$linear_predictor)
+target <- with(d, as.integer(interaction(epi_target, Location, forecast_date,
+                                         Horizon, drop = TRUE)))
+forecaster <- with(d, as.integer(interaction(Model, epi_target, Horizon,
+                                             drop = TRUE)))
+group_mean <- \(x, g) (rowsum(x, g)[, 1] / tabulate(g))[g]
+F_part <- 0
+for (i in 1:100) {
+  T_part <- group_mean(d$lp - F_part, target)
+  F_part <- group_mean(d$lp - T_part, forecaster)
+}
+stopifnot(max(abs(d$lp - T_part - F_part)) < 1e-8)
+
+# An average model: the forecaster part averages zero within each outcome and
+# horizon, weighting structures equally, then models within each structure
+d <- mutate(d, T_part = T_part, F_part = F_part)
+average_model <- d |>
+  distinct(epi_target, Horizon, Structure, Model, F_part) |>
+  group_by(epi_target, Horizon, Structure) |>
+  summarise(F_part = mean(F_part), .groups = "drop_last") |>
+  summarise(average = mean(F_part), .groups = "drop")
+d <- left_join(d, average_model, by = c("epi_target", "Horizon")) |>
+  mutate(expected = exp(T_part + average))
+
+# Step 1: one target; Step 2: each structure's targets
+d |>
+  filter(Location == "DE", forecast_date == as.Date("2021-12-19"),
+         Horizon %in% c(1, 4)) |>
+  distinct(epi_target, Horizon, expected)
+d |>
+  group_by(Structure) |>
+  summarise(expected = mean(expected)) |>
+  mutate(target_difficulty = expected / exp(mean(log(expected))))
+```

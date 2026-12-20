@@ -10,6 +10,7 @@ library(lubridate)
 library(stringr)
 library(purrr)
 library(flowchart)
+source(here("R", "process-data.R")) # is_hub_model()
 
 create_model_flow <- function() {
   forecasts <- arrow::read_parquet(here(
@@ -53,8 +54,8 @@ create_model_flow <- function() {
   models3 <- distinct(fc_clean, target_variable, model) |>
     mutate(inc_target = TRUE)
 
-  # (4) Exclude Hub-created ensemble
-  fc_clean <- filter(fc_clean, !grepl("EuroCOVIDhub-ensemble", model))
+  # (4) Exclude Hub-created ensemble and baseline
+  fc_clean <- filter(fc_clean, !is_hub_model(model))
   models4 <- distinct(fc_clean, target_variable, model) |>
     mutate(inc_xhub = TRUE)
 
@@ -93,7 +94,7 @@ create_model_flow <- function() {
                            label = "Horizons up to 4 weeks",
                            show_exc = TRUE) |>
                  fc_filter(inc_xhub,
-                           label = "Not the Hub ensemble",
+                           label = "Not the Hub ensemble\nor baseline",
                            show_exc = TRUE) |>
                  fc_draw()
   )
