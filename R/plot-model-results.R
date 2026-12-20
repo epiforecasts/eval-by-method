@@ -205,21 +205,30 @@ plot_models <- function(random_effects, ranks, x_labels = TRUE) {
   return(plot)
 }
 
-# Rank 1 is the best-performing model. Both ranks use the model's total
-# difference from average (`total` from model_total_effects()): unadjusted,
-# the univariate model effect; adjusted, the model's own effect plus its
-# team's and its structure's. Adjustment then changes only what is attributed to the targets.
-rank_models <- function(results, anonymise = TRUE) {
+# Rank 1 is the best-performing model. The unadjusted and adjusted ranks use
+# the model's total difference from average (`total` from
+# model_total_effects()): unadjusted, the univariate model effect; adjusted,
+# the model's own effect plus its team's and its structure's. Adjustment then
+# changes only what is attributed to the targets. The pairwise rank uses
+# pairwise relative skill on LWIS (`relative`, from model_relative_lwis()).
+rank_models <- function(results, relative = model_relative_lwis(results),
+                        anonymise = TRUE) {
   classification <- classify_models() |>
     select(group = model, classification)
   ranks <- model_total_effects(results) |>
     select(model, group, total) |>
     tidyr::pivot_wider(names_from = model, values_from = total) |>
+    left_join(select(relative, group = Model, Pairwise = relative_wis),
+              by = "group")
+  stopifnot(!anyNA(ranks$Pairwise))
+  ranks <- ranks |>
     mutate(
       rank_unadjusted = rank(Unadjusted, ties.method = "first"),
+      rank_pairwise = rank(Pairwise, ties.method = "first"),
       rank_adjusted = rank(Adjusted, ties.method = "first"),
       rank_change = rank_unadjusted - rank_adjusted,
       quartile_unadjusted = ntile(rank_unadjusted, 4),
+      quartile_pairwise = ntile(rank_pairwise, 4),
       quartile_adjusted = ntile(rank_adjusted, 4)
     ) |>
     left_join(classification, by = "group")
@@ -235,40 +244,50 @@ rank_models <- function(results, anonymise = TRUE) {
   return(ranks)
 }
 
-# Summary statistics for the ranking comparison, so the text tracks the fit.
+# Summary statistics comparing two rankings from rank_models() (`from`, `to`:
+# "unadjusted", "pairwise" or "adjusted"), so the text tracks the fit.
 # Quartile changes are set against 75%, the share expected to change quartile
 # if the two rankings were unrelated (1 - 1/4).
 # Kendall's tau is the share of pairs of models that both rankings put in the
 # same order minus the share they put in opposite orders: 0 if the rankings
 # were unrelated, 1 if identical. Its interval comes from the Fisher
 # z-transformation of tau with variance 0.437 / (n - 4) (Fieller, Hartley and
-# Pearson 1957).
-summarise_ranks <- function(ranks) {
-  quartile_change <- abs(ranks$quartile_unadjusted - ranks$quartile_adjusted)
+# Pearson 1957). `n_top_both` counts models in the top `top_n` of both.
+summarise_ranks <- function(ranks, from = "unadjusted", to = "adjusted",
+                            top_n = 10) {
+  rank_from <- ranks[[paste0("rank_", from)]]
+  rank_to <- ranks[[paste0("rank_", to)]]
+  quartile_change <- abs(ranks[[paste0("quartile_", from)]] -
+                           ranks[[paste0("quartile_", to)]])
+  stopifnot(!is.null(rank_from), !is.null(rank_to))
   n <- nrow(ranks)
-  tau <- cor(ranks$rank_unadjusted, ranks$rank_adjusted, method = "kendall")
+  tau <- cor(rank_from, rank_to, method = "kendall")
   tau_ci <- tanh(atanh(tau) + c(-1, 1) * qnorm(0.975) * sqrt(0.437 / (n - 4)))
   list(
     n = n,
     kendall = tau,
     kendall_ci = tau_ci,
     # kept for the lab-meeting slides
-    spearman = cor(ranks$rank_unadjusted, ranks$rank_adjusted,
-                   method = "spearman"),
+    spearman = cor(rank_from, rank_to, method = "spearman"),
     n_quartile_changed = sum(quartile_change > 0),
     pct_quartile_changed = 100 * mean(quartile_change > 0),
     pct_quartile_chance = 75,
-    n_quartile_2plus = sum(quartile_change >= 2)
+    n_quartile_2plus = sum(quartile_change >= 2),
+    top_n = top_n,
+    n_top_both = sum(rank_from <= top_n & rank_to <= top_n)
   )
 }
 
-# Models by quartile of unadjusted (rows) and adjusted (columns) rank
-tabulate_rank_quartiles <- function(ranks) {
+# Models by quartile of one ranking (rows) and another (columns)
+tabulate_rank_quartiles <- function(ranks, from = "unadjusted",
+                                    to = "adjusted") {
   quartile_labels <- c("Q1 (best)", "Q2", "Q3", "Q4 (worst)")
-  table(
-    Unadjusted = factor(ranks$quartile_unadjusted, 1:4, quartile_labels),
-    Adjusted = factor(ranks$quartile_adjusted, 1:4, quartile_labels)
+  quartiles <- list(
+    factor(ranks[[paste0("quartile_", from)]], 1:4, quartile_labels),
+    factor(ranks[[paste0("quartile_", to)]], 1:4, quartile_labels)
   )
+  names(quartiles) <- tools::toTitleCase(c(from, to))
+  table(quartiles)
 }
 
 plot_model_ranks <- function(ranks) {
@@ -602,6 +621,14 @@ relative_lwis <- function(results, baseline = "EuroCOVIDhub-baseline") {
     left_join(distinct(matched, Model, Structure), by = "Model")
 }
 
+# Pairwise relative skill on LWIS for each model in the GAMM: the geometric
+# mean of relative_lwis() over the outcomes it forecast. One row per model.
+model_relative_lwis <- function(results, baseline = "EuroCOVIDhub-baseline") {
+  relative_lwis(results, baseline) |>
+    group_by(Model) |>
+    summarise(relative_wis = exp(mean(log(relative_wis))))
+}
+
 # Relative WIS for each model in the GAMM: on LWIS, the geometric mean over the
 # outcomes it forecast of relative_lwis(), on the GAMM's forecasts; and on
 # natural-scale WIS per outcome from all scored forecasts, as in Sherratt et al.
@@ -611,9 +638,7 @@ compare_relative_wis <- function(results,
                                  baseline = "EuroCOVIDhub-baseline") {
   effects <- model_total_effects(results) |>
     select(Model = group, gamm = model, total)
-  rel_log <- relative_lwis(results, baseline) |>
-    group_by(Model) |>
-    summarise(relative_wis = exp(mean(log(relative_wis)))) |>
+  rel_log <- model_relative_lwis(results, baseline) |>
     mutate(scores = "LWIS, both outcomes")
   rel_natural <- c(Cases = "case", Deaths = "death") |>
     map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
