@@ -323,7 +323,7 @@ term_spread <- function(results) {
 # ANOVA graph (Gelman 2005): one row per term of term_spread(), the
 # finite-population SD of its values with 50% (thick) and 95% (thin) intervals
 # from simulation (R/term-spread-draws.R; `spread_draws`), sorted by the
-# median. Individual model rows in blue, as in plot_variance_shares().
+# median. Individual model rows in blue.
 # Structure is left out: a fixed effect with five levels, its contrasts are
 # reported directly, and the SD of five noisy estimates overstates their spread.
 plot_term_spread <- function(results, spread_draws) {
@@ -364,44 +364,6 @@ structure_model_share <- function(results) {
   sd_model <- sd(adjusted$value[adjusted$group_var == "Model"])
   list(sd_structure = sd_structure, sd_model = sd_model,
        share = sd_structure^2 / (sd_structure^2 + sd_model^2))
-}
-
-# Share of the variance in a forecast's log expected LWIS from each component
-# of the adjusted model, plus the residual (variance_shares() in
-# analysis-model.R), one stacked bar for both outcomes together and one per
-# outcome. Forecaster components in blue, target components in grey, residual
-# unfilled; segments of at least `label_min` carry their percentage.
-variance_share_levels <- c("Individual model", "Model structure", "Horizon",
-                           "Outcome", "Country", "Forecast week", "Incidence",
-                           "Growth", "Variant phase", "Residual")
-
-plot_variance_shares <- function(results, label_min = 0.03) {
-  shares <- results$checks$vcomp$shares
-  stopifnot(!is.null(shares),
-            all(shares$component %in% variance_share_levels))
-  fills <- c("Individual model" = "#225ea8", "Model structure" = "#41b6c4",
-             setNames(grey.colors(7, start = 0.45, end = 0.88),
-                      variance_share_levels[3:9]),
-             "Residual" = "white")
-  rows <- c("All" = "Both outcomes", "Cases" = "Cases", "Deaths" = "Deaths")
-  shares |>
-    mutate(component = factor(component, rev(variance_share_levels)),
-           outcome = factor(rows[outcome], rev(rows)),
-           label = if_else(share >= label_min,
-                           paste0(round(100 * share), "%"), "")) |>
-    ggplot(aes(x = share, y = outcome, fill = component)) +
-    geom_col(width = 0.7, colour = "grey40", linewidth = 0.2) +
-    geom_text(aes(label = label), position = position_stack(vjust = 0.5),
-              size = 2.8) +
-    scale_fill_manual(values = fills, breaks = variance_share_levels,
-                      name = NULL) +
-    scale_x_continuous(labels = scales::label_percent(), expand = c(0, 0),
-                       breaks = seq(0, 1, 0.25)) +
-    labs(x = "Share of variance in log expected LWIS", y = NULL) +
-    theme_classic(base_size = 11) +
-    theme(legend.position = "bottom",
-          plot.margin = margin(5.5, 15, 5.5, 5.5)) +
-    guides(fill = guide_legend(nrow = 2))
 }
 
 # Performance by structure in three steps: raw scores (A), the adjusted effect
@@ -591,9 +553,11 @@ rank_lines <- function(variation) {
 # model_total_effects()), shaped by the outcomes it forecast. B: each model's
 # rank unadjusted, by pairwise relative skill on LWIS, and adjusted
 # (rank_models()), coloured by whether it is in the top `top_n` of the
-# adjusted ranking, the pairwise ranking, or both.
+# adjusted ranking, the pairwise ranking, or both. With `spread_draws`
+# (R/term-spread-draws.R), the spread of each term (plot_term_spread()) is
+# added on top as panel A, and the two panels above become B and C.
 plot_model_variation <- function(results, ranks = rank_models(results),
-                                 top_n = 10) {
+                                 top_n = 10, spread_draws = NULL) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
                        legend.position = "bottom",
                        legend.margin = margin(0, 0, 0, 0),
@@ -644,9 +608,16 @@ plot_model_variation <- function(results, ranks = rank_models(results),
     panel_theme +
     theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
 
-  (p_ratio | p_rank) +
-    patchwork::plot_layout(widths = c(1, 1.1)) +
-    patchwork::plot_annotation(tag_levels = "A")
+  p <- (p_ratio | p_rank) + patchwork::plot_layout(widths = c(1, 1.1))
+  # With `spread_draws`, the spread of each term (plot_term_spread()) on top
+  if (!is.null(spread_draws)) {
+    p_spread <- plot_term_spread(results, spread_draws) +
+      labs(title = "Variation in expected LWIS by term") +
+      panel_theme
+    p <- patchwork::wrap_elements(p_spread) / p +
+      patchwork::plot_layout(heights = c(1, 1.3))
+  }
+  p + patchwork::plot_annotation(tag_levels = "A")
 }
 
 # Interactive version of plot_model_variation() for the web supplement, with

@@ -1,0 +1,61 @@
+---
+title: "Shares of variance in forecast performance"
+author: "Kath Sherratt"
+date: 2026-12-20
+format: html
+---
+
+<!-- Record of an analysis, not taken further. Drafted by Claude.
+
+This note is static. The code was on branch variance-shares, at commit 80932d2:
+- R/analysis-model.R: variance_shares(), called from variance_components(),
+  saving results$checks$vcomp$shares and $vpc
+- R/plot-model-results.R: plot_variance_shares()
+- report/quarto/_results.qmd: fig-variance-shares, under Epidemic context
+
+To replicate, from the repository root (about 10 minutes):
+  git checkout 80932d2
+  Rscript -e 'library(here); source(here("R", "analysis-model.R"));
+    model_wis(scoring_scale = "log", output_dir = here("output", "log"),
+              spec_label = "primary")'
+then read results$checks$vcomp$shares and $vpc from output/log/results.rds. -->
+
+## Question
+
+What share of the variation in expected performance across forecasts comes from which model made the forecast, and what share from the forecast target?
+
+## Method
+
+- From the primary adjusted model (log scale), each forecast's log expected LWIS is the sum of the model's terms, grouped into components: individual model (model by outcome, model horizon curve and team), model structure, horizon, outcome, country, forecast week, incidence, growth and variant phase.
+- Each forecast counts equally. Within an outcome, each component is centred on that outcome's mean; with both outcomes, the difference between the outcome means is the Outcome component.
+- A component's share is its covariance with the total, divided by the variance of the total plus the residual variance. The shares then add to 1 even though components covary, for example through which targets each model chose; a share can be negative.
+- Residual: latent-scale variance of the Tweedie distribution, ln(1 + φμ^(p−2)) at the mean fitted value (Nakagawa et al. 2017), 0.69.
+- Variance partition coefficient (VPC) for individual models: var(individual model) / (var(individual model) + residual), the share of variance left after the target that comes from which model made the forecast.
+
+## Results
+
+Share of variance in log expected LWIS, %:
+
+| Component | Both outcomes | Cases | Deaths |
+|---|---|---|---|
+| Residual | 51.7 | 65.7 | 69.5 |
+| Outcome | 23.3 | – | – |
+| Horizon | 10.2 | 13.4 | 12.9 |
+| Forecast week | 4.9 | 8.0 | 4.8 |
+| Country | 4.7 | 6.9 | 5.2 |
+| Incidence | 2.7 | 1.3 | 5.8 |
+| Individual model | 1.1 | 2.4 | 0.4 |
+| Growth | 0.9 | 1.6 | 0.6 |
+| Variant phase | 0.4 | 0.6 | 0.5 |
+| Model structure | 0.1 | 0.2 | 0.1 |
+
+VPC for individual models: 5.3% (cases 6.5%, deaths 4.0%); 5.1% with structure added to the individual model.
+
+Individual models varied more (variance 0.038) than their share suggests: their covariance with the total was 0.015, so their covariance with the other components was negative (−0.023). Models with poorer own effects tended to forecast easier targets, or the reverse.
+
+## Why not taken further
+
+- The finite-population SD of each term (ANOVA graph, Gelman 2005), now in the main text, answers the question the paper asks: how much performance shifts across the values of each factor, each value counted once.
+- Shares weight each value by how many forecasts it had, so they depend on which targets teams chose to forecast: the selection the paper adjusts for.
+- Covariance-based shares can be negative and are harder to explain than a variance.
+- The residual and the VPC depend on a latent-scale approximation for the Tweedie distribution. The VPC duplicates what the within-team correlation and the proportional change in variance cover.

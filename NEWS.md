@@ -3,14 +3,16 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
-## Unreleased: ANOVA graph of each term's spread
+## Unreleased: variation in expected LWIS by term
 
-`R/analysis-model.R`, `R/term-spread-draws.R`, `R/plot-model-results.R`, `report/quarto/_results.qmd`, `.gitignore`
+`R/analysis-model.R`, `R/term-spread-draws.R`, `R/plot-model-results.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `attic/variance-shares.qmd`, `.gitignore`
 
-- `model_wis()` saves a stripped joint fit to `output/<scale>/fit.rds` (`strip_fit()`: per-forecast slots and the discretised design dropped, model frame kept for discrete `predict()`), checked against the full fit before the run ends. Local only (gitignored); the manuscript never reads it.
-- New `R/term-spread-draws.R`: 1000 draws of the coefficients (`mgcv::rmvn()` with `coef()` and `vcov()`), the finite-population SD of each term per draw, over the same distinct values as `term_sd_levels()`. Writes quantiles to `output/log/term-spread-draws.rds` (committed), checking the point SDs against those saved with the fit.
-- `term_sd_levels()` split into `term_sd_specs()` (cells per term) and `term_sd_summarise()` (SDs from cells), shared with the draws script; output unchanged.
-- New `fig-term-spread` (`plot_term_spread()`) in Results, Epidemic context: ANOVA graph (Gelman 2005) with 50% and 95% intervals, and superpopulation SDs from `gam.vcomp()` for the random effects.
+- `fig-model-variation` gains a panel A: the spread of each term of the adjusted model, each distinct value counted once (finite-population SD, Gelman 2005), median over 1000 draws of the coefficients with 50% and 95% intervals (`plot_term_spread()`; `plot_model_variation(spread_draws = )`). Former panels A and B are now B and C. Model structure is not shown: its five contrasts are reported directly, and the SD of five noisy fixed-effect estimates overstates their spread.
+- Results: the SDs for horizon, individual models and countries move from Epidemic context to Remaining between-model variation, as medians with 95% intervals; the comparison with model structure is dropped. Methods: one sentence on the intervals.
+- `model_wis()` saves a stripped joint fit to `output/<scale>/fit.rds` (`strip_fit()`; model frame kept for discrete `predict()`), checked against the full fit. Local only (gitignored); the manuscript never reads it.
+- New `R/term-spread-draws.R` writes `output/log/term-spread-draws.rds` (committed) from the saved fit, checking the point SDs against `term_sd_levels()`. `term_sd_levels()` is split into `term_sd_specs()` and `term_sd_summarise()`, shared with the draws; output unchanged.
+- Shares of variance across forecasts and the variance partition coefficient (`variance_shares()`, `fig-variance-shares`) were tried and dropped; recorded in `attic/variance-shares.qmd`, code at commit 80932d2.
+- Primary log model refitted; results unchanged apart from `k.check` p-values (random permutations).
 
 ## Unreleased: drop rank quartile counts
 
@@ -51,15 +53,6 @@ Newest first.
 `submission/drafts/`, `submission/pdf/`, `submission/development-since-first-submission.md`
 
 - Removed out-of-date drafts and PDF/Word renders; the current manuscript and supplement are on the website.
-
-## Unreleased: shares of variance and variance partition coefficient
-
-`R/analysis-model.R`, `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
-
-- New `variance_shares()`, called from `variance_components()`: each component's share of the variance in log expected LWIS (individual model, structure, horizon, outcome, country, forecast week, incidence, growth, variant phase) plus the latent-scale residual, for both outcomes and each outcome. Shares are cov(component, total) / (var(total) + residual), so they add to 1 although components covary. Saved as `results$checks$vcomp$shares`.
-- Also saves `results$checks$vcomp$vpc`: variance partition coefficient for individual models (and with structure), the share of variance left after the target that comes from which model made the forecast.
-- New `fig-variance-shares` (`plot_variance_shares()`) under Epidemic context, with inline values for the text in a comment. Requires refitting the primary log-scale model.
-- `tbl-supp-variation` caption separates its question (how much a term varies across its values) from the figure's (how much it contributes across forecasts).
 
 ## Unreleased: correlation across forecast horizons
 
