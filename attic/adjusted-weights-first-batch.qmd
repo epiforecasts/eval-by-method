@@ -1,0 +1,78 @@
+---
+title: "Ensemble weights from adjusted model effects: first six months"
+author: "Kath Sherratt"
+date: 2026-12-20
+format: html
+---
+
+<!-- Record of an attempt, not taken further. Drafted by Claude.
+
+This note is static: the code, analysis plan and full report are not on main.
+They are on branch adjusted-weights, at commit 634a47f:
+- attic/plan-adjusted-weights.qmd: plan and decisions
+- R/extension-adjusted-weights.R: fits, weights, ensembles and scoring
+- attic/adjusted-weights-first-batch.qmd: full report, with results by horizon,
+  over time, and weights by model and structure
+
+To replicate, from the repository root (about 10 minutes):
+  git checkout 634a47f
+  Rscript -e 'source("R/extension-adjusted-weights.R");
+    dates <- aw_test_dates(aw_model_data(), months_of_data = 6);
+    run_adjusted_weights(test_dates = dates, label = "first-6-months")'
+  quarto render attic/adjusted-weights-first-batch.qmd
+Outputs go to output/extension/adjusted-weights/, which git ignores. -->
+
+## Question
+
+Do the GAMM's adjusted model effects predict how well each model performs later?
+To test this, the effects were used as ensemble weights out of sample, and compared with equal weights and weights from crude and pairwise relative scores.
+
+## Method
+
+- Hub data from 7 March 2021, first six months, with an 8-week burn-in: 19 forecast dates, 2 May to 5 September 2021, and 35 component models.
+- At each forecast date, the primary GAMM was refitted to forecasts whose target week had already ended.
+- One weight per model and outcome, normalised within each target:
+  - Crude: inverse mean LWIS.
+  - Relative: inverse pairwise relative LWIS against the Hub baseline.
+  - Adjusted: inverse of the model's expected LWIS multiplier from the GAMM (structure, team and model effects).
+- Each weighting was combined as a weighted median and a weighted mean of quantiles.
+
+## Results
+
+Ratio of mean LWIS to the equal median, over 4,857 targets (outcome, country, forecast date and horizon).
+Below 1 is better than the equal median.
+Point estimates without intervals.
+
+| Weights  | Combination | All   | Cases | Deaths |
+| ---      | ---         | ---   | ---   | ---    |
+| Equal    | Median      | 1.000 | 1.000 | 1.000  |
+| Crude    | Median      | 1.003 | 1.003 | 1.003  |
+| Relative | Median      | 1.005 | 1.006 | 0.995  |
+| Adjusted | Median      | 1.007 | 1.010 | 0.994  |
+| Equal    | Mean        | 1.019 | 0.999 | 1.117  |
+| Crude    | Mean        | 1.019 | 0.998 | 1.116  |
+| Relative | Mean        | 1.019 | 0.998 | 1.117  |
+| Adjusted | Mean        | 1.017 | 0.996 | 1.117  |
+
+If adjusted effects carry signal, LWIS should fall from crude, to relative, to adjusted weights.
+It did so in 2 of 4 pairings (cases mean, deaths median), by less than 1% at each step.
+
+How far the weights are from equal, over targets with at least two models:
+
+| Outcome | Weights  | Models, median | Effective models, median | Largest weight, maximum |
+| ---     | ---      | ---            | ---                      | ---                     |
+| Cases   | Crude    | 8              | 7.83                     | 0.60                    |
+| Cases   | Relative | 8              | 7.84                     | 0.42                    |
+| Cases   | Adjusted | 8              | 7.92                     | 0.20                    |
+| Deaths  | Crude    | 9              | 8.87                     | 0.65                    |
+| Deaths  | Relative | 9              | 8.86                     | 0.40                    |
+| Deaths  | Adjusted | 9              | 8.90                     | 0.20                    |
+
+Effective models is 1 / sum of squared weights, equal to the number of models when weights are equal.
+
+## Limits
+
+- The batch covers 19 forecast dates from one summer. The remaining 77 dates were not run.
+- Neighbouring dates, horizons and countries have correlated scores, so the number of targets overstates the evidence.
+- A null result has two readings the analysis cannot separate: adjusted effects do not reflect skill, or skill drifts over time.
+- Observations are the final data version, not what was available at each forecast date.
