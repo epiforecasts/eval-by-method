@@ -3,6 +3,19 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: results from crude score to adjusted effect
+
+`R/plot-model-results.R`, `R/analysis-descriptive.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`
+
+- `tbl-structure` now has one row per structure from crude score, through pairwise relative skill and target difficulty, to the adjusted effect (`structure_progression()`, `print_table_progression()`). Target difficulty is the mean LWIS expected had an average model made the same forecasts, from the target terms of the saved GAMM fit (`target_difficulty()`). The crude ratio matches the GAMM's unadjusted effect within 0.01. The former unadjusted intervals are dropped from the main table, and stay in the supplement's natural-scale table.
+- Results: new subsection, Comparison with current practice, on why the columns differ. The sentences on interval coverage and on agreement with relative WIS move there unchanged.
+- Methods: definitions of pairwise relative skill, citing the Hub evaluations that report it, and of target difficulty.
+- Background and Discussion: log transformation reduces differences in scores due to target size, and adjustment handles the variation that remains.
+- Results: four statements corrected after the team refit (spread of models and countries against structures, variant phases, judgement and agent-based ratios, semi-mechanistic models worse than average), with their checks restored.
+- The `[companion]` placeholders are removed.
+- Background and Discussion: relative skill does not support formal inference, and inference from Hub data is confounded by target choice, which we adjust for, and by how models were built, which needs better documentation of methods.
+- Pairwise relative skill on LWIS now runs one comparison per outcome, on the forecasts in the GAMM with the baseline taking part (`relative_lwis()`), averaged over the outcomes each model forecast. It pooled both outcomes before. Kendall's tau with the adjusted effects is 0.78 (was 0.77), and with the unadjusted effects 0.23 (was 0.21).
+
 ## Unreleased: sensitivity refits with the team effect
 
 `R/analysis-model.R`, `output/sensitivity/`, `output/diagnostics/`

@@ -162,6 +162,18 @@ The unadjusted rank came from a model containing individual model alone, and the
 We compared the two rankings with Kendall's rank correlation $\tau$, with a 95% CI from its Fisher z-transformation [@fieller1957].
 $\tau$ is the proportion of pairs of models that both rankings put in the same order, minus the proportion they put in opposite orders: 0 if the rankings were unrelated, and 1 if they were identical.
 
+#### Comparison with current practice
+
+We compared the adjusted effect of each model structure with two simpler summaries of the same forecasts: mean LWIS (crude), and pairwise relative skill.
+We calculated pairwise relative skill as Forecast Hubs usually report it [@cramer2022; @sherratt2023; @mathis2024; @lopez2024; @hines2026]: for each pair of models, the ratio of their mean LWIS on the targets both forecast, then each model's geometric mean of those ratios, divided by that of the baseline model.
+We did this separately for cases and deaths, pooled over countries and horizons as in the US COVID-19 Forecast Hub [@cramer2022], and took the geometric mean over the models in each structure, then over the two outcomes.
+To show what the adjustment accounts for, we estimated target difficulty: the LWIS expected if an average model had made the same forecasts as each structure.
+For each forecast, we kept the adjusted model's terms for the target (outcome, incidence, growth, variant phase, country, forecast week, and the shared horizon curve), and set its terms for the forecaster (structure, individual model and team) to their average across all models, weighting the five structures equally.
+We then took the mean over each structure's forecasts.
+Every forecast of the same target has the same difficulty, so a structure's average depends on which targets it forecast and not on how well it performed.
+Target difficulty comes from the same model as the adjusted effects, so it illustrates the adjustment rather than testing it.
+We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
+
 #### Sensitivity analysis
 
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.

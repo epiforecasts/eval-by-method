@@ -199,3 +199,20 @@ print_table2 <- function(effects, show_ratio = TRUE) {
     ) |>
     style_kable()
 }
+
+# Main table: structures from crude score to adjusted effect ---------
+# One row per structure, from structure_progression()
+print_table_progression <- function(progression) {
+  fmt <- \(x) sprintf("%.2f", x)
+  progression |>
+    transmute(
+      `Model structure` = Structure,
+      `Models (teams)` = paste0(models, " (", teams, ")"),
+      Crude = fmt(crude),
+      `Pairwise relative skill` = fmt(pairwise),
+      `Target difficulty` = fmt(difficulty),
+      `Adjusted (95% CI)` = sprintf("%.2f (%.2f, %.2f)", adjusted, lower, upper)
+    ) |>
+    kable(align = c("l", rep("r", 5))) |>
+    style_kable()
+}

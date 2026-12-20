@@ -253,7 +253,8 @@ ranks |>
 ## Comparison with pairwise relative skill {#relative-wis}
 
 Forecast Hubs usually rank models by relative WIS: for each pair of models, the ratio of their mean scores on the targets both forecast, with each model's geometric mean of those ratios divided by that of the Hub baseline model [@cramer2022; @sherratt2023].
-We computed relative WIS for the models in the analysis on LWIS, pooling both outcomes as in the regression, and on the natural scale for each outcome, as previously reported for this Hub [@sherratt2023].
+We computed relative WIS for the models in the analysis on LWIS, for the same forecasts as the regression, and on the natural scale, for all their scored forecasts, as previously reported for this Hub [@sherratt2023].
+We compared models separately for each outcome, and averaged LWIS relative skill over the outcomes each model forecast (geometric mean).
 We compared it with each model's effect before and after adjustment, including the effect of its model structure.
 
 ```{r}
@@ -268,7 +269,7 @@ relative_wis_comparison <- compare_relative_wis(results)
 #| fig-cap: >-
 #|   Pairwise relative WIS, scaled to the Hub baseline model, against each
 #|   model's performance ratio before (left) and after (right) adjustment.
-#|   Rows: relative WIS on LWIS for both outcomes together, and on the natural
+#|   Rows: relative WIS on LWIS, averaged over both outcomes, and on the natural
 #|   scale for cases and for deaths. Each point is a model, coloured by model
 #|   structure; the baseline is omitted. The performance ratio includes the
 #|   effect of the model's structure, averaged over the horizons and outcomes
