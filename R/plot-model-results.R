@@ -333,6 +333,44 @@ structure_model_share <- function(results) {
        share = sd_structure^2 / (sd_structure^2 + sd_model^2))
 }
 
+# Share of the variance in a forecast's log expected LWIS from each component
+# of the adjusted model, plus the residual (variance_shares() in
+# analysis-model.R), one stacked bar for both outcomes together and one per
+# outcome. Forecaster components in blue, target components in grey, residual
+# unfilled; segments of at least `label_min` carry their percentage.
+variance_share_levels <- c("Individual model", "Model structure", "Horizon",
+                           "Outcome", "Country", "Forecast week", "Incidence",
+                           "Growth", "Variant phase", "Residual")
+
+plot_variance_shares <- function(results, label_min = 0.03) {
+  shares <- results$checks$vcomp$shares
+  stopifnot(!is.null(shares),
+            all(shares$component %in% variance_share_levels))
+  fills <- c("Individual model" = "#225ea8", "Model structure" = "#41b6c4",
+             setNames(grey.colors(7, start = 0.45, end = 0.88),
+                      variance_share_levels[3:9]),
+             "Residual" = "white")
+  rows <- c("All" = "Both outcomes", "Cases" = "Cases", "Deaths" = "Deaths")
+  shares |>
+    mutate(component = factor(component, rev(variance_share_levels)),
+           outcome = factor(rows[outcome], rev(rows)),
+           label = if_else(share >= label_min,
+                           paste0(round(100 * share), "%"), "")) |>
+    ggplot(aes(x = share, y = outcome, fill = component)) +
+    geom_col(width = 0.7, colour = "grey40", linewidth = 0.2) +
+    geom_text(aes(label = label), position = position_stack(vjust = 0.5),
+              size = 2.8) +
+    scale_fill_manual(values = fills, breaks = variance_share_levels,
+                      name = NULL) +
+    scale_x_continuous(labels = scales::label_percent(), expand = c(0, 0),
+                       breaks = seq(0, 1, 0.25)) +
+    labs(x = "Share of variance in log expected LWIS", y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(legend.position = "bottom",
+          plot.margin = margin(5.5, 15, 5.5, 5.5)) +
+    guides(fill = guide_legend(nrow = 2))
+}
+
 # Performance by structure in three steps: raw scores (A), the adjusted effect
 # of each structure (B), and what remains for each model once its structure is
 # removed (C). A draws one-sided densities of log LWIS above each structure's

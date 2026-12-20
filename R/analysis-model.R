@@ -488,6 +488,9 @@ archive_diagnostics <- function(fit, spec_label, scoring_scale, plot,
 #     of the term counted once (term_sd_levels())
 #   - team: correlation between the effects of two models from one team
 #     (within_team_correlation()), for fits with a team term
+#   - shares, vpc: additive shares of variance in log expected LWIS plus the
+#     residual, and the variance partition coefficient for individual models
+#     (variance_shares())
 variance_components <- function(fit) {
   vc <- gam.vcomp(fit, rescale = FALSE)
   vc <- if (is.list(vc)) vc$vc else vc
@@ -504,12 +507,96 @@ variance_components <- function(fit) {
   p <- fit$family$getTheta(TRUE)
   phi <- fit$sig2
   mu <- mean(fitted(fit))
+  shares <- variance_shares(fit, terms)
   list(sd = sd,
        term_var = term_var,
        tweedie = c(p = p, phi = phi, mu = mu),
        var_dist = log(1 + phi * mu^(p - 2)),
        term_sd_levels = term_sd_levels(fit, terms),
-       team = within_team_correlation(fit))
+       team = within_team_correlation(fit),
+       shares = shares$shares,
+       vpc = shares$vpc)
+}
+
+# Share of the variance in a forecast's log expected LWIS from each group of
+# terms, plus the residual, weighting each forecast equally. Terms are grouped
+# into components (individual model = model by outcome + model horizon curve +
+# team). Each component's share is cov(component, total) / (var(total) +
+# residual variance), so the shares add to exactly 1 even though components
+# covary (for example through which targets each model chose); a share can be
+# negative. Within an outcome each component is centred on that outcome's
+# mean; with both outcomes, the difference between the outcome means is the
+# Outcome component. The residual is the latent-scale Tweedie variance,
+# ln(1 + phi * mu^(p - 2)) at the mean fitted value of the rows in question
+# (Nakagawa et al. 2017), as var_dist.
+#
+# The variance partition coefficient (VPC) is the share of the variance left
+# once the target is accounted for that comes from which model made the
+# forecast: var(individual model) / (var(individual model) + residual), and
+# with model structure added to the individual model.
+#
+# Returns shares (outcome: Cases, Deaths or All; component; variance;
+# covariance with the total; share) and vpc (outcome; model;
+# model_structure).
+variance_shares <- function(fit, terms = predict(fit, type = "terms")) {
+  term <- colnames(terms)
+  component <- case_when(
+    grepl("Model|Team", term) ~ "Individual model",
+    grepl("Structure", term) ~ "Model structure",
+    term == "s(Horizon)" ~ "Horizon",
+    term == "s(Location)" ~ "Country",
+    grepl("ForecastWeek", term) ~ "Forecast week",
+    startsWith(term, "s(Incidence)") ~ "Incidence",
+    startsWith(term, "s(Growth)") ~ "Growth",
+    term == "s(VariantPhase)" ~ "Variant phase",
+    term == "Epi_target" ~ "Outcome"
+  )
+  if (anyNA(component)) {
+    stop("variance_shares(): no component for ",
+         paste(term[is.na(component)], collapse = ", "))
+  }
+  x <- sapply(set_names(unique(component)),
+              \(k) rowSums(terms[, component == k, drop = FALSE]))
+  for (k in setdiff(c("Outcome", "Individual model", "Model structure"),
+                    colnames(x))) {
+    x <- cbind(x, matrix(0, nrow(x), 1, dimnames = list(NULL, k)))
+  }
+  total <- rowSums(x)
+  lp <- fit$linear.predictors
+  stopifnot(max(abs((total - mean(total)) - (lp - mean(lp)))) < 1e-6)
+  outcome <- fit$model$Epi_target
+  mu <- fitted(fit)
+  p <- fit$family$getTheta(TRUE)
+  phi <- fit$sig2
+
+  one <- function(rows, label) {
+    o <- droplevels(outcome[rows])
+    xs <- x[rows, , drop = FALSE]
+    tot <- total[rows]
+    within <- apply(xs, 2, \(v) v - ave(v, o))
+    within[, "Outcome"] <- ave(tot, o) - mean(tot)
+    resid <- log(1 + phi * mean(mu[rows])^(p - 2))
+    denom <- var(tot) + resid
+    shares <- tibble(outcome = label, component = colnames(within),
+                     variance = apply(within, 2, var),
+                     covariance = apply(within, 2, \(v) cov(v, tot))) |>
+      filter(variance > 0) |>
+      bind_rows(tibble(outcome = label, component = "Residual",
+                       variance = resid, covariance = resid)) |>
+      mutate(share = covariance / denom)
+    stopifnot(abs(sum(shares$share) - 1) < 1e-8)
+    var_model <- var(within[, "Individual model"])
+    var_both <- var(within[, "Individual model"] + within[, "Model structure"])
+    list(shares = shares,
+         vpc = tibble(outcome = label,
+                      model = var_model / (var_model + resid),
+                      model_structure = var_both / (var_both + resid)))
+  }
+  parts <- c(list(one(seq_along(total), "All")),
+             lapply(levels(outcome),
+                    \(l) one(which(outcome == l), l)))
+  list(shares = bind_rows(map(parts, "shares")),
+       vpc = bind_rows(map(parts, "vpc")))
 }
 
 # Spread of each term with each distinct value counted once: the SD of the

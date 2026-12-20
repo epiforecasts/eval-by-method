@@ -13,6 +13,7 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 #|   Model structure combines the structure and structure-by-outcome terms; without an outcome, each structure is averaged over the two outcomes, and each individual model over the outcomes and horizons it forecast.
 #|   Individual models include the effect of their team.
 #|   Each SD refers to its own set of values, so the SDs do not add.
+#|   This table gives how much each term varies across its values; the main text figure of variance shares gives how much each term contributes to the variation across forecasts, where values used by more forecasts count more.
 #|   Five structures give an imprecise SD.
 
 spread <- term_spread(results)
