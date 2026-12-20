@@ -9,6 +9,7 @@ For this analysis, we excluded forecasts that did not report the full set of 23 
 Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 47 models did not forecast all four horizons.
 We also excluded the Hub ensemble, which combines the other forecasts.
 We excluded the Hub baseline model from the comparison, and used it as the reference for relative skill.
+The baseline model predicts that weekly counts stay at their latest observed value over all horizons, with uncertainty that widens with horizon, based on past weekly changes [@cramer2022; @sherratt2023].
 Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 ##### Forecast scoring

@@ -10,6 +10,7 @@ Newest first.
 - `tbl-structure` now has one row per structure from crude score, through pairwise relative skill and target difficulty, to the adjusted effect (`structure_progression()`, `print_table_progression()`). Target difficulty is the mean LWIS expected had an average model made the same forecasts, from the target terms of the saved GAMM fit (`target_difficulty()`). The crude ratio matches the GAMM's unadjusted effect within 0.01. The former unadjusted intervals are dropped from the main table, and stay in the supplement's natural-scale table.
 - Results: new subsection, Comparison with current practice, on why the columns differ. The sentences on interval coverage and on agreement with relative WIS move there unchanged.
 - Methods: definitions of pairwise relative skill, citing the Hub evaluations that report it, and of target difficulty.
+- Methods: describes what the Hub baseline model predicts.
 - Background and Discussion: log transformation reduces differences in scores due to target size, and adjustment handles the variation that remains.
 - Results: four statements corrected after the team refit (spread of models and countries against structures, variant phases, judgement and agent-based ratios, semi-mechanistic models worse than average), with their checks restored.
 - The `[companion]` placeholders are removed.
