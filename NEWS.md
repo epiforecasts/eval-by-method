@@ -3,15 +3,6 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
-## Unreleased: shares of variance and variance partition coefficient
-
-`R/analysis-model.R`, `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
-
-- New `variance_shares()`, called from `variance_components()`: each component's share of the variance in log expected LWIS (individual model, structure, horizon, outcome, country, forecast week, incidence, growth, variant phase) plus the latent-scale residual, for both outcomes and each outcome. Shares are cov(component, total) / (var(total) + residual), so they add to 1 although components covary. Saved as `results$checks$vcomp$shares`.
-- Also saves `results$checks$vcomp$vpc`: variance partition coefficient for individual models (and with structure), the share of variance left after the target that comes from which model made the forecast.
-- New `fig-variance-shares` (`plot_variance_shares()`) under Epidemic context, with inline values for the text in a comment. Requires refitting the primary log-scale model.
-- `tbl-supp-variation` caption separates its question (how much a term varies across its values) from the figure's (how much it contributes across forecasts).
-
 ## Unreleased: drop rank quartile counts
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`, `slides/lab-meeting.qmd`
