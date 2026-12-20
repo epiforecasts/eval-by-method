@@ -200,11 +200,21 @@ rank_quartile_caption <- paste0(
   "unrelated), of which ", rank_summary$n_quartile_2plus,
   " moved two or more quartiles."
 )
+pairwise_summary <- summarise_ranks(ranks, "pairwise")
+pairwise_quartile_caption <- paste0(
+  "Number of models by quartile of rank by pairwise relative skill on LWIS ",
+  "(rows) and after adjustment (columns), of ", pairwise_summary$n,
+  " models. Models off the diagonal changed quartile (",
+  pairwise_summary$n_quartile_changed, ", ",
+  round(pairwise_summary$pct_quartile_changed, 1), "%), of which ",
+  pairwise_summary$n_quartile_2plus, " moved two or more quartiles."
+)
 rank_caption <- paste0(
   "The ten models whose rank changes most under adjustment, of ",
-  rank_summary$n, " models. A positive change means a model ranks better ",
-  "once the difficulty of its targets is accounted for. Models are ",
-  "anonymised and numbered within model structure."
+  rank_summary$n, " models, with their rank by pairwise relative skill on ",
+  "LWIS. A positive change means a model ranks better once the difficulty ",
+  "of its targets is accounted for. Models are anonymised and numbered ",
+  "within model structure."
 )
 ```
 
@@ -231,6 +241,16 @@ tabulate_rank_quartiles(ranks) |>
 ```
 
 ```{r}
+#| label: tbl-supp-ranks-quartile-pairwise
+#| tbl-cap: !expr pairwise_quartile_caption
+
+tabulate_rank_quartiles(ranks, "pairwise") |>
+  as.data.frame.matrix() |>
+  kable(align = rep("r", 4)) |>
+  kable_styling(full_width = FALSE)
+```
+
+```{r}
 #| label: tbl-supp-ranks
 #| tbl-cap: !expr rank_caption
 
@@ -241,11 +261,12 @@ ranks |>
   transmute(
     Model = label,
     `Unadjusted rank` = rank_unadjusted,
+    `Pairwise rank` = rank_pairwise,
     `Adjusted rank` = rank_adjusted,
     `Rank change` = `Rank change`
   ) |>
   kable(
-    align = c("l", "r", "r", "r")
+    align = c("l", "r", "r", "r", "r")
   ) |>
   kable_styling(full_width = FALSE)
 ```
