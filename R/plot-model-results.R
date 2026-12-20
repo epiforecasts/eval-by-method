@@ -208,7 +208,7 @@ plot_models <- function(random_effects, ranks, x_labels = TRUE) {
 # Rank 1 is the best-performing model. Both ranks use the model's total
 # difference from average (`total` from model_total_effects()): unadjusted,
 # the univariate model effect; adjusted, the model's own effect plus its
-# structure's. Adjustment then changes only what is attributed to the targets.
+# team's and its structure's. Adjustment then changes only what is attributed to the targets.
 rank_models <- function(results, anonymise = TRUE) {
   classification <- classify_models() |>
     select(group = model, classification)
@@ -313,7 +313,7 @@ plot_model_ranks <- function(ranks) {
 
 # Each model's difference from average, unadjusted and adjusted, as one value
 # (`total`, log scale). The adjusted value adds the effect of the model's
-# structure to the model's own effect, averaged over the horizon and outcome
+# structure to the model's own effect, which already includes its team's, averaged over the horizon and outcome
 # combinations it forecast, as model_horizon_effects() does. `outcomes` lists
 # the outcomes each model forecast.
 model_total_effects <- function(results) {
@@ -343,6 +343,7 @@ model_total_effects <- function(results) {
 term_spread <- function(results) {
   labels <- c(
     "Structure" = "Model structure",
+    # the model's own effect plus its team's
     "Model" = "Individual model",
     "s(Epi_target,ForecastWeek)" = "Forecast week",
     "s(Incidence)" = "Incidence",
@@ -566,7 +567,8 @@ compare_relative_wis <- function(results,
     map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
                              show_col_types = FALSE)) |>
     list_rbind(names_to = "epi_target") |>
-    filter(model %in% effects$Model, !is.na(wis)) |>
+    # the baseline is not in the GAMM, but is the reference here
+    filter(model %in% c(effects$Model, baseline), !is.na(wis)) |>
     select(epi_target, location, target_end_date, horizon, model, scale, wis)
   stopifnot(baseline %in% raw$model)
 

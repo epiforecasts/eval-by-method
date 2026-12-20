@@ -29,6 +29,13 @@
 # Model structure <- Forecast producer -> Forecasting process -> Forecast stays
 # open, and adjustmentSets() returns none.
 #
+# Team: a forecast producer is a team. The model has a random effect for team,
+# but the producer stays latent and unadjusted here. Structure is constant
+# within almost every team, so there is next to no contrast of structures
+# within a team from which to adjust for it (a positivity problem). The random
+# effect models the clustering of a team's models, and assumes that team
+# effects are unrelated to structure, as the individual-model term does.
+#
 # Not drawn, assumed absent:
 # - Epidemic dynamics -> Forecast target: targets were not chosen for their
 #   incidence, growth or variant, or for recent performance.
@@ -101,7 +108,7 @@ dag_labels <- c(
   "Target characteristics" = "Target characteristics\n(incidence, growth,\nvariant phase)",
   "Forecast" = "Forecast",
   "Target data" = "Target data",
-  "Forecast producer" = "Forecast producer",
+  "Forecast producer" = "Forecast producer\n(team)",
   "Forecasting process" = "Forecasting process",
   "Epidemic dynamics" = "Epidemic dynamics",
   "Observation process" = "Observation process"

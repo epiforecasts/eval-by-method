@@ -6,8 +6,9 @@ The Hub solicited real-time forecasts one to four weeks ahead.
 We defined a forecast target as one combination of country, outcome, forecast week and horizon.
 Any modelling team could participate, with no eligibility criteria.
 For this analysis, we excluded forecasts that did not report the full set of 23 quantiles or that were more than four weeks ahead.
-Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 48 models did not forecast all four horizons.
+Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 47 models did not forecast all four horizons.
 We also excluded the Hub ensemble, which combines the other forecasts.
+We excluded the Hub baseline model from the comparison, and used it as the reference for relative skill.
 Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 ##### Forecast scoring
@@ -60,6 +61,7 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision, by explaining variation in scores unrelated to model structure.
 #|   Unmeasured characteristics of the forecast producer, such as skill and capacity, may affect both model structure and the forecasting process.
+#|   Each producer is a team: our random effect for team models the clustering of its models, and does not close this path.
 
 source(here::here("R", "dag-check.R"))
 p
@@ -121,7 +123,7 @@ Each random effect is drawn from a normal distribution centred on zero, so level
 $$
   u^{g}_{j} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
   \in \mathcal{G}
-  = \{\text{Model} \times \text{Outcome},\, \text{Forecast week} \times \text{Outcome},\, \text{Variant phase},\, \text{Country}\}
+  = \{\text{Model} \times \text{Outcome},\, \text{Team},\, \text{Forecast week} \times \text{Outcome},\, \text{Variant phase},\, \text{Country}\}
 $$
 
 We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
@@ -131,6 +133,9 @@ We report the random-effect version, and the full reasoning for this choice, in 
 We crossed structure with outcome because a structure could predict one outcome better than the other, and a single effect per structure would average opposite differences towards zero.
 
 We respected the hierarchical ordering of our data with a random effect on each model by epidemiological outcome, allowing us to estimate between-model variance.
+We added a random effect for team, because models from one team share code, data and people.
+Team and model effects can only be separated in teams that submitted several models, so we report each individual model's effect as the sum of the two.
+We report how alike models from the same team were as the within-team correlation, the share of the variance between models that they have in common (Supplement).
 Because each model sits within one structure, the intervals on structure effects reflect the number of models in each structure, not the number of forecasts.
 
 We expressed each structure's effect relative to the unweighted average of the five structures, so the outcome effect captures the overall difference between deaths and cases, and the structure effects capture how each structure departs from that.

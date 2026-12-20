@@ -1,4 +1,4 @@
-Across 48 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
+Across 47 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
 Teams chose which targets to forecast, so we treated their scores as observational data: we set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
 Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models, leaving only semi-mechanistic models distinguishable from the average (`r semi_pct`% higher LWIS).
 Substantial differences between individual models remained unexplained.
@@ -6,6 +6,8 @@ Substantial differences between individual models remained unexplained.
 Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
 Our comparison did not show a statistical advantage, before or after adjustment, and semi-mechanistic models were worse than average with and without it.
 This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
+All three judgement models came from one team, which also submitted a statistical and a semi-mechanistic model, so the judgement estimate depends partly on how those performed.
+Three of the 12 semi-mechanistic models were variants from one team.
 The larger role of the target is consistent with evidence that some pathogens and seasons are harder to forecast than others [@white2025; @bay2026], and that predictability is limited around epidemic turning points [@castro2020; @scarpino2019].
 Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
 

@@ -111,8 +111,9 @@ if (show_human) {
 ord <- ord |>
   arrange(group, str_to_lower(model_abbr))
 
-# Summary figures use the 48 analysed models
-a48 <- filter(ord, analysed)
+# Summary figures use the analysed models; the Hub baseline was classified but
+# is no longer in the analysis
+a48 <- filter(ord, analysed, model_abbr != "EuroCOVIDhub-baseline")
 runs48 <- filter(runs, model_abbr %in% a48$model_abbr)
 
 # Heights (px) of the long interactive grids, one row per model

@@ -12,14 +12,14 @@ However, teams choose which of many targets to forecast, and these targets diffe
 This creates selection bias when comparing methods by their average scores across targets.
 We propose a regression model that adjusts for features of the forecast and its target together, and use it to estimate the effect of five forecasting model structures.
 
-We evaluated 48 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries.
+We evaluated 47 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries.
 We scored against observed data with the weighted interval score of log-transformed values (LWIS).
 We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model.
 We adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
 
 We found performance was associated more with features of the forecast target, such as its horizon, country and forecast week, than with model structure.
-Adjustment removed the disadvantage of statistical models (LWIS ratio 1.18 before adjustment, 1.00 after) and weakened the advantage of judgement and agent-based models.
-After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.24, 95% CI 1.08 to 1.42); the other four had ratios of 0.89 to 1.03, all intervals spanning 1.
+Adjustment removed the disadvantage of statistical models (LWIS ratio 1.19 before adjustment, 0.95 after) and weakened the advantage of judgement and agent-based models.
+After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.20, 95% CI 1.03 to 1.39); the other four had ratios of 0.93 to 0.98, all intervals spanning 1.
 Our approach could not explain substantial remaining variation between individual models.
 
 Forecast Hubs show variation in epidemiological forecast performance, but without clearer recording of forecasting methods, current Hub data do not record sufficient data on individual forecasting methods to learn about shared methodological choices.
@@ -43,7 +43,9 @@ By better accounting for varying epidemiological conditions, comparative evaluat
   - `observed_covariates()`: weekly incidence, trend, growth and variant phase per outcome and location, missing weeks left missing; `process_data()` joins it to each forecast
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
-  - Models WIS adjusting for: incidence per 100,000 (log(x + 1), scaled in `model_data()`; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect)
+  - Models WIS adjusting for: incidence per 100,000 (log(x + 1), scaled in `model_data()`; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect), team (random effect; `model_team()` in `process-data.R`)
+  - Team and model effects are separable only in the five teams with several models, so every model effect is reported as model + team (`model_horizon_effects()`); the team term is reported only as the within-team correlation (`results$checks$vcomp$team`, from `within_team_correlation()`). `results$team` is for checks, not for tables or figures
+  - Excludes the Hub ensemble and the Hub baseline (`is_hub_model()` in `process-data.R`); the baseline's scores stay in `data/scores-raw-*.csv` as the reference for relative skill
   - Isolates the impact of model structure as a fixed effect, `Structure * Epi_target`, sum-to-zero coded in `fit_wis()`: each structure is a contrast to the unweighted average of the five, the pooled effect is the equal average of its two outcomes, and intervals come from `vcov()` (`structure_target_effects()`, `structure_pooled_effects()` in `R/utils-effects.R`). The random-effect version is the `structure-random` sensitivity row. The unadjusted structure effect is the univariate fixed effect `wis ~ Structure`, coded the same way (`structure_unadjusted_effects()`). Single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
   - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`; `checks` holds `k`, `concurvity` and `vcomp`, the variance components for intraclass correlations from `variance_components()`), `fit_obs.rds` (observed, fitted, deviance and randomised quantile residuals via `quantile_residuals()`, P(zero), and target-week/origin keys), and diagnostic plots (`plots/check_joint.png`)
@@ -180,6 +182,7 @@ Outstanding issues.
 Status: [ ] not started, [x] done.
 - [x] Update manuscript text to clarify what the structure term reports. Superseded by the structure-by-outcome interaction: the pooled effect is now a contrast across a structure's two cells and carries real estimates, so the text reports imprecision rather than a term shrunk to nothing.
 - [ ] Model fitting outputs are labelled `primary` in `output/diagnostics/fit-summary.csv` (previously `forecast-lag1`, and before that `primary-fs`). Pass that `spec_label` when refitting the primary specification, or the Methods chunk reading the Tweedie power parameter finds no row. Rename once the term for the covariate week is settled.
+- [ ] Rerun the sensitivity refits (`R/sensitivity/run-refits.R`) against the primary with a team random effect and without the Hub baseline. Until then the sensitivity section compares fits without a team term, and with the baseline, against the new primary.
 - [ ] Add `crossref` numbering configuration for the `fig-supp-*`/`tbl-supp-*` labels introduced by the modular supplement split, once the chapter-lettered numbering scheme (so labels match between the web pages and the PDF) is finalised in a local spike.
 
 ### Verification
