@@ -70,7 +70,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 
 - Weighted quantile median: no interpolation, the lowest value at which cumulative normalised weight reaches 0.5 (`weighted_median()`).
 - Equal median: `stats::median()`, as the Hub ensemble does. With an even number of models this averages the two middle values, unlike `weighted_median()`.
-- Crude and pairwise relative weights for models with no training scores: the mean log score of models with history, for that outcome, so they enter with an average weight.
+- Crude and pairwise relative weights for models with no training scores for an outcome: the adjusted fallback. Their adjusted eta relative to the mean adjusted eta of models with scores, added to the mean eta of those models on the crude or relative scale. New models then enter every weighted ensemble in the same relative position.
 - The published Hub ensemble is not included. The reference is the reconstructed equal median, built from the same component forecasts.
 
 ### Evaluation
@@ -87,11 +87,89 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - Effects cached per forecast date under `output/extension/adjusted-weights/effects/`, so a stopped run resumes. Fits are not saved.
 - `aw_adjusted_eta()` tested on a synthetic fit with the primary formula: it recovers known model effects up to a shared constant, and gives a new model its structure and team effects.
 - `[ ]` First run on the full data.
-- `[ ]` Scoring and summary chunks in this document.
+- Summary chunks under Results read `output/extension/adjusted-weights/scores.csv`.
 
 ## Results
 
 <!-- TODO: fill in as analysis proceeds -->
+
+```{r}
+#| label: setup
+#| message: false
+# Functions only; run_adjusted_weights() writes the scores read here
+library(here)
+library(ggplot2)
+source(here("R", "extension-adjusted-weights.R"))
+aw.scores_file <- file.path(aw.output_dir, "scores.csv")
+aw.scores <- read_csv(aw.scores_file, show_col_types = FALSE)
+```
+
+Ensembles scored: `r n_distinct(aw.scores$model)`, over `r n_distinct(aw.scores$forecast_date)` forecast dates.
+
+### Overall
+
+```{r}
+#| label: tbl-overall
+# Mean LWIS and ratio to the equal median, on targets every ensemble forecast
+summarise_adjusted_weights(aw.scores) |>
+  knitr::kable(digits = 3)
+```
+
+### By outcome
+
+```{r}
+#| label: tbl-outcome
+summarise_adjusted_weights(aw.scores, by = "epi_target") |>
+  knitr::kable(digits = 3)
+```
+
+### By horizon
+
+```{r}
+#| label: tbl-horizon
+summarise_adjusted_weights(aw.scores, by = c("epi_target", "horizon")) |>
+  select(epi_target, horizon, model, ratio) |>
+  pivot_wider(names_from = horizon, values_from = ratio,
+              names_prefix = "h") |>
+  knitr::kable(digits = 3)
+```
+
+### Over time
+
+```{r}
+#| label: fig-time
+#| fig-height: 6
+# Ratio to the equal median at each forecast date, trained ensembles only
+summarise_adjusted_weights(aw.scores, by = c("epi_target", "forecast_date")) |>
+  filter(!startsWith(model, "equal")) |>
+  separate_wider_delim(model, delim = "-",
+                       names = c("weights", "combination")) |>
+  ggplot(aes(x = forecast_date, y = ratio, colour = weights)) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  geom_line() +
+  scale_y_log10() +
+  facet_grid(epi_target ~ combination) +
+  labs(x = NULL, y = "LWIS ratio to equal median", colour = "Weights") +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+### Predictive validity readout
+
+```{r}
+#| label: tbl-readout
+# Does out-of-sample LWIS improve from crude, to pairwise relative, to
+# adjusted weights? One row per outcome and combination
+summarise_adjusted_weights(aw.scores, by = "epi_target") |>
+  filter(!startsWith(model, "equal")) |>
+  separate_wider_delim(model, delim = "-",
+                       names = c("weights", "combination")) |>
+  select(epi_target, combination, weights, ratio) |>
+  pivot_wider(names_from = weights, values_from = ratio) |>
+  mutate(ordered = crude > relative & relative > adjusted) |>
+  select(epi_target, combination, crude, relative, adjusted, ordered) |>
+  knitr::kable(digits = 3)
+```
 
 ## Interpretation
 

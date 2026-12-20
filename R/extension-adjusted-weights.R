@@ -5,6 +5,11 @@
 # Sourcing defines functions and settings only; run_adjusted_weights() runs the
 # rolling-origin analysis. Effects are cached per forecast date, so a stopped
 # run resumes where it left off.
+#
+# Smoke test, two forecast dates:
+#   source(here::here("R", "extension-adjusted-weights.R"))
+#   smoke <- run_adjusted_weights(test_dates = aw_test_dates(aw_model_data())[1:2])
+#   summarise_adjusted_weights(smoke)
 library(here)
 library(dplyr)
 library(tidyr)
@@ -132,32 +137,41 @@ aw_adjusted_eta <- function(fit, models) {
 
 # --- Crude and pairwise relative effects ------------------------------------
 # On the same log scale as eta, so that exp(-eta) is an inverse score.
-# Models with no training scores get the mean eta of models that have them,
-# for that outcome, so they enter with an average weight
-aw_fill_new <- function(eta, models) {
+# Models with no training scores for an outcome take the adjusted fallback:
+# their adjusted eta relative to the mean adjusted eta of models that have
+# scores, added to the mean eta of those models on this method's scale
+aw_fill_new <- function(eta, models, adjusted) {
   models |>
     select(Model) |>
     cross_join(tibble(Epi_target = names(aw.outcomes))) |>
     left_join(eta, by = c("Model", "Epi_target")) |>
+    left_join(select(adjusted, Model, Epi_target, eta_adjusted = eta),
+              by = c("Model", "Epi_target")) |>
     group_by(Epi_target) |>
-    mutate(eta = coalesce(eta, mean(eta, na.rm = TRUE))) |>
-    ungroup()
+    mutate(
+      has_history = !is.na(eta),
+      eta = coalesce(eta,
+                     mean(eta[has_history]) + eta_adjusted -
+                       mean(eta_adjusted[has_history]))
+    ) |>
+    ungroup() |>
+    select(Model, Epi_target, eta)
 }
 
 # Crude: log of each model's mean training LWIS, per outcome
-aw_crude_eta <- function(train, models) {
+aw_crude_eta <- function(train, models, adjusted) {
   train |>
     group_by(Model = as.character(Model),
              Epi_target = as.character(Epi_target)) |>
     summarise(eta = log(mean(wis)), .groups = "drop") |>
-    aw_fill_new(models) |>
+    aw_fill_new(models, adjusted) |>
     mutate(method = "crude")
 }
 
 # Pairwise relative skill on training LWIS, one tournament per outcome, with
 # the Hub baseline taking part and as the scale (as relative_lwis() in
 # R/plot-model-results.R). Targets the baseline did not forecast are dropped
-aw_relative_eta <- function(train, baseline_scores, models) {
+aw_relative_eta <- function(train, baseline_scores, models, adjusted) {
   keys <- c("epi_target", "Location", "forecast_date", "Horizon")
   input <- train |>
     transmute(epi_target, Location = as.character(Location), forecast_date,
@@ -179,7 +193,7 @@ aw_relative_eta <- function(train, baseline_scores, models) {
     list_rbind(names_to = "Epi_target") |>
     filter(Model != aw.baseline) |>
     transmute(Model, Epi_target, eta = log(relative_wis)) |>
-    aw_fill_new(models) |>
+    aw_fill_new(models, adjusted) |>
     mutate(method = "relative")
 }
 
@@ -205,10 +219,11 @@ aw_effects <- function(t, m.data, models, baseline_scores) {
   message("Fitting forecast date ", t)
   train <- aw_training(m.data, t)
   fit <- fit_wis(m.formula_joint, train)
+  adjusted <- aw_adjusted_eta(fit, models)
   effects <- bind_rows(
-    aw_adjusted_eta(fit, models),
-    aw_crude_eta(train, models),
-    aw_relative_eta(train, baseline_scores, models)
+    adjusted,
+    aw_crude_eta(train, models, adjusted),
+    aw_relative_eta(train, baseline_scores, models, adjusted)
   ) |>
     mutate(forecast_date = t, n_train = nrow(train))
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
