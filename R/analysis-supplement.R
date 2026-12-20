@@ -216,6 +216,32 @@ table_composition <- function(scores) {
     select(Variable, group, Structure_var)
 }
 
+# Residual clustering ----------
+# Share of the variance of the residuals lying between groups of forecasts, and
+# the share expected by chance with that many groups. `cols` names the columns
+# of fit_obs that define a group.
+between_share <- function(resid, group) {
+  group_mean <- ave(resid, group)
+  sum((group_mean - mean(resid))^2) / sum((resid - mean(resid))^2)
+}
+
+residual_clustering <- function(fit_obs, cols) {
+  group <- interaction(fit_obs[cols], drop = TRUE, lex.order = TRUE)
+  tibble(groups = nlevels(group),
+         share = between_share(fit_obs$resid_rq, group),
+         chance = (nlevels(group) - 1) / (nrow(fit_obs) - 1))
+}
+
+# Groupings of forecasts reported in the text and tbl-supp-clustering
+clustering_groups <- list(
+  "Target week" = c("epi_target", "Location", "target_end_date"),
+  "Forecast origin" = c("epi_target", "Location", "forecast_date"),
+  "Forecast origin and horizon" =
+    c("epi_target", "Location", "forecast_date", "Horizon"),
+  "Trajectory" = c("epi_target", "Location", "forecast_date", "Model"),
+  "Model" = "Model"
+)
+
 # Components of the LWIS ----------
 plot_wis_components <- function(scores) {
   wis_comp <- scores |>

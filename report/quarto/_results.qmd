@@ -653,12 +653,19 @@ rq_sd_range <- function(group) {
   group_sd <- tapply(rq, droplevels(as.factor(group)), sd)
   sprintf("%.2f to %.2f", min(group_sd), max(group_sd))
 }
+# Residual clustering within one model's forecasts across horizons, which the
+# text says is the strongest of the groupings in tbl-supp-clustering
+clustering <- map(clustering_groups, \(x) residual_clustering(fit_obs, x)) |>
+  list_rbind(names_to = "grouping")
+trajectory <- filter(clustering, grouping == "Trajectory")
+stopifnot(with(clustering, grouping[which.max(share - chance)]) == "Trajectory")
 ```
 
 In our primary analysis, we noted some difficulty fitting to clustered data.
 This showed as randomised quantile residuals with heavier tails than a normal distribution (skew `r sprintf("%.2f", rq_skew)` and kurtosis `r sprintf("%.1f", rq_kurtosis)`, against 0 and 3 for a normal distribution).
 While we modelled one Tweedie dispersion shared by all forecasts, the dispersion of residuals varied between models (standard deviation `r rq_sd_range(fit_obs$Model)`) and between countries (`r rq_sd_range(fit_obs$Location)`), affecting model fit.
 Residuals were also clustered by target week and forecast date, which our model does not account for; target difficulty enters the model through incidence, growth and variant phase rather than a term for each target week (full diagnostics reported in Supplement).
+Clustering was strongest across the horizons of a single model's forecast for one outcome and country: `r round(100 * trajectory$share)`% of residual variance lay between these forecast trajectories, against `r round(100 * trajectory$chance)`% expected by chance.
 
 ```{r}
 #| label: results-natural-scale

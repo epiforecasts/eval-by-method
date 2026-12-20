@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: correlation across forecast horizons
+
+`R/analysis-supplement.R`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_model.qmd`
+
+- Supplement: `tbl-supp-clustering` gains a trajectory row, one model's forecasts across horizons from one forecast origin.
+- Results: share of residual variance between trajectories, against the share expected by chance.
+- Discussion: regression can account for correlation across horizons but does not assess trajectories; multivariate scores could be the outcome in the same approach, given sampled trajectories over the same horizons.
+- `residual_clustering()` and `clustering_groups` shared by the Results text and the table. No refit.
+
 ## Unreleased: results from crude score to adjusted effect
 
 `R/plot-model-results.R`, `R/analysis-descriptive.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`
