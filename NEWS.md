@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: interactive between-model variation figure
+
+`R/plot-model-results.R`, `report/quarto/supplement/_estimates.qmd`, `renv.lock`
+
+- New `plot_model_variation_interactive()`: plotly version of `fig-model-variation`. Hovering over a model shows its anonymised label, structure, outcomes, ratios and ranks, and highlights it in both panels.
+- Shown on the web supplement's estimates page only; skipped in the PDF supplement.
+- Data preparation shared with `plot_model_variation()` through `model_variation_data()`, `top_group_scale()` and `rank_lines()`; the static figure is unchanged.
+- `renv.lock` records plotly and its missing dependencies (lazyeval, crosstalk, promises, otel).
+
 ## Unreleased: pairwise relative skill in the model ranking
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`

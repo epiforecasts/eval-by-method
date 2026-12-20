@@ -218,6 +218,22 @@ rank_caption <- paste0(
 )
 ```
 
+::: {.content-visible when-format="html"}
+
+```{r}
+#| label: supplement-model-variation-interactive
+#| eval: !expr knitr::is_html_output()
+#| fig-cap: >-
+#|   Interactive version of the main-text figure of between-model variation.
+#|   Hover over a model to show its label, structure, outcomes, ratios and ranks, and to highlight it in both panels; double-click to clear.
+#|   (A) Each model's ratio to the average model before (x) and after (y) adjustment, including its structure's effect, coloured by structure; circles forecast both outcomes, triangles cases only, squares deaths only.
+#|   (B) Rank of each model (1 = best) before adjustment, by pairwise relative skill on LWIS, and after adjustment, coloured by membership of the top 10 by adjusted rank, by pairwise rank, or by both.
+
+plot_model_variation_interactive(results, ranks, top_n = 10)
+```
+
+:::
+
 ```{r}
 #| label: fig-supp-model-effects
 #| fig-cap: >-

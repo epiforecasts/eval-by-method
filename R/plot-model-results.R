@@ -528,6 +528,55 @@ plot_model_structure <- function(results) {
     patchwork::plot_annotation(tag_levels = "A")
 }
 
+# One row per model for plot_model_variation() and its interactive version:
+# ranks from rank_models(), with the model's structure, the outcomes it
+# forecast, and whether it is in the top `top_n` of the adjusted ranking, the
+# pairwise ranking, or both. Unadjusted and Adjusted are log ratios to the
+# average model, including the structure's effect (`total` from
+# model_total_effects()).
+model_variation_data <- function(results, ranks = rank_models(results),
+                                 top_n = 10) {
+  totals <- model_total_effects(results) |>
+    distinct(group, Structure, outcomes) |>
+    mutate(Structure = factor(Structure, levels = plot_config$structure_levels),
+           outcomes = recode(outcomes, "Cases and Deaths" = "Both",
+                             Cases = "Cases only", Deaths = "Deaths only"),
+           outcomes = factor(outcomes,
+                             levels = c("Both", "Cases only", "Deaths only")))
+  variation <- ranks |>
+    left_join(totals, by = "group") |>
+    mutate(top_group = case_when(
+      rank_adjusted <= top_n & rank_pairwise <= top_n ~ "Both",
+      rank_adjusted <= top_n ~ "Adjusted",
+      rank_pairwise <= top_n ~ "Pairwise",
+      .default = "Neither"
+    ),
+    top_group = factor(top_group,
+                       levels = c("Adjusted", "Pairwise", "Both", "Neither")))
+  stopifnot(nrow(variation) == nrow(ranks), !anyNA(variation$outcomes))
+  variation
+}
+
+# Colours and labels for the top-`top_n` groups in model_variation_data()
+top_group_scale <- function(top_n) {
+  list(colours = c(Adjusted = "#0072B2", Pairwise = "#E69F00",
+                   Both = "#009E73", Neither = "grey75"),
+       labels = c(Adjusted = paste("Top", top_n, "adjusted only"),
+                  Pairwise = paste("Top", top_n, "pairwise only"),
+                  Both = paste("Top", top_n, "in both"),
+                  Neither = "Neither"))
+}
+
+# model_variation_data() with one row per model and ranking, for the slopegraph
+rank_lines <- function(variation) {
+  variation |>
+    select(group, label, Structure, top_group, Unadjusted = rank_unadjusted,
+           Pairwise = rank_pairwise, Adjusted = rank_adjusted) |>
+    tidyr::pivot_longer(c(Unadjusted, Pairwise, Adjusted), names_to = "fit",
+                        values_to = "rank") |>
+    mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
+}
+
 # Variation between individual models before and after adjustment, in two
 # panels. A: each model's ratio to the average model unadjusted (x) against
 # adjusted (y), including its structure's effect (`total` from
@@ -541,19 +590,11 @@ plot_model_variation <- function(results, ranks = rank_models(results),
                        legend.position = "bottom",
                        legend.margin = margin(0, 0, 0, 0),
                        legend.text = element_text(size = 8))
+  variation <- model_variation_data(results, ranks, top_n)
 
-  totals <- model_total_effects(results) |>
-    select(group, model, total, Structure, outcomes) |>
-    tidyr::pivot_wider(names_from = model, values_from = total) |>
-    mutate(Structure = factor(Structure, levels = plot_config$structure_levels),
-           outcomes = recode(outcomes, "Cases and Deaths" = "Both",
-                             Cases = "Cases only", Deaths = "Deaths only"),
-           outcomes = factor(outcomes,
-                             levels = c("Both", "Cases only", "Deaths only")))
-  stopifnot(!anyNA(totals$outcomes))
-  ratio_lim <- exp(range(totals$Unadjusted, totals$Adjusted))
+  ratio_lim <- exp(range(variation$Unadjusted, variation$Adjusted))
   ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
-  p_ratio <- ggplot(totals, aes(x = exp(Unadjusted), y = exp(Adjusted))) +
+  p_ratio <- ggplot(variation, aes(x = exp(Unadjusted), y = exp(Adjusted))) +
     geom_hline(yintercept = 1, lty = 3, colour = "grey60") +
     geom_vline(xintercept = 1, lty = 3, colour = "grey60") +
     geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
@@ -570,31 +611,13 @@ plot_model_variation <- function(results, ranks = rank_models(results),
          shape = NULL, title = "Each model's ratio to the average model") +
     panel_theme
 
-  n_models <- nrow(ranks)
-  top_levels <- c("Adjusted", "Pairwise", "Both", "Neither")
-  top_colours <- c(Adjusted = "#0072B2", Pairwise = "#E69F00",
-                   Both = "#009E73", Neither = "grey75")
-  top_labels <- c(Adjusted = paste("Top", top_n, "adjusted only"),
-                  Pairwise = paste("Top", top_n, "pairwise only"),
-                  Both = paste("Top", top_n, "in both"),
-                  Neither = "Neither")
-  rank_lines <- ranks |>
-    mutate(top_group = case_when(
-      rank_adjusted <= top_n & rank_pairwise <= top_n ~ "Both",
-      rank_adjusted <= top_n ~ "Adjusted",
-      rank_pairwise <= top_n ~ "Pairwise",
-      .default = "Neither"
-    ),
-    top_group = factor(top_group, levels = top_levels)) |>
-    select(group, top_group, Unadjusted = rank_unadjusted,
-           Pairwise = rank_pairwise, Adjusted = rank_adjusted) |>
-    tidyr::pivot_longer(c(Unadjusted, Pairwise, Adjusted), names_to = "fit",
-                        values_to = "rank") |>
-    mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
-  rest <- filter(rank_lines, top_group == "Neither")
-  top <- filter(rank_lines, top_group != "Neither")
-  p_rank <- ggplot(rank_lines, aes(x = fit, y = rank, group = group,
-                                   colour = top_group)) +
+  n_models <- nrow(variation)
+  top_scale <- top_group_scale(top_n)
+  lines <- rank_lines(variation)
+  rest <- filter(lines, top_group == "Neither")
+  top <- filter(lines, top_group != "Neither")
+  p_rank <- ggplot(lines, aes(x = fit, y = rank, group = group,
+                              colour = top_group)) +
     # quartiles of rank
     geom_hline(yintercept = n_models / 4 * 1:3 + 0.5, colour = "grey88") +
     geom_line(data = rest, linewidth = 0.35) +
@@ -605,7 +628,7 @@ plot_model_variation <- function(results, ranks = rank_models(results),
     scale_y_reverse(breaks = c(1, seq(10, n_models, by = 10)),
                     expand = expansion(add = 1)) +
     scale_x_discrete(expand = expansion(add = 0.15)) +
-    scale_colour_manual(values = top_colours, labels = top_labels,
+    scale_colour_manual(values = top_scale$colours, labels = top_scale$labels,
                         aesthetics = c("colour", "fill"), drop = FALSE) +
     guides(colour = guide_legend(nrow = 2), fill = "none") +
     labs(x = NULL, y = NULL, colour = NULL,
@@ -616,6 +639,87 @@ plot_model_variation <- function(results, ranks = rank_models(results),
   (p_ratio | p_rank) +
     patchwork::plot_layout(widths = c(1, 1.1)) +
     patchwork::plot_annotation(tag_levels = "A")
+}
+
+# Interactive version of plot_model_variation() for the web supplement, with
+# plotly. Hovering over a model in either panel shows its label (anonymised
+# by rank_models() unless anonymise = FALSE), structure, outcomes and values,
+# and highlights the same model in both panels; double-click clears it.
+plot_model_variation_interactive <- function(results,
+                                             ranks = rank_models(results),
+                                             top_n = 10) {
+  variation <- model_variation_data(results, ranks, top_n) |>
+    mutate(hover = paste0(
+      "<b>", label, "</b><br>", Structure, ", ", tolower(outcomes),
+      "<br>Ratio unadjusted ", sprintf("%.2f", exp(Unadjusted)),
+      ", adjusted ", sprintf("%.2f", exp(Adjusted)),
+      "<br>Rank unadjusted ", rank_unadjusted, ", pairwise ", rank_pairwise,
+      ", adjusted ", rank_adjusted),
+      symbol = c(Both = "circle", "Cases only" = "triangle-up",
+                 "Deaths only" = "square")[as.character(outcomes)])
+  top_scale <- top_group_scale(top_n)
+  lines <- rank_lines(variation) |>
+    left_join(select(variation, group, hover), by = "group") |>
+    mutate(top_group = factor(top_scale$labels[as.character(top_group)],
+                              levels = top_scale$labels))
+  n_models <- nrow(variation)
+  # one crosstalk group across both panels links the highlighting
+  key_group <- "model-variation"
+  ratio_lim <- log10(exp(range(variation$Unadjusted, variation$Adjusted))) +
+    c(-0.05, 0.05)
+  ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
+  ref_line <- function(x0, y0, x1, y1, dash) {
+    list(type = "line", x0 = x0, y0 = y0, x1 = x1, y1 = y1, xref = "x",
+         yref = "y", line = list(color = "grey", width = 1, dash = dash))
+  }
+
+  p_ratio <- plotly::highlight_key(variation, ~label, group = key_group) |>
+    plotly::plot_ly(
+      x = ~exp(Unadjusted), y = ~exp(Adjusted), type = "scatter",
+      mode = "markers", color = ~Structure,
+      colors = plot_config$structure_colours[plot_config$structure_levels],
+      # symbol per point rather than mapped, so legend entries are structures
+      marker = list(size = 9, symbol = ~symbol,
+                    line = list(color = "white", width = 0.5)),
+      text = ~hover, hoverinfo = "text", legendgroup = ~Structure) |>
+    plotly::layout(
+      xaxis = list(type = "log", range = ratio_lim, tickvals = ratio_breaks,
+                   title = "Unadjusted ratio", zeroline = FALSE),
+      yaxis = list(type = "log", range = ratio_lim, tickvals = ratio_breaks,
+                   title = "Adjusted ratio", zeroline = FALSE,
+                   scaleanchor = "x"),
+      shapes = list(ref_line(0.2, 1, 5, 1, "dot"),
+                    ref_line(1, 0.2, 1, 5, "dot"),
+                    ref_line(0.2, 0.2, 5, 5, "dash")))
+
+  p_rank <- plotly::highlight_key(lines, ~label, group = key_group) |>
+    plotly::plot_ly(
+      x = ~fit, y = ~rank, color = ~top_group,
+      colors = setNames(top_scale$colours, top_scale$labels),
+      text = ~hover, hoverinfo = "text") |>
+    dplyr::group_by(label) |>
+    plotly::add_trace(type = "scatter", mode = "lines+markers",
+                      line = list(width = 1.5), marker = list(size = 5)) |>
+    plotly::layout(
+      xaxis = list(title = ""),
+      yaxis = list(title = "Rank (1 = best)", autorange = "reversed",
+                   tickvals = c(1, seq(10, n_models, by = 10)),
+                   zeroline = FALSE))
+
+  plotly::subplot(p_ratio, p_rank, widths = c(0.5, 0.5), margin = 0.06,
+                  titleX = TRUE, titleY = TRUE) |>
+    plotly::layout(legend = list(orientation = "h", y = -0.2),
+                   annotations = list(
+                     list(text = "A", x = 0, y = 1.06, xref = "paper",
+                          yref = "paper", showarrow = FALSE,
+                          font = list(size = 16)),
+                     list(text = "B", x = 0.53, y = 1.06, xref = "paper",
+                          yref = "paper", showarrow = FALSE,
+                          font = list(size = 16)))) |>
+    plotly::highlight(on = "plotly_hover", off = "plotly_doubleclick",
+                      opacityDim = 0.15, selected = plotly::attrs_selected(
+                        showlegend = FALSE)) |>
+    plotly::config(displaylogo = FALSE)
 }
 
 
