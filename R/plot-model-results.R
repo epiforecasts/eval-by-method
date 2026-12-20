@@ -396,17 +396,15 @@ structure_model_share <- function(results) {
        share = sd_structure^2 / (sd_structure^2 + sd_model^2))
 }
 
-# Performance by structure in four steps: raw scores (A), the adjusted effect
-# of each structure (B), what remains for each model once its structure is
-# removed (C), and how adjustment reorders models (D). A draws one-sided densities of log LWIS above each structure's
+# Performance by structure in three steps: raw scores (A), the adjusted effect
+# of each structure (B), and what remains for each model once its structure is
+# removed (C). A draws one-sided densities of log LWIS above each structure's
 # baseline, with height scaled by the square root of the number of forecasts,
 # then each model's mean LWIS (point, sized by forecasts) and each structure's
 # mean (diamond) on that baseline: a structure's mean weights its models by how
 # many forecasts they made. B and C share a ratio axis. Densities exclude
-# scores of 0, which a log axis cannot show; the means include them. D joins
-# each model's unadjusted and adjusted rank (rank_models()), colouring models
-# that moved two or more quartiles.
-plot_model_structure <- function(results, ranks = rank_models(results)) {
+# scores of 0, which a log axis cannot show; the means include them.
+plot_model_structure <- function(results) {
   # reversed: first structure at the top
   levs <- rev(plot_config$structure_levels)
   by_structure <- function(x) factor(x, levels = levs)
@@ -524,36 +522,99 @@ plot_model_structure <- function(results, ranks = rank_models(results)) {
     structure_theme +
     theme(axis.text.y = element_blank())
 
+  (p_raw / ((p_structure | p_model) +
+              patchwork::plot_layout(widths = c(1.25, 1)))) +
+    patchwork::plot_layout(heights = c(1.1, 1)) +
+    patchwork::plot_annotation(tag_levels = "A")
+}
+
+# Variation between individual models before and after adjustment, in two
+# panels. A: each model's ratio to the average model unadjusted (x) against
+# adjusted (y), including its structure's effect (`total` from
+# model_total_effects()), shaped by the outcomes it forecast. B: each model's
+# rank unadjusted, by pairwise relative skill on LWIS, and adjusted
+# (rank_models()), coloured by whether it is in the top `top_n` of the
+# adjusted ranking, the pairwise ranking, or both.
+plot_model_variation <- function(results, ranks = rank_models(results),
+                                 top_n = 10) {
+  panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
+                       legend.position = "bottom",
+                       legend.margin = margin(0, 0, 0, 0),
+                       legend.text = element_text(size = 8))
+
+  totals <- model_total_effects(results) |>
+    select(group, model, total, Structure, outcomes) |>
+    tidyr::pivot_wider(names_from = model, values_from = total) |>
+    mutate(Structure = factor(Structure, levels = plot_config$structure_levels),
+           outcomes = recode(outcomes, "Cases and Deaths" = "Both",
+                             Cases = "Cases only", Deaths = "Deaths only"),
+           outcomes = factor(outcomes,
+                             levels = c("Both", "Cases only", "Deaths only")))
+  stopifnot(!anyNA(totals$outcomes))
+  ratio_lim <- exp(range(totals$Unadjusted, totals$Adjusted))
+  ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
+  p_ratio <- ggplot(totals, aes(x = exp(Unadjusted), y = exp(Adjusted))) +
+    geom_hline(yintercept = 1, lty = 3, colour = "grey60") +
+    geom_vline(xintercept = 1, lty = 3, colour = "grey60") +
+    geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
+    geom_point(aes(fill = Structure, shape = outcomes), colour = "white",
+               stroke = 0.3, size = 2.6) +
+    scale_x_log10(limits = ratio_lim, breaks = ratio_breaks) +
+    scale_y_log10(limits = ratio_lim, breaks = ratio_breaks) +
+    scale_shape_manual(values = c(21, 24, 22)) +
+    scale_structure("fill") +
+    coord_equal() +
+    guides(fill = guide_legend(nrow = 3, override.aes = list(shape = 21)),
+           shape = guide_legend(nrow = 3, override.aes = list(fill = "grey50"))) +
+    labs(x = "Unadjusted ratio", y = "Adjusted ratio", fill = NULL,
+         shape = NULL, title = "Each model's ratio to the average model") +
+    panel_theme
+
   n_models <- nrow(ranks)
+  top_levels <- c("Adjusted", "Pairwise", "Both", "Neither")
+  top_colours <- c(Adjusted = "#0072B2", Pairwise = "#E69F00",
+                   Both = "#009E73", Neither = "grey75")
+  top_labels <- c(Adjusted = paste("Top", top_n, "adjusted only"),
+                  Pairwise = paste("Top", top_n, "pairwise only"),
+                  Both = paste("Top", top_n, "in both"),
+                  Neither = "Neither")
   rank_lines <- ranks |>
-    mutate(Structure = by_structure(classification),
-           moved = abs(quartile_unadjusted - quartile_adjusted) >= 2) |>
-    select(group, Structure, moved,
-           Unadjusted = rank_unadjusted, Adjusted = rank_adjusted) |>
-    tidyr::pivot_longer(c(Unadjusted, Adjusted), names_to = "fit",
+    mutate(top_group = case_when(
+      rank_adjusted <= top_n & rank_pairwise <= top_n ~ "Both",
+      rank_adjusted <= top_n ~ "Adjusted",
+      rank_pairwise <= top_n ~ "Pairwise",
+      .default = "Neither"
+    ),
+    top_group = factor(top_group, levels = top_levels)) |>
+    select(group, top_group, Unadjusted = rank_unadjusted,
+           Pairwise = rank_pairwise, Adjusted = rank_adjusted) |>
+    tidyr::pivot_longer(c(Unadjusted, Pairwise, Adjusted), names_to = "fit",
                         values_to = "rank") |>
-    mutate(fit = factor(fit, levels = c("Unadjusted", "Adjusted")))
-  stayed <- filter(rank_lines, !moved)
-  moved <- filter(rank_lines, moved)
-  p_rank <- ggplot(rank_lines, aes(x = fit, y = rank, group = group)) +
+    mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
+  rest <- filter(rank_lines, top_group == "Neither")
+  top <- filter(rank_lines, top_group != "Neither")
+  p_rank <- ggplot(rank_lines, aes(x = fit, y = rank, group = group,
+                                   colour = top_group)) +
     # quartiles of rank
     geom_hline(yintercept = n_models / 4 * 1:3 + 0.5, colour = "grey88") +
-    geom_line(data = stayed, colour = "grey75", linewidth = 0.35) +
-    geom_point(data = stayed, colour = "grey75", size = 0.8) +
-    geom_line(data = moved, aes(colour = Structure), linewidth = 0.8) +
-    geom_point(data = moved, aes(fill = Structure), shape = 21,
+    geom_line(data = rest, linewidth = 0.35) +
+    geom_point(data = rest, size = 0.8) +
+    geom_line(data = top, linewidth = 0.8) +
+    geom_point(data = top, aes(fill = top_group), shape = 21,
                colour = "white", stroke = 0.3, size = 2) +
     scale_y_reverse(breaks = c(1, seq(10, n_models, by = 10)),
-                    expand = expansion(add = 1), position = "right") +
+                    expand = expansion(add = 1)) +
     scale_x_discrete(expand = expansion(add = 0.15)) +
-    scale_structure(c("colour", "fill")) +
-    labs(x = NULL, y = NULL, title = "Rank of each model (1 = best)") +
-    structure_theme +
+    scale_colour_manual(values = top_colours, labels = top_labels,
+                        aesthetics = c("colour", "fill"), drop = FALSE) +
+    guides(colour = guide_legend(nrow = 2), fill = "none") +
+    labs(x = NULL, y = NULL, colour = NULL,
+         title = "Rank of each model (1 = best)") +
+    panel_theme +
     theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
 
-  (p_raw / ((p_structure | p_model | p_rank) +
-              patchwork::plot_layout(widths = c(1.25, 1, 0.8)))) +
-    patchwork::plot_layout(heights = c(1.1, 1)) +
+  (p_ratio | p_rank) +
+    patchwork::plot_layout(widths = c(1, 1.1)) +
     patchwork::plot_annotation(tag_levels = "A")
 }
 
