@@ -86,6 +86,8 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - `R/extension-adjusted-weights.R`: rolling fit, weights, ensembles, scoring (`run_adjusted_weights()`) and summary (`summarise_adjusted_weights()`). Sourcing runs nothing.
 - Effects cached per forecast date under `output/extension/adjusted-weights/effects/`, so a stopped run resumes. Fits are not saved.
 - `aw_adjusted_eta()` tested on a synthetic fit with the primary formula: it recovers known model effects up to a shared constant, and gives a new model its structure and team effects.
+- Smoke test on 2021-05-02 and 2021-05-09 ran end to end: all 8 ensembles on the same 510 targets, no missing weights. `aw_score()` on the component models reproduces `data/scores-raw-*.csv`.
+- For the first four forecast dates Alpha is the only variant phase in training, and `bam()` fails on a one-level factor. Fits keep the unused `VariantPhase` levels (`drop.unused.levels = FALSE`), estimated at 0. At the fifth date, the first with two phases, model effects are the same with and without them.
 - `[ ]` First run on the full data.
 - Summary chunks under Results read `output/extension/adjusted-weights/scores.csv`.
 

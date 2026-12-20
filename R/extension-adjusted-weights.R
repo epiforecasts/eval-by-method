@@ -55,12 +55,14 @@ aw_test_dates <- function(m.data) {
 
 # Training data at forecast date t: only forecasts whose target week ended
 # before t, so every training score was observable at t. Unused factor levels
-# dropped so bam() does not fit empty levels
+# dropped so bam() does not fit empty levels, except for VariantPhase: the first
+# four dates have only Alpha in training, and bam() fails on a one-level factor.
+# Empty VariantPhase levels are estimated at 0 and do not enter the weights
 aw_training <- function(m.data, t) {
   m.data |>
     filter(target_end_date < t) |>
     mutate(Structure = as.factor(Structure)) |>
-    droplevels()
+    droplevels(except = which(names(m.data) == "VariantPhase"))
 }
 
 # --- Adjusted effects -------------------------------------------------------
@@ -218,7 +220,8 @@ aw_effects <- function(t, m.data, models, baseline_scores) {
   }
   message("Fitting forecast date ", t)
   train <- aw_training(m.data, t)
-  fit <- fit_wis(m.formula_joint, train)
+  # Keep the empty VariantPhase levels aw_training() left in
+  fit <- fit_wis(m.formula_joint, train, drop.unused.levels = FALSE)
   adjusted <- aw_adjusted_eta(fit, models)
   effects <- bind_rows(
     adjusted,

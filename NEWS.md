@@ -7,6 +7,7 @@ Newest first.
 
 `attic/plan-adjusted-weights.qmd`, `R/extension-adjusted-weights.R`
 
+- `R/extension-adjusted-weights.R`: fits keep unused `VariantPhase` levels, as the first four forecast dates have only Alpha in training and `bam()` failed. Two-date smoke test passes.
 - `R/extension-adjusted-weights.R`: rolling-origin fits, adjusted, crude and pairwise relative weights, weighted mean and median ensembles, LWIS scoring and summary ratios against the equal median. Not yet run on the full data.
 - New analysis plan on branch `adjusted-weights`: test the predictive validity of adjusted model effects by using them as out-of-sample ensemble weights, against equal, crude and pairwise relative weights. Results and Interpretation left to fill in. No refit.
 
