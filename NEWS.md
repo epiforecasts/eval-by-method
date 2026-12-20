@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: remove stale submission renders
+
+`submission/drafts/`, `submission/pdf/`, `submission/development-since-first-submission.md`
+
+- Removed out-of-date drafts and PDF/Word renders; the current manuscript and supplement are on the website.
+
 ## Unreleased: correlation across forecast horizons
 
 `R/analysis-supplement.R`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_model.qmd`
