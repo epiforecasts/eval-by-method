@@ -642,16 +642,64 @@ compare_relative_wis <- function(results,
            gamm = factor(gamm, levels = c("Unadjusted", "Adjusted")))
 }
 
+# The LWIS expected for each forecast in the GAMM had an average model made it
+# (`expected`). Every forecast of a target gets the same value, whichever model
+# made it, estimated from all models. The fitted linear predictor splits
+# exactly into a target part (outcome, country, forecast week, horizon,
+# incidence, growth, variant phase) and a forecaster part (structure, model,
+# team), because forecaster terms vary only with model, outcome and horizon. An
+# average model has a forecaster part averaging zero within each outcome and
+# horizon, weighting structures equally, then models within structures.
+target_difficulty <- function(results, fit_obs) {
+  stopifnot(
+    identical(as.character(fit_obs$Model), as.character(results$data$Model)),
+    identical(as.character(fit_obs$Location),
+              as.character(results$data$Location)),
+    all(fit_obs$forecast_date == results$data$forecast_date),
+    all(fit_obs$Horizon == results$data$Horizon),
+    all(fit_obs$observed == results$data$wis)
+  )
+  forecasts <- results$data |>
+    transmute(Structure, Model = as.character(Model), epi_target,
+              Location = as.character(Location), forecast_date, Horizon,
+              lp = fit_obs$linear_predictor)
+  target <- with(forecasts, as.integer(
+    interaction(epi_target, Location, forecast_date, Horizon, drop = TRUE)))
+  forecaster <- with(forecasts, as.integer(
+    interaction(Model, epi_target, Horizon, drop = TRUE)))
+  group_mean <- \(x, g) (rowsum(x, g)[, 1] / tabulate(g))[g]
+  forecaster_part <- 0
+  for (i in 1:100) {
+    target_part <- group_mean(forecasts$lp - forecaster_part, target)
+    forecaster_part <- group_mean(forecasts$lp - target_part, forecaster)
+  }
+  stopifnot(max(abs(forecasts$lp - target_part - forecaster_part)) < 1e-8)
+  forecasts <- mutate(forecasts, target_part = target_part,
+                      forecaster_part = forecaster_part)
+  average_model <- forecasts |>
+    distinct(epi_target, Horizon, Structure, Model, forecaster_part) |>
+    group_by(epi_target, Horizon, Structure) |>
+    summarise(forecaster_part = mean(forecaster_part), .groups = "drop_last") |>
+    summarise(average = mean(forecaster_part), .groups = "drop")
+  forecasts |>
+    left_join(average_model, by = c("epi_target", "Horizon")) |>
+    mutate(expected = exp(target_part + average)) |>
+    select(Structure, Model, epi_target, Location, forecast_date, Horizon,
+           expected)
+}
+
 # Model structures from raw scores to the adjusted effect, one row each:
 #   - crude: mean LWIS
 #   - pairwise: geometric mean of the structure's models' relative skill for
 #     each outcome (relative_lwis()), averaged equally over outcomes on the log
 #     scale as structure_pooled_effects() does
+#   - difficulty: mean LWIS expected from an average model on the same
+#     forecasts (target_difficulty())
 #   - adjusted, lower, upper: pooled structure effect from the GAMM
 # Every ratio is relative to the unweighted geometric mean of the five
-# structures, the GAMM's reference. Crude weights each forecast equally;
-# pairwise and adjusted weight models roughly equally.
-structure_progression <- function(results,
+# structures, the GAMM's reference. Crude and difficulty weight each
+# forecast equally; pairwise and adjusted weight models roughly equally.
+structure_progression <- function(results, difficulty,
                                   baseline = "EuroCOVIDhub-baseline") {
   to_average <- \(x) x / exp(mean(log(x)))
   scores <- results$data |>
@@ -661,6 +709,10 @@ structure_progression <- function(results,
               teams = n_distinct(model_team(Model)),
               crude = mean(wis), .groups = "drop") |>
     mutate(crude = to_average(crude))
+  difficulty <- difficulty |>
+    group_by(Structure = as.character(Structure)) |>
+    summarise(difficulty = mean(expected)) |>
+    mutate(difficulty = to_average(difficulty))
   pairwise <- relative_lwis(results, baseline) |>
     group_by(Structure, epi_target) |>
     summarise(skill = mean(log(relative_wis)), .groups = "drop_last") |>
@@ -676,6 +728,7 @@ structure_progression <- function(results,
     mutate(Structure = as.character(Structure)) |>
     left_join(mutate(pairwise, Structure = as.character(Structure)),
               by = "Structure") |>
+    left_join(difficulty, by = "Structure") |>
     left_join(adjusted, by = "Structure") |>
     arrange(match(Structure, structure_levels))
   stopifnot(

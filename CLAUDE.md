@@ -61,7 +61,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
 - **plot-model-results.R**: Visualization of GAMM model effects
   - Adjusted vs unadjusted effects by model
   - Supports anonymized output for peer review
-  - `structure_progression()`: crude score, pairwise relative skill (`relative_lwis()`, one comparison per outcome) and adjusted effect, each relative to the geometric mean of the five structures
+  - `structure_progression()`: crude score, pairwise relative skill (`relative_lwis()`, one comparison per outcome), target difficulty (`target_difficulty()`, the LWIS expected from an average model on the same forecasts, from the saved GAMM fit) and adjusted effect, each relative to the geometric mean of the five structures
 
 - **plot-model-flow.R**: STROBE-style model-inclusion flowchart (`create_model_flow()` → `output/flowchart.png`)
 

@@ -210,8 +210,9 @@ print_table_progression <- function(progression) {
       `Models (teams)` = paste0(models, " (", teams, ")"),
       Crude = fmt(crude),
       `Pairwise relative skill` = fmt(pairwise),
+      `Target difficulty` = fmt(difficulty),
       `Adjusted (95% CI)` = sprintf("%.2f (%.2f, %.2f)", adjusted, lower, upper)
     ) |>
-    kable(align = c("l", rep("r", 4))) |>
+    kable(align = c("l", rep("r", 5))) |>
     style_kable()
 }
