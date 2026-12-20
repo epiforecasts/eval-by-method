@@ -77,6 +77,10 @@ README_files/
 # supplement embeds those, so they stay tracked.
 /output/**/plots/*.pdf
 
+# Stripped joint fits for simulation (model_wis()); local only, never read by
+# the manuscript
+/output/**/fit.rds
+
 # Stray default device output from non-interactive Rscript runs
 /Rplots.pdf
 

@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: ANOVA graph of each term's spread
+
+`R/analysis-model.R`, `R/term-spread-draws.R`, `R/plot-model-results.R`, `report/quarto/_results.qmd`, `.gitignore`
+
+- `model_wis()` saves a stripped joint fit to `output/<scale>/fit.rds` (`strip_fit()`: per-forecast slots and the discretised design dropped, model frame kept for discrete `predict()`), checked against the full fit before the run ends. Local only (gitignored); the manuscript never reads it.
+- New `R/term-spread-draws.R`: 1000 draws of the coefficients (`mgcv::rmvn()` with `coef()` and `vcov()`), the finite-population SD of each term per draw, over the same distinct values as `term_sd_levels()`. Writes quantiles to `output/log/term-spread-draws.rds` (committed), checking the point SDs against those saved with the fit.
+- `term_sd_levels()` split into `term_sd_specs()` (cells per term) and `term_sd_summarise()` (SDs from cells), shared with the draws script; output unchanged.
+- New `fig-term-spread` (`plot_term_spread()`) in Results, Epidemic context: ANOVA graph (Gelman 2005) with 50% and 95% intervals, and superpopulation SDs from `gam.vcomp()` for the random effects.
+
 ## Unreleased: drop rank quartile counts
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`, `slides/lab-meeting.qmd`

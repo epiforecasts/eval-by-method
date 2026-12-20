@@ -312,6 +312,16 @@ model_wis <- function(
 
   saveRDS(results, here(output_dir, "results.rds"))
 
+  # Stripped joint fit, for simulation from coef() and vcov() (e.g.
+  # R/term-spread-draws.R). Local only (gitignored); the manuscript never reads it
+  fit_small <- strip_fit(m.fits_joint)
+  saveRDS(fit_small, here(output_dir, "fit.rds"))
+  check_rows <- m.data[unique(round(seq(1, nrow(m.data), length.out = 500))), ]
+  stopifnot(all.equal(predict(m.fits_joint, check_rows, type = "lpmatrix"),
+                      predict(fit_small, check_rows, type = "lpmatrix"),
+                      check.attributes = FALSE),
+            identical(vcov(m.fits_joint), vcov(fit_small)))
+
   # --- Diagnostics ---
   # Observed vs fitted, residuals, and the keys to group residuals by
   # target week or forecast origin
@@ -342,6 +352,34 @@ model_wis <- function(
     archive_diagnostics(m.fits_joint, spec_label, scoring_scale, p,
                         resid_rq = rq$resid)
   }
+}
+
+# --- Stripped fit ---
+# The joint fit without what grows with the number of forecasts: per-forecast
+# slots (response, fitted values, weights) and the discretised design, none of
+# which predict(newdata) or vcov() use. The model frame stays: discrete
+# predict() takes factor levels from it. Formulas stored inside
+# the smooths keep mgcv's construction frames (with data) as environments;
+# those are reset to the global environment. Checked against the full fit in
+# model_wis() before saving.
+strip_fit <- function(fit) {
+  per_forecast <- c("y", "fitted.values", "linear.predictors",
+                    "residuals", "weights", "prior.weights", "offset", "wt",
+                    "working.weights", "z", "hat", "qrx", "R", "Xd", "kd",
+                    "ks", "ts", "dt", "v")
+  fit[intersect(per_forecast, names(fit))] <- NULL
+  reset_env <- function(x) {
+    if (inherits(x, "formula")) {
+      environment(x) <- globalenv()
+    } else if (is.list(x) && !is.data.frame(x)) {
+      a <- attributes(x)
+      x <- lapply(x, reset_env)
+      attributes(x) <- a
+    }
+    x
+  }
+  fit$smooth <- reset_env(fit$smooth)
+  fit
 }
 
 # --- Pairwise concurvity ---
@@ -612,6 +650,27 @@ variance_shares <- function(fit, terms = predict(fit, type = "terms")) {
 # n_distinct.
 term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
   mf <- fit$model
+  specs <- term_sd_specs(mf, colnames(terms))
+  # One row per distinct value of the term's grouping columns; the term's
+  # contribution must be constant within each
+  cells <- imap(specs, \(spec, term) {
+    d <- as_tibble(mf[spec$by]) |>
+      mutate(across(everything(), as.character),
+             value = rowSums(terms[, spec$cols, drop = FALSE])) |>
+      group_by(across(all_of(spec$by))) |>
+      summarise(range = diff(range(value)), value = first(value),
+                .groups = "drop")
+    stopifnot(max(d$range) < 1e-8)
+    select(d, -range)
+  })
+  term_sd_summarise(cells) |>
+    select(term, outcome, sd, n_distinct)
+}
+
+# Terms term_sd_levels() reports, as the columns of predict(type = "terms")
+# each sums (`cols`) and the data columns whose distinct values it varies over
+# (`by`). `mf`: the model data; `term_names`: the fit's term labels.
+term_sd_specs <- function(mf, term_names) {
   outcomes <- levels(mf$Epi_target)
   by_outcome <- \(stem) paste0(stem, ":Epi_target", outcomes)
   # Incidence and growth take one value per location, forecast week and outcome,
@@ -627,7 +686,7 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
                      by = c("Structure", "Epi_target")),
     # includes the model's team, which is constant within a model
     Model = list(cols = c("s(Epi_target,Model)", "s(Horizon,Model)",
-                          intersect("s(Team)", colnames(terms))),
+                          intersect("s(Team)", term_names)),
                  by = c("Model", "Epi_target", "Horizon")),
     "s(Epi_target,ForecastWeek)" = list(cols = "s(Epi_target,ForecastWeek)",
                                         by = c("ForecastWeek", "Epi_target")),
@@ -639,19 +698,14 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
     "s(VariantPhase)" = list(cols = "s(VariantPhase)", by = "VariantPhase"),
     "s(Horizon)" = list(cols = "s(Horizon)", by = "Horizon")
   )
-  stopifnot(all(unlist(map(specs, "cols")) %in% colnames(terms)))
-  # One row per distinct value of the term's grouping columns; the term's
-  # contribution must be constant within each
-  cells <- imap(specs, \(spec, term) {
-    d <- as_tibble(mf[spec$by]) |>
-      mutate(across(everything(), as.character),
-             value = rowSums(terms[, spec$cols, drop = FALSE])) |>
-      group_by(across(all_of(spec$by))) |>
-      summarise(range = diff(range(value)), value = first(value),
-                .groups = "drop")
-    stopifnot(max(d$range) < 1e-8)
-    select(d, -range)
-  })
+  stopifnot(all(unlist(map(specs, "cols")) %in% term_names))
+  specs
+}
+
+# SD of each term's values from term_sd_levels() cells: a list, named by term,
+# of tibbles with the term's `by` columns and `value`, one row per distinct
+# value. Also used per simulation draw (R/term-spread-draws.R).
+term_sd_summarise <- function(cells) {
   spread <- \(d, term) {
     if ("Epi_target" %in% names(d)) {
       d |>
@@ -672,8 +726,7 @@ term_sd_levels <- function(fit, terms = predict(fit, type = "terms")) {
       group_by(Model) |>
       summarise(value = mean(value))
   )
-  bind_rows(unname(c(imap(cells, spread), imap(pooled, spread)))) |>
-    select(term, outcome, sd, n_distinct)
+  bind_rows(unname(c(imap(cells, spread), imap(pooled, spread))))
 }
 
 # --- Within-team correlation ---

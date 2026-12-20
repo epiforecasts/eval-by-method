@@ -377,6 +377,24 @@ We saw greatest variation between forecast horizons (standard deviation of log e
 Countries differed from each other about as much as individual models did, and more than twice as much as model structures did (`r spread_sd("s(Location)")`, `r spread_sd("Model")` and `r spread_sd("Structure")`).
 
 ```{r}
+#| label: fig-term-spread
+#| fig-cap: >-
+#|   Spread in expected LWIS contributed by each term of the adjusted model.
+#|   Points: standard deviation of the term's contribution to the log expected LWIS, with each distinct value of the term counted once (finite-population SD [@gelman2005]), median over 1000 draws from the posterior of the model coefficients; thick and thin bars, 50% and 95% intervals.
+#|   Upper axis: the SD as a ratio of expected LWIS.
+#|   Open diamonds (random effects only): the SD of the distribution the term's values are drawn from (superpopulation SD), with 95% interval; for individual models, the model and team SDs combined, without interval.
+#|   Terms that vary by outcome are given within each outcome; individual model by horizon counts model-by-horizon cells.
+#|   Model structure combines the structure and structure-by-outcome terms; without an outcome, each structure is averaged over the two outcomes, and each individual model over the outcomes and horizons it forecast.
+#|   Individual models include the effect of their team.
+#|   Each SD refers to its own set of values, so the SDs do not add.
+#| fig-height: 4.5
+#| fig-width: 7
+
+spread_draws <- readRDS(here("output", "log", "term-spread-draws.rds"))
+plot_term_spread(results, spread_draws)
+```
+
+```{r}
 #| label: results-variance-shares
 #| include: false
 

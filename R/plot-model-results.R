@@ -320,6 +320,67 @@ term_spread <- function(results) {
            ratio = exp(sd))
 }
 
+# ANOVA graph (Gelman 2005): one row per term of term_spread(), the
+# finite-population SD of its values with 50% (thick) and 95% (thin) intervals
+# from simulation (R/term-spread-draws.R; `spread_draws`), sorted by the
+# median. Individual model and structure rows are coloured as in
+# plot_variance_shares(). For random effects, the superpopulation SD (the SD of
+# the distribution the levels are drawn from, gam.vcomp()) is an open diamond
+# below, with its 95% interval: country, variant phase, forecast week (one SD
+# shared by both outcomes) and individual models (model and team SDs combined,
+# as within_team_correlation() does; no interval).
+plot_term_spread <- function(results, spread_draws) {
+  spread <- term_spread(results) |>
+    left_join(select(spread_draws, term, outcome, starts_with("q")),
+              by = c("term", "outcome"))
+  stopifnot(!anyNA(spread$q50))
+  vc <- results$checks$vcomp
+  vc_sd <- \(t) filter(vc$sd, term == t)
+  superpop <- bind_rows(
+    tibble(term = "s(Location)", outcome = NA_character_,
+           vc_sd("s(Location)")[c("sd", "lower", "upper")]),
+    tibble(term = "s(VariantPhase)", outcome = NA_character_,
+           vc_sd("s(VariantPhase)")[c("sd", "lower", "upper")]),
+    tibble(term = "s(Epi_target,ForecastWeek)",
+           outcome = c("Cases", "Deaths"),
+           vc_sd("s(Epi_target,ForecastWeek)")[c("sd", "lower", "upper")]),
+    tibble(term = "Model", outcome = NA_character_,
+           sd = sqrt(vc$team$sd_team^2 + vc$team$sd_model^2),
+           lower = NA_real_, upper = NA_real_)
+  ) |>
+    left_join(select(spread, term, outcome, label), by = c("term", "outcome"))
+  stopifnot(nrow(superpop) == 5, !anyNA(superpop$label))
+
+  highlight <- c("Individual model" = "#225ea8", "Model structure" = "#41b6c4",
+                 "Other" = "grey30")
+  group <- \(term) case_when(term == "Model" ~ "Individual model",
+                             term == "Structure" ~ "Model structure",
+                             .default = "Other")
+  levels_y <- spread$label[order(spread$q50)]
+  spread <- mutate(spread, label = factor(label, levels_y), group = group(term))
+  superpop <- mutate(superpop, label = factor(label, levels_y),
+                     group = group(term))
+
+  ggplot(spread, aes(y = label, colour = group)) +
+    geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
+                   alpha = 0.5) +
+    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5) +
+    geom_point(aes(x = q50), size = 2) +
+    geom_linerange(data = superpop, aes(xmin = lower, xmax = upper),
+                   linewidth = 0.6, alpha = 0.5, linetype = "dashed",
+                   position = position_nudge(y = -0.3), na.rm = TRUE) +
+    geom_point(data = superpop, aes(x = sd), shape = 23, fill = "white",
+               size = 2, position = position_nudge(y = -0.3)) +
+    scale_colour_manual(values = highlight, guide = "none") +
+    scale_x_continuous(
+      sec.axis = sec_axis(~ exp(.), name = "As a ratio of expected LWIS",
+                          breaks = c(1, 1.1, 1.25, 1.5, 1.75, 2))
+    ) +
+    expand_limits(x = 0) +
+    labs(x = "Standard deviation of the term's values (log scale)", y = NULL) +
+    theme_classic(base_size = 11)
+}
+
 # How much of the spread between individual models their structure explains:
 # variance of the five adjusted structure effects over that plus the variance
 # of the adjusted individual model effects, which have structure removed. 0 if
