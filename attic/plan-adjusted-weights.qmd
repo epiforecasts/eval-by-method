@@ -84,7 +84,11 @@ Decisions are recorded as made; open items are marked `[ ]`.
 ### Implementation
 
 - `R/extension-adjusted-weights.R`: rolling fit, weights, ensembles, scoring (`run_adjusted_weights()`) and summary (`summarise_adjusted_weights()`). Sourcing runs nothing.
-- Effects cached per forecast date under `output/extension/adjusted-weights/effects/`, so a stopped run resumes. Fits are not saved.
+- Effects cached per forecast date under `output/extension/adjusted-weights/effects/<fingerprint>/`, so a stopped run resumes. The fingerprint covers model data, baseline scores, formula, effect functions, and `mgcv` and `scoringutils` versions (`aw_fingerprint()`): any change starts a new folder. Fits are not saved.
+- A full run writes `scores.csv` and `weights.rds`. A run on chosen dates writes `scores-<label>.csv` and `weights-<label>.rds`.
+- First batch, before the full run: the first six months of Hub data (from 2021-03-07), giving 19 forecast dates after the burn-in, 2021-05-02 to 2021-09-05. Written up in `attic/adjusted-weights-first-batch.qmd`. Its cached effects carry over to the full run.
+- The analysis runs in its own git worktree, separate from other work on the repository.
+- Time per fit: 11 seconds at 13,499 training forecasts to 124 seconds at 180,482. Full run about 2 hours.
 - `aw_adjusted_eta()` tested on a synthetic fit with the primary formula: it recovers known model effects up to a shared constant, and gives a new model its structure and team effects.
 - Smoke test on 2021-05-02 and 2021-05-09 ran end to end: all 8 ensembles on the same 510 targets, no missing weights. `aw_score()` on the component models reproduces `data/scores-raw-*.csv`.
 - For the first four forecast dates Alpha is the only variant phase in training, and `bam()` fails on a one-level factor. Fits keep the unused `VariantPhase` levels (`drop.unused.levels = FALSE`), estimated at 0. At the fifth date, the first with two phases, model effects are the same with and without them.

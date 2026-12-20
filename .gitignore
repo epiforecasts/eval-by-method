@@ -95,6 +95,9 @@ README_files/
 attic/*.html
 # run-refits.R resume markers (local state)
 /output/sensitivity/refits-done/
+# Rolling-origin ensemble weights: cached effects, scores and weights
+# (rebuild with R/extension-adjusted-weights.R)
+/output/extension/
 # Quarto intermediates left by failed renders
 /R/sensitivity/*.rmarkdown
 /attic/*_files/

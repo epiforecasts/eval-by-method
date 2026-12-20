@@ -4,12 +4,18 @@
 #
 # Sourcing defines functions and settings only; run_adjusted_weights() runs the
 # rolling-origin analysis. Effects are cached per forecast date, so a stopped
-# run resumes where it left off.
+# run resumes where it left off. The cache folder is named by a fingerprint of
+# the data and code behind the effects (aw_fingerprint()), so a change to either
+# starts a new folder rather than reusing old effects.
 #
-# Smoke test, two forecast dates:
+# Smoke test, two forecast dates; writes scores-test.csv, not scores.csv:
 #   source(here::here("R", "extension-adjusted-weights.R"))
 #   smoke <- run_adjusted_weights(test_dates = aw_test_dates(aw_model_data())[1:2])
 #   summarise_adjusted_weights(smoke)
+#
+# First six months of Hub data; writes scores-first-6-months.csv:
+#   dates <- aw_test_dates(aw_model_data(), months_of_data = 6)
+#   run_adjusted_weights(test_dates = dates, label = "first-6-months")
 library(here)
 library(dplyr)
 library(tidyr)
@@ -47,10 +53,15 @@ aw_models <- function(m.data) {
              Team = as.character(Team))
 }
 
-# Forecast dates scored out of sample: all dates after the burn-in
-aw_test_dates <- function(m.data) {
+# Forecast dates scored out of sample: all dates after the burn-in, or only
+# those in the first `months_of_data` months of the Hub (burn-in included)
+aw_test_dates <- function(m.data, months_of_data = Inf) {
   dates <- sort(unique(m.data$forecast_date))
-  dates[dates >= min(dates) + weeks(aw.burn_in_weeks)]
+  test_dates <- dates[dates >= min(dates) + weeks(aw.burn_in_weeks)]
+  if (is.finite(months_of_data)) {
+    test_dates <- test_dates[test_dates < min(dates) %m+% months(months_of_data)]
+  }
+  test_dates
 }
 
 # Training data at forecast date t: only forecasts whose target week ended
@@ -213,24 +224,47 @@ aw_baseline_scores <- function() {
 }
 
 # --- Effects at one forecast date, cached -----------------------------------
-aw_effects <- function(t, m.data, models, baseline_scores) {
-  path <- file.path(aw.output_dir, "effects", paste0(t, ".rds"))
-  if (file.exists(path)) {
-    return(read_rds(path))
-  }
-  message("Fitting forecast date ", t)
+# Fingerprint of everything the cached effects depend on: model data, baseline
+# scores, formula, the functions that make the effects, and package versions.
+# Functions are compared as code without comments
+aw_fingerprint <- function(m.data, models, baseline_scores) {
+  code <- list(fit_wis, aw_training, aw_block_cols, aw_adjusted_eta,
+               aw_fill_new, aw_crude_eta, aw_relative_eta, aw_estimate) |>
+    map(\(f) deparse(f, control = c("keepNA", "keepInteger")))
+  rlang::hash(list(
+    m.data, models, baseline_scores, deparse(m.formula_joint), code,
+    aw.baseline, aw.outcomes,
+    as.character(packageVersion("mgcv")),
+    as.character(packageVersion("scoringutils"))
+  ))
+}
+
+# Adjusted, crude and relative effects from the training data at t
+aw_estimate <- function(t, m.data, models, baseline_scores) {
   train <- aw_training(m.data, t)
   # Keep the empty VariantPhase levels aw_training() left in
   fit <- fit_wis(m.formula_joint, train, drop.unused.levels = FALSE)
   adjusted <- aw_adjusted_eta(fit, models)
-  effects <- bind_rows(
+  bind_rows(
     adjusted,
     aw_crude_eta(train, models, adjusted),
     aw_relative_eta(train, baseline_scores, models, adjusted)
   ) |>
     mutate(forecast_date = t, n_train = nrow(train))
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  write_rds(effects, path)
+}
+
+# Read the effects at t from `cache_dir`, or estimate and save them. Saved
+# under a temporary name then renamed, so a crash cannot leave a partial file
+aw_effects <- function(t, m.data, models, baseline_scores, cache_dir) {
+  path <- file.path(cache_dir, paste0(t, ".rds"))
+  if (file.exists(path)) {
+    return(read_rds(path))
+  }
+  message(format(Sys.time(), "%H:%M:%S"), " Fitting forecast date ", t)
+  effects <- aw_estimate(t, m.data, models, baseline_scores)
+  dir.create(cache_dir, recursive = TRUE, showWarnings = FALSE)
+  write_rds(effects, paste0(path, ".tmp"))
+  file.rename(paste0(path, ".tmp"), path)
   effects
 }
 
@@ -249,19 +283,30 @@ aw_components <- function(forecasts, t, models) {
     filter(forecast_date == t, model %in% models$Model)
 }
 
-# Ensembles at one forecast date. Weights exp(-eta) are normalised within each
-# target and quantile, across the models that forecast it. The equal median
-# uses stats::median, as the Hub ensemble does; weighted medians use
-# weighted_median()
-aw_ensembles <- function(components, effects) {
-  weighted <- components |>
+# Component forecasts with each trained weighting. Weights exp(-eta) are
+# normalised within each target and quantile, across the models that forecast it
+aw_weighted <- function(components, effects) {
+  components |>
     inner_join(select(effects, Model, Epi_target, method, eta),
                by = c("model" = "Model", "epi_target" = "Epi_target"),
                relationship = "many-to-many") |>
     group_by(method, epi_target, location, horizon, target_end_date,
              quantile) |>
-    mutate(w = exp(-eta) / sum(exp(-eta)))
+    mutate(w = exp(-eta) / sum(exp(-eta))) |>
+    ungroup()
+}
 
+# One weight per model, target and method. Weights are the same at every
+# quantile, as every model gives all quantiles, so the median's are kept
+aw_target_weights <- function(weighted) {
+  weighted |>
+    filter(quantile == 0.5) |>
+    select(method, epi_target, location, forecast_date, horizon, model, w)
+}
+
+# Ensembles at one forecast date. The equal median uses stats::median, as the
+# Hub ensemble does; weighted medians use weighted_median()
+aw_ensembles <- function(components, weighted) {
   keys <- c("epi_target", "location", "forecast_date", "horizon",
             "target_end_date", "quantile")
   equal <- components |>
@@ -312,28 +357,39 @@ aw_score <- function(ensembles) {
 }
 
 # --- Run --------------------------------------------------------------------
-run_adjusted_weights <- function(test_dates = NULL) {
+# Runs the given forecast dates (default all) and returns the ensemble scores.
+# A full run writes scores.csv and weights.rds; a run on chosen dates writes
+# scores-<label>.csv and weights-<label>.rds, so it cannot replace a full run
+run_adjusted_weights <- function(test_dates = NULL, label = "test") {
   m.data <- aw_model_data()
   models <- aw_models(m.data)
   baseline_scores <- aw_baseline_scores()
+  suffix <- if (is.null(test_dates)) "" else paste0("-", label)
+  if (is.null(test_dates)) {
+    test_dates <- aw_test_dates(m.data)
+  }
+  cache_dir <- file.path(aw.output_dir, "effects",
+                         aw_fingerprint(m.data, models, baseline_scores))
+  message("Effects cache: ", cache_dir)
   forecasts <- imap(aw.outcomes, \(x, outcome) {
     get_forecasts(data_type = x) |>
       mutate(epi_target = outcome)
   }) |>
     list_rbind()
-  if (is.null(test_dates)) {
-    test_dates <- aw_test_dates(m.data)
-  }
 
-  scores <- map(test_dates, \(t) {
-    effects <- aw_effects(t, m.data, models, baseline_scores)
-    aw_components(forecasts, t, models) |>
-      aw_ensembles(effects) |>
-      aw_score()
-  }) |>
-    list_rbind()
+  runs <- map(test_dates, \(t) {
+    effects <- aw_effects(t, m.data, models, baseline_scores, cache_dir)
+    components <- aw_components(forecasts, t, models)
+    weighted <- aw_weighted(components, effects)
+    list(scores = aw_score(aw_ensembles(components, weighted)),
+         weights = aw_target_weights(weighted))
+  })
+  scores <- list_rbind(map(runs, "scores"))
+  weights <- list_rbind(map(runs, "weights"))
 
-  write_csv(scores, file.path(aw.output_dir, "scores.csv"))
+  write_csv(scores, file.path(aw.output_dir, paste0("scores", suffix, ".csv")))
+  write_rds(weights, file.path(aw.output_dir, paste0("weights", suffix, ".rds")),
+            compress = "gz")
   scores
 }
 
