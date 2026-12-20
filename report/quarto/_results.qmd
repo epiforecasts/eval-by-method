@@ -470,8 +470,6 @@ print_table_progression(progression)
 #|   A ratio below 1 indicates better-than-average performance.
 #|   (C) Adjusted effect of each of 47 individual models (including its team's effect), as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
 #|   Point area as in (A).
-#|   (D) Rank of each model (1 = best) before adjustment, from a univariate model containing only model identity, and after, from its effect in (C) multiplied by that of its structure in (B).
-#|   Coloured lines mark models that moved two or more quartiles of rank, with grey horizontal lines at the quartiles.
 #| fig-height: 8
 #| fig-width: 10.5
 
@@ -563,6 +561,34 @@ Prediction intervals for cases were too narrow in every model structure, most so
 #### Remaining between-model variation
 
 ```{r}
+#| label: results-ranks
+#| include: false
+
+ranks <- rank_models(results)
+rank_summary <- summarise_ranks(ranks)
+# pairwise relative skill on LWIS against the adjusted ranking
+pairwise_summary <- summarise_ranks(ranks, "pairwise")
+fmt_kendall <- function(x) {
+  sprintf("%.2f (95%% CI %.2f-%.2f)", x$kendall,
+          x$kendall_ci[1], x$kendall_ci[2])
+}
+```
+
+```{r}
+#| label: fig-model-variation
+#| fig-cap: >-
+#|   Variation between individual models before and after adjustment.
+#|   (A) Each of 47 individual models' ratio of expected LWIS to the average model, before adjustment, from a univariate model containing only model identity, and after, from its individual effect (including its team's) multiplied by that of its structure, averaged over the horizons and outcomes it forecast.
+#|   Shape shows the outcomes each model forecast; the dashed line marks no change.
+#|   (B) Rank of each model (1 = best) before adjustment, by pairwise relative skill on LWIS scaled to the Hub baseline model, and after adjustment, with grey horizontal lines at the quartiles.
+#|   Colours mark the top 10 models by adjusted rank only (blue), by pairwise rank only (yellow), or by both (green).
+#| fig-height: 4.8
+#| fig-width: 10
+
+plot_model_variation(results, ranks, top_n = 10)
+```
+
+```{r}
 #| label: results-model-structure
 #| include: false
 
@@ -614,29 +640,17 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
           all(one_sided$Structure == "Judgement"))
 ```
 
-We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C).
+We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation A).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
 The wider range before adjustment partly reflected differences in the selection of forecast targets by each model.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
-Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average.
+Before adjustment, the `r deaths_only["Unadjusted", "n"]` models that selected to only forecast deaths all performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average (@fig-model-variation A).
 Semi-mechanistic models were mostly worse than average after adjustment (8 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
 Every category of model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single forecasting team, forecasting only up to `r format(judgement_last, "%B %Y")`).
 Models from the same team performed alike, with a within-team correlation of `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five teams that submitted several models (Supplement).
 
-```{r}
-#| label: results-ranks
-#| include: false
-
-ranks <- rank_models(results)
-rank_summary <- summarise_ranks(ranks)
-fmt_kendall <- function(x) {
-  sprintf("%.2f (95%% CI %.2f-%.2f)", x$kendall,
-          x$kendall_ci[1], x$kendall_ci[2])
-}
-```
-
-Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-structure D).
-`r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-structure D; Supplement).
+Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-variation B).
+<!-- Kath to write: pairwise relative skill against adjusted ranking (@fig-model-variation B). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
 
 #### Model diagnostics and sensitivity
 

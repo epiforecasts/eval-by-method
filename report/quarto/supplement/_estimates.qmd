@@ -183,7 +183,7 @@ results$structure_by_target |>
 ## Model ranking before and after adjustment
 
 We ranked individual models by their partial effect in a univariate model containing only model identity, and by their partial effect plus that of their structure in the fully adjusted model.
-The tables below give the number of models moving between quartiles of the ranking, and the models that move furthest between the two.
+The table below gives the models that move furthest between the two.
 
 ```{r}
 #| label: supplement-ranks-data
@@ -191,22 +191,30 @@ The tables below give the number of models moving between quartiles of the ranki
 
 ranks <- rank_models(results)
 rank_summary <- summarise_ranks(ranks)
-rank_quartile_caption <- paste0(
-  "Number of models by quartile of rank before (rows) and after (columns) ",
-  "adjustment, of ", rank_summary$n, " models. Models off the diagonal ",
-  "changed quartile (", rank_summary$n_quartile_changed, ", ",
-  round(rank_summary$pct_quartile_changed, 1), "%; ",
-  rank_summary$pct_quartile_chance, "% expected if the two rankings were ",
-  "unrelated), of which ", rank_summary$n_quartile_2plus,
-  " moved two or more quartiles."
-)
 rank_caption <- paste0(
   "The ten models whose rank changes most under adjustment, of ",
-  rank_summary$n, " models. A positive change means a model ranks better ",
-  "once the difficulty of its targets is accounted for. Models are ",
-  "anonymised and numbered within model structure."
+  rank_summary$n, " models, with their rank by pairwise relative skill on ",
+  "LWIS. A positive change means a model ranks better once the difficulty ",
+  "of its targets is accounted for. Models are anonymised and numbered ",
+  "within model structure."
 )
 ```
+
+::: {.content-visible when-format="html"}
+
+```{r}
+#| label: supplement-model-variation-interactive
+#| eval: !expr knitr::is_html_output()
+#| fig-cap: >-
+#|   Interactive version of the main-text figure of between-model variation.
+#|   Hover over a model to show its label, structure, outcomes, ratios and ranks, and to highlight it in both panels; double-click to clear.
+#|   (A) Each model's ratio to the average model before (x) and after (y) adjustment, including its structure's effect, coloured by structure; circles forecast both outcomes, triangles cases only, squares deaths only.
+#|   (B) Rank of each model (1 = best) before adjustment, by pairwise relative skill on LWIS, and after adjustment, coloured by membership of the top 10 by adjusted rank, by pairwise rank, or by both.
+
+plot_model_variation_interactive(results, ranks, top_n = 10)
+```
+
+:::
 
 ```{r}
 #| label: fig-supp-model-effects
@@ -221,16 +229,6 @@ plot_models(filter(results$effects, model == "Adjusted"), ranks = ranks)
 ```
 
 ```{r}
-#| label: tbl-supp-ranks-quartile
-#| tbl-cap: !expr rank_quartile_caption
-
-tabulate_rank_quartiles(ranks) |>
-  as.data.frame.matrix() |>
-  kable(align = rep("r", 4)) |>
-  kable_styling(full_width = FALSE)
-```
-
-```{r}
 #| label: tbl-supp-ranks
 #| tbl-cap: !expr rank_caption
 
@@ -241,11 +239,12 @@ ranks |>
   transmute(
     Model = label,
     `Unadjusted rank` = rank_unadjusted,
+    `Pairwise rank` = rank_pairwise,
     `Adjusted rank` = rank_adjusted,
     `Rank change` = `Rank change`
   ) |>
   kable(
-    align = c("l", "r", "r", "r")
+    align = c("l", "r", "r", "r", "r")
   ) |>
   kable_styling(full_width = FALSE)
 ```

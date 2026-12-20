@@ -3,6 +3,32 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: drop rank quartile counts
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`, `slides/lab-meeting.qmd`
+
+- Removed `tbl-supp-ranks-quartile` and `tbl-supp-ranks-quartile-pairwise`, their captions, and `tabulate_rank_quartiles()`.
+- Results: dropped the sentence on models changing quartile of the ranking. `rank_models()` no longer adds `quartile_*` columns, and `summarise_ranks()` no longer returns quartile counts.
+- Removed the unused `plot_model_ranks()` and its slide in the lab-meeting deck, with the deck's quartile sentence.
+
+## Unreleased: interactive between-model variation figure
+
+`R/plot-model-results.R`, `report/quarto/supplement/_estimates.qmd`, `renv.lock`
+
+- New `plot_model_variation_interactive()`: plotly version of `fig-model-variation`. Hovering over a model shows its anonymised label, structure, outcomes, ratios and ranks, and highlights it in both panels.
+- Shown on the web supplement's estimates page only; skipped in the PDF supplement.
+- Data preparation shared with `plot_model_variation()` through `model_variation_data()`, `top_group_scale()` and `rank_lines()`; the static figure is unchanged.
+- `renv.lock` records plotly and its missing dependencies (lazyeval, crosstalk, promises, otel).
+
+## Unreleased: pairwise relative skill in the model ranking
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
+
+- New `fig-model-variation` for Remaining between-model variation. (A) each model's ratio before against after adjustment, shaped by the outcomes it forecast. (B) rank slopegraph, unadjusted → pairwise relative skill on LWIS → adjusted, coloured by membership of the top 10 adjusted, top 10 pairwise, or both.
+- `fig-model-structure` drops panel D (now `fig-model-variation` B) and keeps A-C.
+- `rank_models()` adds `rank_pairwise` and `quartile_pairwise` from the new `model_relative_lwis()`, which `compare_relative_wis()` now also uses. `summarise_ranks()` and `tabulate_rank_quartiles()` take `from` and `to`, and `summarise_ranks()` returns `n_top_both`.
+- Supplement: pairwise-against-adjusted quartile table; `tbl-supp-ranks` gains a pairwise rank column.
+- Results: placeholder comment with inline values for a sentence on pairwise against adjusted ranks. No refit.
 ## Unreleased: Methods model notation
 
 `report/quarto/_methods.qmd`

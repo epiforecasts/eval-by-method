@@ -452,8 +452,6 @@ Deaths vs cases is a fixed contrast, ratio `r sprintf("%.2f", adj("Deaths"))`, n
 
 [Data 3 · Results]{.crumb}
 
-::: {.columns}
-::::: {.column width="55%"}
 ```{ojs}
 viewof rankHighlight = Inputs.select(["All structures", ...structureLevels], {label: "Highlight"})
 ```
@@ -480,21 +478,8 @@ Plot.plot({
   ]
 })
 ```
-:::::
-::::: {.column width="45%"}
-```{r}
-#| label: plot-ranks
-#| fig-width: 5
-#| fig-height: 4.8
-
-plot_model_ranks(ranks) + theme_classic(base_size = 13) +
-  theme(legend.position = "bottom")
-```
-:::::
-:::
 
 Spearman `r sprintf("%.2f", rank_summary$spearman)`.
-`r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) change rank quartile; 75% expected if rankings were unrelated.
 
 ## Conceptual limitations {.smaller}
 

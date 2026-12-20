@@ -205,22 +205,28 @@ plot_models <- function(random_effects, ranks, x_labels = TRUE) {
   return(plot)
 }
 
-# Rank 1 is the best-performing model. Both ranks use the model's total
-# difference from average (`total` from model_total_effects()): unadjusted,
-# the univariate model effect; adjusted, the model's own effect plus its
-# team's and its structure's. Adjustment then changes only what is attributed to the targets.
-rank_models <- function(results, anonymise = TRUE) {
+# Rank 1 is the best-performing model. The unadjusted and adjusted ranks use
+# the model's total difference from average (`total` from
+# model_total_effects()): unadjusted, the univariate model effect; adjusted,
+# the model's own effect plus its team's and its structure's. Adjustment then
+# changes only what is attributed to the targets. The pairwise rank uses
+# pairwise relative skill on LWIS (`relative`, from model_relative_lwis()).
+rank_models <- function(results, relative = model_relative_lwis(results),
+                        anonymise = TRUE) {
   classification <- classify_models() |>
     select(group = model, classification)
   ranks <- model_total_effects(results) |>
     select(model, group, total) |>
     tidyr::pivot_wider(names_from = model, values_from = total) |>
+    left_join(select(relative, group = Model, Pairwise = relative_wis),
+              by = "group")
+  stopifnot(!anyNA(ranks$Pairwise))
+  ranks <- ranks |>
     mutate(
       rank_unadjusted = rank(Unadjusted, ties.method = "first"),
+      rank_pairwise = rank(Pairwise, ties.method = "first"),
       rank_adjusted = rank(Adjusted, ties.method = "first"),
-      rank_change = rank_unadjusted - rank_adjusted,
-      quartile_unadjusted = ntile(rank_unadjusted, 4),
-      quartile_adjusted = ntile(rank_adjusted, 4)
+      rank_change = rank_unadjusted - rank_adjusted
     ) |>
     left_join(classification, by = "group")
   if (anonymise) {
@@ -235,80 +241,30 @@ rank_models <- function(results, anonymise = TRUE) {
   return(ranks)
 }
 
-# Summary statistics for the ranking comparison, so the text tracks the fit.
-# Quartile changes are set against 75%, the share expected to change quartile
-# if the two rankings were unrelated (1 - 1/4).
+# Summary statistics comparing two rankings from rank_models() (`from`, `to`:
+# "unadjusted", "pairwise" or "adjusted"), so the text tracks the fit.
 # Kendall's tau is the share of pairs of models that both rankings put in the
 # same order minus the share they put in opposite orders: 0 if the rankings
 # were unrelated, 1 if identical. Its interval comes from the Fisher
 # z-transformation of tau with variance 0.437 / (n - 4) (Fieller, Hartley and
-# Pearson 1957).
-summarise_ranks <- function(ranks) {
-  quartile_change <- abs(ranks$quartile_unadjusted - ranks$quartile_adjusted)
+# Pearson 1957). `n_top_both` counts models in the top `top_n` of both.
+summarise_ranks <- function(ranks, from = "unadjusted", to = "adjusted",
+                            top_n = 10) {
+  rank_from <- ranks[[paste0("rank_", from)]]
+  rank_to <- ranks[[paste0("rank_", to)]]
+  stopifnot(!is.null(rank_from), !is.null(rank_to))
   n <- nrow(ranks)
-  tau <- cor(ranks$rank_unadjusted, ranks$rank_adjusted, method = "kendall")
+  tau <- cor(rank_from, rank_to, method = "kendall")
   tau_ci <- tanh(atanh(tau) + c(-1, 1) * qnorm(0.975) * sqrt(0.437 / (n - 4)))
   list(
     n = n,
     kendall = tau,
     kendall_ci = tau_ci,
     # kept for the lab-meeting slides
-    spearman = cor(ranks$rank_unadjusted, ranks$rank_adjusted,
-                   method = "spearman"),
-    n_quartile_changed = sum(quartile_change > 0),
-    pct_quartile_changed = 100 * mean(quartile_change > 0),
-    pct_quartile_chance = 75,
-    n_quartile_2plus = sum(quartile_change >= 2)
+    spearman = cor(rank_from, rank_to, method = "spearman"),
+    top_n = top_n,
+    n_top_both = sum(rank_from <= top_n & rank_to <= top_n)
   )
-}
-
-# Models by quartile of unadjusted (rows) and adjusted (columns) rank
-tabulate_rank_quartiles <- function(ranks) {
-  quartile_labels <- c("Q1 (best)", "Q2", "Q3", "Q4 (worst)")
-  table(
-    Unadjusted = factor(ranks$quartile_unadjusted, 1:4, quartile_labels),
-    Adjusted = factor(ranks$quartile_adjusted, 1:4, quartile_labels)
-  )
-}
-
-plot_model_ranks <- function(ranks) {
-  # Unadjusted against adjusted rank. Distance from the diagonal is how far a
-  # model moved once the difficulty of its targets was accounted for; a
-  # scatter avoids the crossing lines of a slope chart at this many models.
-  # Faint lines mark quartile boundaries: points off the diagonal blocks
-  # changed quartile.
-  n_models <- nrow(ranks)
-  quartile_breaks <- n_models / 4 * 1:3 + 0.5
-
-  p <- ggplot(
-    ranks,
-    aes(x = rank_unadjusted, y = rank_adjusted, fill = classification)
-  ) +
-    geom_vline(xintercept = quartile_breaks, colour = "grey85") +
-    geom_hline(yintercept = quartile_breaks, colour = "grey85") +
-    geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
-    geom_point(shape = 21, colour = "white", stroke = 0.3, size = 2.4,
-               alpha = 0.8) +
-    scale_x_continuous(
-      limits = c(1, n_models),
-      breaks = c(1, seq(10, n_models, by = 10))
-    ) +
-    scale_y_continuous(
-      limits = c(1, n_models),
-      breaks = c(1, seq(10, n_models, by = 10))
-    ) +
-    scale_structure("fill") +
-    coord_equal() +
-    labs(
-      x = "Unadjusted rank (1 = best)",
-      y = "Adjusted rank (1 = best)",
-      fill = NULL
-    ) +
-    # five structures do not fit on one row at this panel width
-    guides(fill = guide_legend(nrow = 2)) +
-    theme(legend.position = "bottom", strip.background = element_blank())
-
-  return(p)
 }
 
 # Each model's difference from average, unadjusted and adjusted, as one value
@@ -377,17 +333,15 @@ structure_model_share <- function(results) {
        share = sd_structure^2 / (sd_structure^2 + sd_model^2))
 }
 
-# Performance by structure in four steps: raw scores (A), the adjusted effect
-# of each structure (B), what remains for each model once its structure is
-# removed (C), and how adjustment reorders models (D). A draws one-sided densities of log LWIS above each structure's
+# Performance by structure in three steps: raw scores (A), the adjusted effect
+# of each structure (B), and what remains for each model once its structure is
+# removed (C). A draws one-sided densities of log LWIS above each structure's
 # baseline, with height scaled by the square root of the number of forecasts,
 # then each model's mean LWIS (point, sized by forecasts) and each structure's
 # mean (diamond) on that baseline: a structure's mean weights its models by how
 # many forecasts they made. B and C share a ratio axis. Densities exclude
-# scores of 0, which a log axis cannot show; the means include them. D joins
-# each model's unadjusted and adjusted rank (rank_models()), colouring models
-# that moved two or more quartiles.
-plot_model_structure <- function(results, ranks = rank_models(results)) {
+# scores of 0, which a log axis cannot show; the means include them.
+plot_model_structure <- function(results) {
   # reversed: first structure at the top
   levs <- rev(plot_config$structure_levels)
   by_structure <- function(x) factor(x, levels = levs)
@@ -505,37 +459,204 @@ plot_model_structure <- function(results, ranks = rank_models(results)) {
     structure_theme +
     theme(axis.text.y = element_blank())
 
-  n_models <- nrow(ranks)
-  rank_lines <- ranks |>
-    mutate(Structure = by_structure(classification),
-           moved = abs(quartile_unadjusted - quartile_adjusted) >= 2) |>
-    select(group, Structure, moved,
-           Unadjusted = rank_unadjusted, Adjusted = rank_adjusted) |>
-    tidyr::pivot_longer(c(Unadjusted, Adjusted), names_to = "fit",
-                        values_to = "rank") |>
-    mutate(fit = factor(fit, levels = c("Unadjusted", "Adjusted")))
-  stayed <- filter(rank_lines, !moved)
-  moved <- filter(rank_lines, moved)
-  p_rank <- ggplot(rank_lines, aes(x = fit, y = rank, group = group)) +
-    # quartiles of rank
-    geom_hline(yintercept = n_models / 4 * 1:3 + 0.5, colour = "grey88") +
-    geom_line(data = stayed, colour = "grey75", linewidth = 0.35) +
-    geom_point(data = stayed, colour = "grey75", size = 0.8) +
-    geom_line(data = moved, aes(colour = Structure), linewidth = 0.8) +
-    geom_point(data = moved, aes(fill = Structure), shape = 21,
-               colour = "white", stroke = 0.3, size = 2) +
-    scale_y_reverse(breaks = c(1, seq(10, n_models, by = 10)),
-                    expand = expansion(add = 1), position = "right") +
-    scale_x_discrete(expand = expansion(add = 0.15)) +
-    scale_structure(c("colour", "fill")) +
-    labs(x = NULL, y = NULL, title = "Rank of each model (1 = best)") +
-    structure_theme +
-    theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
-
-  (p_raw / ((p_structure | p_model | p_rank) +
-              patchwork::plot_layout(widths = c(1.25, 1, 0.8)))) +
+  (p_raw / ((p_structure | p_model) +
+              patchwork::plot_layout(widths = c(1.25, 1)))) +
     patchwork::plot_layout(heights = c(1.1, 1)) +
     patchwork::plot_annotation(tag_levels = "A")
+}
+
+# One row per model for plot_model_variation() and its interactive version:
+# ranks from rank_models(), with the model's structure, the outcomes it
+# forecast, and whether it is in the top `top_n` of the adjusted ranking, the
+# pairwise ranking, or both. Unadjusted and Adjusted are log ratios to the
+# average model, including the structure's effect (`total` from
+# model_total_effects()).
+model_variation_data <- function(results, ranks = rank_models(results),
+                                 top_n = 10) {
+  totals <- model_total_effects(results) |>
+    distinct(group, Structure, outcomes) |>
+    mutate(Structure = factor(Structure, levels = plot_config$structure_levels),
+           outcomes = recode(outcomes, "Cases and Deaths" = "Both",
+                             Cases = "Cases only", Deaths = "Deaths only"),
+           outcomes = factor(outcomes,
+                             levels = c("Both", "Cases only", "Deaths only")))
+  variation <- ranks |>
+    left_join(totals, by = "group") |>
+    mutate(top_group = case_when(
+      rank_adjusted <= top_n & rank_pairwise <= top_n ~ "Both",
+      rank_adjusted <= top_n ~ "Adjusted",
+      rank_pairwise <= top_n ~ "Pairwise",
+      .default = "Neither"
+    ),
+    top_group = factor(top_group,
+                       levels = c("Adjusted", "Pairwise", "Both", "Neither")))
+  stopifnot(nrow(variation) == nrow(ranks), !anyNA(variation$outcomes))
+  variation
+}
+
+# Colours and labels for the top-`top_n` groups in model_variation_data()
+top_group_scale <- function(top_n) {
+  list(colours = c(Adjusted = "#0072B2", Pairwise = "#E69F00",
+                   Both = "#009E73", Neither = "grey75"),
+       labels = c(Adjusted = paste("Top", top_n, "adjusted only"),
+                  Pairwise = paste("Top", top_n, "pairwise only"),
+                  Both = paste("Top", top_n, "in both"),
+                  Neither = "Neither"))
+}
+
+# model_variation_data() with one row per model and ranking, for the slopegraph
+rank_lines <- function(variation) {
+  variation |>
+    select(group, label, Structure, top_group, Unadjusted = rank_unadjusted,
+           Pairwise = rank_pairwise, Adjusted = rank_adjusted) |>
+    tidyr::pivot_longer(c(Unadjusted, Pairwise, Adjusted), names_to = "fit",
+                        values_to = "rank") |>
+    mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
+}
+
+# Variation between individual models before and after adjustment, in two
+# panels. A: each model's ratio to the average model unadjusted (x) against
+# adjusted (y), including its structure's effect (`total` from
+# model_total_effects()), shaped by the outcomes it forecast. B: each model's
+# rank unadjusted, by pairwise relative skill on LWIS, and adjusted
+# (rank_models()), coloured by whether it is in the top `top_n` of the
+# adjusted ranking, the pairwise ranking, or both.
+plot_model_variation <- function(results, ranks = rank_models(results),
+                                 top_n = 10) {
+  panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
+                       legend.position = "bottom",
+                       legend.margin = margin(0, 0, 0, 0),
+                       legend.text = element_text(size = 8))
+  variation <- model_variation_data(results, ranks, top_n)
+
+  ratio_lim <- exp(range(variation$Unadjusted, variation$Adjusted))
+  ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
+  p_ratio <- ggplot(variation, aes(x = exp(Unadjusted), y = exp(Adjusted))) +
+    geom_hline(yintercept = 1, lty = 3, colour = "grey60") +
+    geom_vline(xintercept = 1, lty = 3, colour = "grey60") +
+    geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
+    geom_point(aes(fill = Structure, shape = outcomes), colour = "white",
+               stroke = 0.3, size = 2.6) +
+    scale_x_log10(limits = ratio_lim, breaks = ratio_breaks) +
+    scale_y_log10(limits = ratio_lim, breaks = ratio_breaks) +
+    scale_shape_manual(values = c(21, 24, 22)) +
+    scale_structure("fill") +
+    coord_equal() +
+    guides(fill = guide_legend(nrow = 3, override.aes = list(shape = 21)),
+           shape = guide_legend(nrow = 3, override.aes = list(fill = "grey50"))) +
+    labs(x = "Unadjusted ratio", y = "Adjusted ratio", fill = NULL,
+         shape = NULL, title = "Each model's ratio to the average model") +
+    panel_theme
+
+  n_models <- nrow(variation)
+  top_scale <- top_group_scale(top_n)
+  lines <- rank_lines(variation)
+  rest <- filter(lines, top_group == "Neither")
+  top <- filter(lines, top_group != "Neither")
+  p_rank <- ggplot(lines, aes(x = fit, y = rank, group = group,
+                              colour = top_group)) +
+    # quartiles of rank
+    geom_hline(yintercept = n_models / 4 * 1:3 + 0.5, colour = "grey88") +
+    geom_line(data = rest, linewidth = 0.35) +
+    geom_point(data = rest, size = 0.8) +
+    geom_line(data = top, linewidth = 0.8) +
+    geom_point(data = top, aes(fill = top_group), shape = 21,
+               colour = "white", stroke = 0.3, size = 2) +
+    scale_y_reverse(breaks = c(1, seq(10, n_models, by = 10)),
+                    expand = expansion(add = 1)) +
+    scale_x_discrete(expand = expansion(add = 0.15)) +
+    scale_colour_manual(values = top_scale$colours, labels = top_scale$labels,
+                        aesthetics = c("colour", "fill"), drop = FALSE) +
+    guides(colour = guide_legend(nrow = 2), fill = "none") +
+    labs(x = NULL, y = NULL, colour = NULL,
+         title = "Rank of each model (1 = best)") +
+    panel_theme +
+    theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
+
+  (p_ratio | p_rank) +
+    patchwork::plot_layout(widths = c(1, 1.1)) +
+    patchwork::plot_annotation(tag_levels = "A")
+}
+
+# Interactive version of plot_model_variation() for the web supplement, with
+# plotly. Hovering over a model in either panel shows its label (anonymised
+# by rank_models() unless anonymise = FALSE), structure, outcomes and values,
+# and highlights the same model in both panels; double-click clears it.
+plot_model_variation_interactive <- function(results,
+                                             ranks = rank_models(results),
+                                             top_n = 10) {
+  variation <- model_variation_data(results, ranks, top_n) |>
+    mutate(hover = paste0(
+      "<b>", label, "</b><br>", Structure, ", ", tolower(outcomes),
+      "<br>Ratio unadjusted ", sprintf("%.2f", exp(Unadjusted)),
+      ", adjusted ", sprintf("%.2f", exp(Adjusted)),
+      "<br>Rank unadjusted ", rank_unadjusted, ", pairwise ", rank_pairwise,
+      ", adjusted ", rank_adjusted),
+      symbol = c(Both = "circle", "Cases only" = "triangle-up",
+                 "Deaths only" = "square")[as.character(outcomes)])
+  top_scale <- top_group_scale(top_n)
+  lines <- rank_lines(variation) |>
+    left_join(select(variation, group, hover), by = "group") |>
+    mutate(top_group = factor(top_scale$labels[as.character(top_group)],
+                              levels = top_scale$labels))
+  n_models <- nrow(variation)
+  # one crosstalk group across both panels links the highlighting
+  key_group <- "model-variation"
+  ratio_lim <- log10(exp(range(variation$Unadjusted, variation$Adjusted))) +
+    c(-0.05, 0.05)
+  ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
+  ref_line <- function(x0, y0, x1, y1, dash) {
+    list(type = "line", x0 = x0, y0 = y0, x1 = x1, y1 = y1, xref = "x",
+         yref = "y", line = list(color = "grey", width = 1, dash = dash))
+  }
+
+  p_ratio <- plotly::highlight_key(variation, ~label, group = key_group) |>
+    plotly::plot_ly(
+      x = ~exp(Unadjusted), y = ~exp(Adjusted), type = "scatter",
+      mode = "markers", color = ~Structure,
+      colors = plot_config$structure_colours[plot_config$structure_levels],
+      # symbol per point rather than mapped, so legend entries are structures
+      marker = list(size = 9, symbol = ~symbol,
+                    line = list(color = "white", width = 0.5)),
+      text = ~hover, hoverinfo = "text", legendgroup = ~Structure) |>
+    plotly::layout(
+      xaxis = list(type = "log", range = ratio_lim, tickvals = ratio_breaks,
+                   title = "Unadjusted ratio", zeroline = FALSE),
+      yaxis = list(type = "log", range = ratio_lim, tickvals = ratio_breaks,
+                   title = "Adjusted ratio", zeroline = FALSE,
+                   scaleanchor = "x"),
+      shapes = list(ref_line(0.2, 1, 5, 1, "dot"),
+                    ref_line(1, 0.2, 1, 5, "dot"),
+                    ref_line(0.2, 0.2, 5, 5, "dash")))
+
+  p_rank <- plotly::highlight_key(lines, ~label, group = key_group) |>
+    plotly::plot_ly(
+      x = ~fit, y = ~rank, color = ~top_group,
+      colors = setNames(top_scale$colours, top_scale$labels),
+      text = ~hover, hoverinfo = "text") |>
+    dplyr::group_by(label) |>
+    plotly::add_trace(type = "scatter", mode = "lines+markers",
+                      line = list(width = 1.5), marker = list(size = 5)) |>
+    plotly::layout(
+      xaxis = list(title = ""),
+      yaxis = list(title = "Rank (1 = best)", autorange = "reversed",
+                   tickvals = c(1, seq(10, n_models, by = 10)),
+                   zeroline = FALSE))
+
+  plotly::subplot(p_ratio, p_rank, widths = c(0.5, 0.5), margin = 0.06,
+                  titleX = TRUE, titleY = TRUE) |>
+    plotly::layout(legend = list(orientation = "h", y = -0.2),
+                   annotations = list(
+                     list(text = "A", x = 0, y = 1.06, xref = "paper",
+                          yref = "paper", showarrow = FALSE,
+                          font = list(size = 16)),
+                     list(text = "B", x = 0.53, y = 1.06, xref = "paper",
+                          yref = "paper", showarrow = FALSE,
+                          font = list(size = 16)))) |>
+    plotly::highlight(on = "plotly_hover", off = "plotly_doubleclick",
+                      opacityDim = 0.15, selected = plotly::attrs_selected(
+                        showlegend = FALSE)) |>
+    plotly::config(displaylogo = FALSE)
 }
 
 
@@ -602,6 +723,14 @@ relative_lwis <- function(results, baseline = "EuroCOVIDhub-baseline") {
     left_join(distinct(matched, Model, Structure), by = "Model")
 }
 
+# Pairwise relative skill on LWIS for each model in the GAMM: the geometric
+# mean of relative_lwis() over the outcomes it forecast. One row per model.
+model_relative_lwis <- function(results, baseline = "EuroCOVIDhub-baseline") {
+  relative_lwis(results, baseline) |>
+    group_by(Model) |>
+    summarise(relative_wis = exp(mean(log(relative_wis))))
+}
+
 # Relative WIS for each model in the GAMM: on LWIS, the geometric mean over the
 # outcomes it forecast of relative_lwis(), on the GAMM's forecasts; and on
 # natural-scale WIS per outcome from all scored forecasts, as in Sherratt et al.
@@ -611,9 +740,7 @@ compare_relative_wis <- function(results,
                                  baseline = "EuroCOVIDhub-baseline") {
   effects <- model_total_effects(results) |>
     select(Model = group, gamm = model, total)
-  rel_log <- relative_lwis(results, baseline) |>
-    group_by(Model) |>
-    summarise(relative_wis = exp(mean(log(relative_wis)))) |>
+  rel_log <- model_relative_lwis(results, baseline) |>
     mutate(scores = "LWIS, both outcomes")
   rel_natural <- c(Cases = "case", Deaths = "death") |>
     map(\(x) readr::read_csv(here("data", paste0("scores-raw-", x, ".csv")),
