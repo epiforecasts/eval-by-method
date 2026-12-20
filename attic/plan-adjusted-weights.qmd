@@ -41,7 +41,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 
 ### Rolling origin
 
-- For each forecast date `t` after a burn-in of `[ ]` weeks:
+- For each forecast date `t` after a burn-in of 8 weeks:
   - Training data: scores for forecasts whose target week ended before `t`, so only resolved forecasts are used.
   - Covariates as in the primary specification (`covariate_date = "forecast"`, lag 1 week), so they are available in real time.
   - Fit the primary joint formula with `fit_wis()`. Needs `m.formula_joint` pulled out of `model_wis()` so it can be reused.
@@ -56,7 +56,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
   - Structure part from `structure_target_effects()`.
 - Weight: w ∝ exp(−η). With the log link, exp(η) multiplies expected LWIS, so the weight is inverse expected LWIS.
 - Normalise within each target (location × outcome × forecast date × horizon), across the models that forecast it.
-- Models with no training scores: random effects are 0, so η is the structure effect (plus the team effect if the team has a fitted model). `[ ]` Decide whether to set a minimum number of training forecasts.
+- Models with no training scores: random effects are 0, so η is the structure effect (plus the team effect if the team has a fitted model). No minimum training history: new models get weights from that fallback.
 
 ### Ensembles compared
 
@@ -69,7 +69,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 | Adjusted                     | exp(−η)                                                                  | Quantile mean, median |
 
 - `[ ]` Weighted quantile median: choose an implementation.
-- `[ ]` Add the published Hub ensemble as an external reference?
+- The published Hub ensemble is not included. The reference is the reconstructed equal median, built from the same component forecasts.
 
 ### Evaluation
 
