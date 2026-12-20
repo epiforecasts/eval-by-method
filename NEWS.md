@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: sensitivity refits with the team effect
+
+`R/analysis-model.R`, `output/sensitivity/`, `output/diagnostics/`
+
+- Every cited sensitivity analysis refitted with the team random effect and without the Hub baseline (`R/sensitivity/run-refits.R`). Semi-mechanistic models remain the only structure whose interval excludes 1 in every refit, except with structure as a random effect, where none does. The sensitivity text reads these fits, so its numbers update.
+- `term_sd_levels()`: covariates measured in the target week vary by horizon, so their spread is computed per horizon too. The covariate-date refit stopped without this. The primary is unchanged.
+- The natural-scale target-week fit, not cited, is not refitted.
+
 ## Unreleased: team random effect; Hub baseline out of the comparison
 
 `R/analysis-model.R`, `R/process-data.R`, `R/utils-effects.R`, `R/plot-model-flow.R`, `R/plot-model-results.R`, `R/dag-check.R`, `R/sensitivity/check-covariates.R`, `report/quarto/`, `output/`
