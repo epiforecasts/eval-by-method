@@ -302,32 +302,19 @@ tribble(
 ```
 
 Our approach treats forecasts as independent given the covariates.
-However, forecasts of the same target week share a residual, as do forecasts made from the same origin (@tbl-supp-clustering).
+However, forecasts of the same target week share a residual, as do forecasts made from the same origin, and the horizons of each model's forecast trajectory (@tbl-supp-clustering).
 This gives an effective sample much smaller than the >200,000, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
 
 ```{r}
 #| label: tbl-supp-clustering
 #| tbl-cap: >-
 #|   Share of the variance of the quantile residuals lying between groups of forecasts, against the share expected by chance with that many groups, (groups - 1) / (forecasts - 1).
-#|   Target week is outcome, location and target date; forecast origin is outcome, location and forecast date.
+#|   Target week is outcome, location and target date; forecast origin is outcome, location and forecast date; trajectory is one model's forecasts across horizons from one forecast origin.
 
-between_share <- function(resid, group) {
-  group_mean <- ave(resid, group)
-  sum((group_mean - mean(resid))^2) / sum((resid - mean(resid))^2)
-}
-groupings <- list(
-  "Target week" = c("epi_target", "Location", "target_end_date"),
-  "Forecast origin" = c("epi_target", "Location", "forecast_date"),
-  "Forecast origin and horizon" =
-    c("epi_target", "Location", "forecast_date", "Horizon"),
-  "Model" = "Model"
-)
-purrr::imap(groupings, \(cols, name) {
-  group <- interaction(fit_obs[cols], drop = TRUE)
-  tibble(Grouping = name,
-         Groups = nlevels(group),
-         Share = round(between_share(fit_obs$resid_rq, group), 2),
-         `By chance` = round((nlevels(group) - 1) / (nrow(fit_obs) - 1), 2))
+purrr::imap(clustering_groups, \(cols, name) {
+  residual_clustering(fit_obs, cols) |>
+    transmute(Grouping = name, Groups = groups, Share = round(share, 2),
+              `By chance` = round(chance, 2))
 }) |>
   purrr::list_rbind() |>
   kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>

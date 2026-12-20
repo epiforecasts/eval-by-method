@@ -38,6 +38,10 @@ For example, scoring only the weeks later identified as epidemic growth would fa
 Real-time data were also revised retrospectively, differently between national surveillance systems, which may bias evaluation in either direction [@reich2019; @bracher2026leakage].
 Future evaluations could include the size of revisions among the features of the target.
 Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
+They were also correlated across the horizons of each model's forecast, which we scored separately.
+Regression can account for this correlation, but does not assess whether a forecast captured the epidemic's trajectory over several weeks.
+Multivariate scores, such as the energy score [@gneiting2007], assess all horizons of a forecast together, and could be used as the outcome in our approach.
+They need forecasts submitted as sampled trajectories, rather than as separate quantiles for each horizon as here, and compared over the same horizons.
 We developed the model specification over several iterations.
 Simulated forecasts with a known effect of model structure, made for targets of varying difficulty and with uneven participation, could test how far any effect can be recovered by handling such issues.
 
