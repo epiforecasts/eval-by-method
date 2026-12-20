@@ -21,7 +21,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - Data: same as the primary analysis. European COVID-19 Forecast Hub, weekly incident cases and deaths, 32 countries, March 2021 to March 2023, LWIS.
 - Models: those in the primary GAMM. The Hub ensemble and Hub baseline stay excluded from fitting (`is_hub_model()`).
 - Out of scope:
-  - Checking stability of model effects over time (model-by-time terms, rank correlation across windows). Decided to skip and go straight to the ensemble test. See Interpretation for what this means for a null result.
+  - Checking stability of model effects over time (model-by-time terms, rank correlation across windows, expanding against short training windows). Decided to skip and go straight to the ensemble test. See Interpretation for what this means for a null result.
   - Horizon-specific weights.
   - Weights tuned with a temperature parameter.
   - Other Hubs.
@@ -44,7 +44,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - For each forecast date `t` after a burn-in of 8 weeks:
   - Training data: scores for forecasts whose target week ended before `t`, so only resolved forecasts are used.
   - Covariates as in the primary specification (`covariate_date = "forecast"`, lag 1 week), so they are available in real time.
-  - Fit the primary joint formula with `fit_wis()`. Needs `m.formula_joint` pulled out of `model_wis()` so it can be reused.
+  - Fit the primary joint formula with `fit_wis()`. `m.formula_joint` is already defined at file scope in `R/analysis-model.R`, so sourcing that file gives it without fitting anything.
 - Expected number of refits: about 100. Use `bam(discrete = TRUE)` as in `fit_wis()`.
 - Known limitation: observations are the final data vintage, not as available at `t`. See `attic/plan-data-revision-covariate.md`.
 
@@ -68,7 +68,9 @@ Decisions are recorded as made; open items are marked `[ ]`.
 | Pairwise relative            | Inverse relative LWIS on training data (`relative_lwis()`), per outcome  | Quantile mean, median |
 | Adjusted                     | exp(−η)                                                                  | Quantile mean, median |
 
-- `[ ]` Weighted quantile median: choose an implementation.
+- Weighted quantile median: no interpolation, the lowest value at which cumulative normalised weight reaches 0.5 (`weighted_median()`).
+- Equal median: `stats::median()`, as the Hub ensemble does. With an even number of models this averages the two middle values, unlike `weighted_median()`.
+- Crude and pairwise relative weights for models with no training scores: the mean log score of models with history, for that outcome, so they enter with an average weight.
 - The published Hub ensemble is not included. The reference is the reconstructed equal median, built from the same component forecasts.
 
 ### Evaluation
@@ -76,13 +78,15 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - LWIS for each ensemble and target, scored as in `R/process-score.R`.
 - Summary: ratio of mean LWIS to the equal median, overall and by outcome, horizon and forecast date.
 - Predictive validity readout: the adjustment gets stronger from crude, to pairwise relative, to adjusted. Out-of-sample LWIS improving in that order means the adjusted effects carry signal.
-- `[ ]` Uncertainty in the ratios: block bootstrap by forecast date?
-- Optional, cheap partial check on stability: expanding window against a short window of `[ ]` weeks.
+- Point ratios only, no intervals.
+- Ratios use only targets that every ensemble forecast.
 
 ### Implementation
 
-- `[ ]` `R/extension-adjusted-weights.R`: rolling fit, weights, ensembles.
-- `[ ]` Cache fits per forecast date under `output/extension/adjusted-weights/`.
+- `R/extension-adjusted-weights.R`: rolling fit, weights, ensembles, scoring (`run_adjusted_weights()`) and summary (`summarise_adjusted_weights()`). Sourcing runs nothing.
+- Effects cached per forecast date under `output/extension/adjusted-weights/effects/`, so a stopped run resumes. Fits are not saved.
+- `aw_adjusted_eta()` tested on a synthetic fit with the primary formula: it recovers known model effects up to a shared constant, and gives a new model its structure and team effects.
+- `[ ]` First run on the full data.
 - `[ ]` Scoring and summary chunks in this document.
 
 ## Results
@@ -93,7 +97,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 
 <!-- TODO: fill in as analysis proceeds -->
 
-- Skipping the stability check means a null result has two possible readings: adjusted effects do not reflect skill, or skill drifts over time. Note which one the expanding against short window comparison supports, if run.
+- Skipping the stability check means a null result has two possible readings: adjusted effects do not reflect skill, or skill drifts over time. This analysis cannot separate them.
 
 ## References
 
