@@ -3,7 +3,7 @@
 Update for co-authors, 18 December 2026.
 
 - We submimtted a medRxiv preprint [10.1101/2025.04.10.25325611](https://doi.org/10.1101/2025.04.10.25325611), April 2025 (commit `d89f813`), submitted to PLOS Computational Biology as PCOMPBIOL-D-25-00717.
-- Current: Read online at <https://epiforecasts.io/eval-by-method/> (manuscript and supplement), or as `submission/pdf/manuscript-full.pdf`.
+- Current: Read online at <https://epiforecasts.io/eval-by-method/> (manuscript and supplement).
 - Resubmission: the revision deadline passed, so we resubmit as a new submission at the editor's invitation, referring to the previous reviews (archived in `submission/first/`).
 - Fuller records: `NEWS.md` (change log), GitHub issues.
 
@@ -150,7 +150,7 @@ Status checked against the current text, not the tracker (`submission/Revision_r
 | 3.4 | Natural-scale results | Addressed | Supplement table of natural-scale structure effects |
 | 3.5 | Did multi-country models fit countries jointly? | Outstanding | Not stated; metadata does not record it |
 | 3.6 | What should Hub metadata improve? | Addressed | Discussion: structured metadata, updated as models change |
-| Ed.1 | Editable source file | At submission | Word render exists (`submission/pdf/manuscript-full.docx`) |
+| Ed.1 | Editable source file | At submission | Word render produced on request (not stored in repo) |
 | Ed.2 | Figures as .tif or .eps | Outstanding | #135 |
 | Ed.3 | Figures S4, S5 | Addressed | Supplement restructured |
 
