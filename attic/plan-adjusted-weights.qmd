@@ -69,6 +69,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 | Adjusted                     | exp(−η)                                                                  | Quantile mean, median |
 
 - Weighted quantile median: no interpolation, the lowest value at which cumulative normalised weight reaches 0.5 (`weighted_median()`).
+- Component forecasts need all 23 quantiles. Those without have no LWIS, so the GAMM does not use them either. In the first batch this drops UMass-MechBayes deaths forecasts on 2021-08-15 and 2021-08-22, which lack the 0.4 quantile.
 - Equal median: `stats::median()`, as the Hub ensemble does. With an even number of models this averages the two middle values, unlike `weighted_median()`.
 - Crude and pairwise relative weights for models with no training scores for an outcome: the adjusted fallback. Their adjusted eta relative to the mean adjusted eta of models with scores, added to the mean eta of those models on the crude or relative scale. New models then enter every weighted ensemble in the same relative position.
 - The published Hub ensemble is not included. The reference is the reconstructed equal median, built from the same component forecasts.

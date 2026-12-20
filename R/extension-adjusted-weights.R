@@ -277,10 +277,16 @@ weighted_median <- function(x, w) {
   x[o][which(cw >= 0.5 - 1e-12)[1]]
 }
 
-# Component forecasts at forecast date t, for eligible models, both outcomes
+# Component forecasts at forecast date t, for eligible models, both outcomes.
+# Forecasts without all 23 quantiles are dropped, as in the primary GAMM, where
+# they have no score: a model missing at one quantile changes the weights there,
+# and the ensemble's quantiles can cross
 aw_components <- function(forecasts, t, models) {
   forecasts |>
-    filter(forecast_date == t, model %in% models$Model)
+    filter(forecast_date == t, model %in% models$Model) |>
+    group_by(model, epi_target, location, horizon) |>
+    filter(n_distinct(quantile) == 23) |>
+    ungroup()
 }
 
 # Component forecasts with each trained weighting. Weights exp(-eta) are
@@ -331,7 +337,7 @@ aw_ensembles <- function(components, weighted) {
 
 # --- Scoring ----------------------------------------------------------------
 # LWIS of each ensemble, as in R/process-score.R: per 100,000 population, then
-# log(x + 1)
+# log(x + 1). score() only warns when a metric fails, so stop on missing scores
 aw_score <- function(ensembles) {
   pop <- read_csv(here("data", "populations.csv"), show_col_types = FALSE) |>
     rename(pop = population)
@@ -342,7 +348,7 @@ aw_score <- function(ensembles) {
   }) |>
     list_rbind()
 
-  ensembles |>
+  scores <- ensembles |>
     left_join(obs, by = c("epi_target", "location", "target_end_date")) |>
     left_join(pop, by = "location") |>
     filter(!is.na(observed)) |>
@@ -354,6 +360,8 @@ aw_score <- function(ensembles) {
                          quantile_level = "quantile") |>
     score(metrics = list(wis = wis)) |>
     as_tibble()
+  stopifnot("wis" %in% names(scores), !anyNA(scores$wis))
+  scores
 }
 
 # --- Run --------------------------------------------------------------------
