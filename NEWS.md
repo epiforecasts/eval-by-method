@@ -3,6 +3,12 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: drop rank quartile tables from the supplement
+
+`R/plot-model-results.R`, `report/quarto/supplement/_estimates.qmd`
+
+- Removed `tbl-supp-ranks-quartile` and `tbl-supp-ranks-quartile-pairwise`, their captions, and `tabulate_rank_quartiles()`. `summarise_ranks()` keeps the quartile counts the Results text uses.
+
 ## Unreleased: interactive between-model variation figure
 
 `R/plot-model-results.R`, `report/quarto/supplement/_estimates.qmd`, `renv.lock`

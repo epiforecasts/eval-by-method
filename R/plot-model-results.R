@@ -278,18 +278,6 @@ summarise_ranks <- function(ranks, from = "unadjusted", to = "adjusted",
   )
 }
 
-# Models by quartile of one ranking (rows) and another (columns)
-tabulate_rank_quartiles <- function(ranks, from = "unadjusted",
-                                    to = "adjusted") {
-  quartile_labels <- c("Q1 (best)", "Q2", "Q3", "Q4 (worst)")
-  quartiles <- list(
-    factor(ranks[[paste0("quartile_", from)]], 1:4, quartile_labels),
-    factor(ranks[[paste0("quartile_", to)]], 1:4, quartile_labels)
-  )
-  names(quartiles) <- tools::toTitleCase(c(from, to))
-  table(quartiles)
-}
-
 plot_model_ranks <- function(ranks) {
   # Unadjusted against adjusted rank. Distance from the diagonal is how far a
   # model moved once the difficulty of its targets was accounted for; a
