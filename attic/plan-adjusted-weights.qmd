@@ -1,0 +1,102 @@
+---
+title: "Analysis plan: ensemble weights from adjusted model effects"
+author: "Kath Sherratt"
+date: 2026-12-20
+format: html
+---
+
+Working plan, filled in as the analysis proceeds.
+Branch `adjusted-weights`.
+Decisions are recorded as made; open items are marked `[ ]`.
+
+## Aim
+
+- Test the predictive validity of adjusted model effects from the GAMM.
+- Question: do model effects estimated on past forecasts, after adjusting for target difficulty, carry signal about each model's future performance?
+- Test: use the effects as ensemble weights out of sample, and compare with weights from crude and pairwise relative scores.
+- Improving the ensemble is a secondary outcome, not the aim.
+
+## Scope
+
+- Data: same as the primary analysis. European COVID-19 Forecast Hub, weekly incident cases and deaths, 32 countries, March 2021 to March 2023, LWIS.
+- Models: those in the primary GAMM. The Hub ensemble and Hub baseline stay excluded from fitting (`is_hub_model()`).
+- Out of scope:
+  - Checking stability of model effects over time (model-by-time terms, rank correlation across windows). Decided to skip and go straight to the ensemble test. See Interpretation for what this means for a null result.
+  - Horizon-specific weights.
+  - Weights tuned with a temperature parameter.
+  - Other Hubs.
+
+## Rationale
+
+<!-- TODO: rewrite in own words. Notes from the planning discussion: -->
+
+- Within one target, target difficulty affects all models equally. If every model forecast every target, adjusting for difficulty would not change relative weights.
+- Hub participation is unbalanced: models join, leave, and choose countries. Weights from crude past scores therefore mix skill with target choice and timing. Adjusted effects remove that, so the expected gain scales with how unbalanced participation is.
+- Model and team effects are random effects, partially pooled towards the mean. This shrinks weights towards equal, which addresses the main explanation of the forecast combination puzzle (estimation error in weights).
+- Counterpoint: the primary analysis found that structure differences mostly vanish after adjustment. If individual model effects also sit near zero, adjusted weights approach equal weights. Then a result equal to the median ensemble is still informative.
+- Weights from individual skill ignore error correlation between models. Links to the performance above replacement work.
+- Prior evidence: in the US Hub, trained weights helped only where some models had a stable record of good performance, and the equally weighted median was more robust overall (Ray et al. 2023). The eLife paper (Sherratt et al. 2023) explored weighting by past relative performance in this Hub.
+
+## Method
+
+### Rolling origin
+
+- For each forecast date `t` after a burn-in of `[ ]` weeks:
+  - Training data: scores for forecasts whose target week ended before `t`, so only resolved forecasts are used.
+  - Covariates as in the primary specification (`covariate_date = "forecast"`, lag 1 week), so they are available in real time.
+  - Fit the primary joint formula with `fit_wis()`. Needs `m.formula_joint` pulled out of `model_wis()` so it can be reused.
+- Expected number of refits: about 100. Use `bam(discrete = TRUE)` as in `fit_wis()`.
+- Known limitation: observations are the final data vintage, not as available at `t`. See `attic/plan-data-revision-covariate.md`.
+
+### Weights
+
+- One weight per model and outcome, the same at every horizon, so ensemble trajectories stay consistent across horizons.
+- Model effect on the log-link scale: η(m, outcome) = structure-by-outcome fixed effect + team random effect + model-by-outcome random effect + the model's horizon deviation averaged over horizons 1 to 4.
+  - The model + team part comes from `model_horizon_effects()` in `R/utils-effects.R`, averaged over horizons.
+  - Structure part from `structure_target_effects()`.
+- Weight: w ∝ exp(−η). With the log link, exp(η) multiplies expected LWIS, so the weight is inverse expected LWIS.
+- Normalise within each target (location × outcome × forecast date × horizon), across the models that forecast it.
+- Models with no training scores: random effects are 0, so η is the structure effect (plus the team effect if the team has a fitted model). `[ ]` Decide whether to set a minimum number of training forecasts.
+
+### Ensembles compared
+
+| Ensemble                     | Weights                                                                  | Combination           |
+| ---                          | ---                                                                      | ---                   |
+| Equal median                 | Equal                                                                    | Quantile median       |
+| Equal mean                   | Equal                                                                    | Quantile mean         |
+| Crude                        | Inverse mean training LWIS                                               | Quantile mean, median |
+| Pairwise relative            | Inverse relative LWIS on training data (`relative_lwis()`), per outcome  | Quantile mean, median |
+| Adjusted                     | exp(−η)                                                                  | Quantile mean, median |
+
+- `[ ]` Weighted quantile median: choose an implementation.
+- `[ ]` Add the published Hub ensemble as an external reference?
+
+### Evaluation
+
+- LWIS for each ensemble and target, scored as in `R/process-score.R`.
+- Summary: ratio of mean LWIS to the equal median, overall and by outcome, horizon and forecast date.
+- Predictive validity readout: the adjustment gets stronger from crude, to pairwise relative, to adjusted. Out-of-sample LWIS improving in that order means the adjusted effects carry signal.
+- `[ ]` Uncertainty in the ratios: block bootstrap by forecast date?
+- Optional, cheap partial check on stability: expanding window against a short window of `[ ]` weeks.
+
+### Implementation
+
+- `[ ]` `R/extension-adjusted-weights.R`: rolling fit, weights, ensembles.
+- `[ ]` Cache fits per forecast date under `output/extension/adjusted-weights/`.
+- `[ ]` Scoring and summary chunks in this document.
+
+## Results
+
+<!-- TODO: fill in as analysis proceeds -->
+
+## Interpretation
+
+<!-- TODO: fill in as analysis proceeds -->
+
+- Skipping the stability check means a null result has two possible readings: adjusted effects do not reflect skill, or skill drifts over time. Note which one the expanding against short window comparison supports, if run.
+
+## References
+
+- Ray EL et al. (2023). Comparing trained and untrained probabilistic ensemble forecasts of COVID-19 cases and deaths in the United States. International Journal of Forecasting 39(3): 1366-1383. doi:10.1016/j.ijforecast.2022.06.005
+- Sherratt K et al. (2023). Predictive performance of multi-model ensemble forecasts of COVID-19 across European nations. eLife 12: e81916. doi:10.7554/eLife.81916
+- Claeskens G, Magnus JR, Vasnev AL, Wang W (2016). The forecast combination puzzle: a simple theoretical explanation. International Journal of Forecasting 32(3): 754-762. doi:10.1016/j.ijforecast.2015.12.005
