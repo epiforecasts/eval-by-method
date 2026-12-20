@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Methods model notation
+
+`report/quarto/_methods.qmd`
+
+- Gelman & Hill indexing (`k[i]`, nested `s[k]`, `t[k]`) and one named random effect per grouping, each with its own variance, in place of the generic `u^g_{j_g(i)}`.
+- States the sum-to-zero constraint on the structure-by-outcome effects within each outcome, and the pooled structure effect as the mean of its two outcome effects.
+- Corrects the reading of the outcome coefficient: with separate incidence and growth smooths per outcome, it does not compare the outcomes at an equal incidence.
+- Notation only; no refit.
+
 ## Unreleased: correlation across forecast horizons
 
 `R/analysis-supplement.R`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_model.qmd`

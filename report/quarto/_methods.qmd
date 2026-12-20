@@ -103,28 +103,29 @@ $$
   \log \mu_i = \eta_i
 $$
 We note that the log link models the expected LWIS, rather than transforming individual scores, which maintains propriety [@gneiting2007].
-For forecast $i$, $o(i)$ is its outcome, $k(i)$ its model, $s(k)$ that model's structure, and $j_g(i)$ its level of categorical factor $g$ (for example, its variant phase).
+For forecast $i$, $o[i]$ is its outcome, $k[i]$ its model, $w[i]$ its forecast week, $v[i]$ its variant phase and $c[i]$ its country; $s[k]$ and $t[k]$ are the structure and team of model $k$.
 On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, a fixed effect of model structure by outcome, random effects for the remaining categorical covariates, and smooth terms for continuous covariates:
 
 $$
   \begin{aligned}
     \eta_i
-    = \; & \beta_0 + \beta_{\text{outcome}}\,\mathbb{1}[\text{Deaths}_i]
-    + \underbrace{\gamma_{s(k(i)),\,o(i)}}_{\text{structure by outcome}} \\
-         & + \underbrace{\sum_{g \in \mathcal{G}} u^{g}_{j_g(i)}}_{\text{random effects}} \\
-         & + \underbrace{f^{\text{Inc}}_{o(i)}(\mathrm{Incidence}_i) + f^{\text{Growth}}_{o(i)}(\mathrm{Growth}_i)}_{\text{smooths}} \\
-         & + \underbrace{f_{\text{Horizon}}(\mathrm{Horizon}_i) + f^{\text{Horizon}}_{k(i)}(\mathrm{Horizon}_i)}_{\text{smooths}}
+    = \; & \beta_0 + \beta_{\text{outcome}}\,\mathbb{1}[o[i] = \text{Deaths}]
+    + \underbrace{\gamma_{s[k[i]],\,o[i]}}_{\text{structure by outcome}} \\
+         & + \underbrace{u^{\text{Model}}_{k[i],\,o[i]} + u^{\text{Team}}_{t[k[i]]}
+           + u^{\text{Week}}_{w[i],\,o[i]} + u^{\text{Variant}}_{v[i]}
+           + u^{\text{Country}}_{c[i]}}_{\text{random effects}} \\
+         & + \underbrace{f^{\text{Inc}}_{o[i]}(\log \mathrm{Incidence}_i) + f^{\text{Growth}}_{o[i]}(\mathrm{Growth}_i)}_{\text{smooths}} \\
+         & + \underbrace{f_{\text{Horizon}}(\mathrm{Horizon}_i) + f^{\text{Horizon}}_{k[i]}(\mathrm{Horizon}_i)}_{\text{smooths}}
   \end{aligned}
 $$
 
-Here $\beta_{\text{outcome}}$ is the deaths-versus-cases contrast on the log scale (cases as reference) at an equal level of incidence and growth.
-We report the deaths-versus-cases ratio alongside each outcome's incidence and growth smooths (Supplement).
+Here $\beta_{\text{outcome}}$ is the deaths-versus-cases difference on the log scale for the average structure.
+Because each outcome has its own incidence and growth smooths, it does not compare the outcomes at an equal incidence; we report the deaths-versus-cases ratio averaged over each outcome's own forecasts, alongside each outcome's incidence and growth smooths (Supplement).
 Each random effect is drawn from a normal distribution centred on zero, so levels informed by few forecasts are pulled towards the average:
 
 $$
-  u^{g}_{j} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
-  \in \mathcal{G}
-  = \{\text{Model} \times \text{Outcome},\, \text{Team},\, \text{Forecast week} \times \text{Outcome},\, \text{Variant phase},\, \text{Country}\}
+  u^{g}_{\cdot} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad
+  g \in \{\text{Model},\, \text{Team},\, \text{Week},\, \text{Variant},\, \text{Country}\}
 $$
 
 We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
@@ -140,7 +141,13 @@ We report how alike models from the same team were as the within-team correlatio
 Because each model sits within one structure, the intervals on structure effects reflect the number of models in each structure, not the number of forecasts.
 
 We expressed each structure's effect relative to the unweighted average of the five structures, so the outcome effect captures the overall difference between deaths and cases, and the structure effects capture how each structure departs from that.
-We report the pooled effect of each structure as the equal average of its two outcome effects (effects per outcome in the Supplement).
+We report the pooled effect of each structure, $\bar\gamma_s$, as the equal average of its two outcome effects (effects per outcome in the Supplement):
+
+$$
+  \sum_{s} \gamma_{s,o} = 0 \quad \text{for each outcome } o,
+  \qquad
+  \bar\gamma_s = \tfrac{1}{2}\left(\gamma_{s,\text{Cases}} + \gamma_{s,\text{Deaths}}\right)
+$$
 
 For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
 We used 10 basis functions in smooths for incidence and growth.
