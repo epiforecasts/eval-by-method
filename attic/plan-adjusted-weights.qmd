@@ -93,7 +93,7 @@ Decisions are recorded as made; open items are marked `[ ]`.
 - `aw_adjusted_eta()` tested on a synthetic fit with the primary formula: it recovers known model effects up to a shared constant, and gives a new model its structure and team effects.
 - Smoke test on 2021-05-02 and 2021-05-09 ran end to end: all 8 ensembles on the same 510 targets, no missing weights. `aw_score()` on the component models reproduces `data/scores-raw-*.csv`.
 - For the first four forecast dates Alpha is the only variant phase in training, and `bam()` fails on a one-level factor. Fits keep the unused `VariantPhase` levels (`drop.unused.levels = FALSE`), estimated at 0. At the fifth date, the first with two phases, model effects are the same with and without them.
-- `[ ]` First run on the full data.
+- Stopped after the first batch (Kath, 2026-12-20). The full run was not done, so the Results chunks below have no `scores.csv` to read. Results so far: `attic/adjusted-weights-first-batch.qmd`.
 - Summary chunks under Results read `output/extension/adjusted-weights/scores.csv`.
 
 ## Results
