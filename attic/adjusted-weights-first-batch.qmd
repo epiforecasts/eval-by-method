@@ -1,0 +1,321 @@
+---
+title: "Ensemble weights from adjusted model effects: first six months"
+author: "Kath Sherratt"
+date: 2026-12-20
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: true
+  docx:
+    toc: false
+    echo: false
+params:
+  label: "first-6-months"
+---
+
+<!-- First batch, for checking before the full run. Drafted by Claude.
+Method and decisions: attic/plan-adjusted-weights.qmd.
+Needs output of run_adjusted_weights(label = "first-6-months"). -->
+
+```{r}
+#| label: setup
+#| include: false
+library(here)
+library(ggplot2)
+library(knitr)
+source(here("R", "extension-adjusted-weights.R"))
+opts_chunk$set(message = FALSE, warning = FALSE)
+
+# Output of one labelled run
+fb.read <- function(stem, ext) {
+  file.path(aw.output_dir, paste0(stem, "-", params$label, ext))
+}
+fb.weighting_levels <- c("Equal", "Crude", "Relative", "Adjusted")
+# Split an ensemble's name into its weighting and how it combines quantiles
+fb.label <- function(x) {
+  x |>
+    separate_wider_delim(model, "-", names = c("weighting", "combination")) |>
+    mutate(weighting = factor(str_to_title(weighting), fb.weighting_levels),
+           combination = factor(str_to_title(combination),
+                                c("Median", "Mean")))
+}
+fb.scores <- read_csv(fb.read("scores", ".csv"), show_col_types = FALSE)
+fb.targets <- c("epi_target", "location", "forecast_date", "horizon")
+# Weights, with each model's weight as a multiple of its equal share
+fb.weights <- read_rds(fb.read("weights", ".rds")) |>
+  group_by(across(all_of(c("method", fb.targets)))) |>
+  mutate(n_models = n(), multiple = w * n_models) |>
+  ungroup() |>
+  mutate(weighting = factor(str_to_title(method), fb.weighting_levels[-1]))
+fb.data <- aw_model_data()
+fb.theme <- theme_classic(base_size = 11) +
+  theme(legend.position = "bottom", strip.background = element_blank())
+
+fb.dates <- sort(unique(fb.scores$forecast_date))
+fb.n_targets <- nrow(distinct(fb.scores, across(all_of(fb.targets))))
+fb.n_dates <- length(fb.dates)
+fb.overall <- summarise_adjusted_weights(fb.scores)
+fb.ratio <- function(x) sprintf("%.3f", fb.overall$ratio[fb.overall$model == x])
+```
+
+## What was run
+
+- Hub data from `r format(min(fb.data$forecast_date), "%d %B %Y")`, first six months, with an 8-week burn-in.
+- `r fb.n_dates` forecast dates scored out of sample, `r format(min(fb.dates), "%d %B %Y")` to `r format(max(fb.dates), "%d %B %Y")`.
+- `r format(fb.n_targets, big.mark = ",")` targets (outcome, country, forecast date and horizon), each forecast by all 8 ensembles.
+- `r n_distinct(fb.weights$model)` component models.
+- At each forecast date, weights use only forecasts whose target week had already ended.
+- Scores are LWIS, lower is better. Ratios are to the equal median, so below 1 is better than the equal median.
+- Ratios are point estimates without intervals.
+
+## Ensemble performance
+
+```{r}
+#| label: tbl-overall
+#| tbl-cap: "Mean LWIS of each ensemble, and its ratio to the equal median. Ordered by ratio."
+fb.by_outcome <- summarise_adjusted_weights(fb.scores, by = "epi_target") |>
+  select(model, epi_target, ratio) |>
+  pivot_wider(names_from = epi_target, values_from = ratio)
+fb.overall |>
+  left_join(fb.by_outcome, by = "model") |>
+  fb.label() |>
+  select(weighting, combination, lwis, ratio, Cases, Deaths) |>
+  kable(digits = 3, col.names = c("Weights", "Combination", "Mean LWIS",
+                                  "Ratio, all", "Ratio, cases",
+                                  "Ratio, deaths"))
+```
+
+With adjusted weights, the ratio to the equal median is `r fb.ratio("adjusted-median")` for the weighted median and `r fb.ratio("adjusted-mean")` for the weighted mean.
+The equal mean has a ratio of `r fb.ratio("equal-mean")`.
+
+### By horizon
+
+```{r}
+#| label: fig-horizon
+#| fig-cap: "Ratio of mean LWIS to the equal median, by forecast horizon. Dashed line: equal median. Log scale."
+#| fig-width: 8
+#| fig-height: 5
+# Line chart: weighting by colour, shape and linetype
+fb.plot <- function(x, xvar, xlab) {
+  ggplot(x, aes({{ xvar }}, ratio, colour = weighting, shape = weighting,
+                linetype = weighting)) +
+    geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
+    geom_line() +
+    geom_point(size = 1.8) +
+    facet_grid(epi_target ~ combination) +
+    scale_y_log10() +
+    scale_colour_viridis_d(end = 0.8, drop = TRUE) +
+    labs(x = xlab, y = "LWIS ratio to equal median", colour = "Weights",
+         shape = "Weights", linetype = "Weights") +
+    fb.theme
+}
+summarise_adjusted_weights(fb.scores, by = c("epi_target", "horizon")) |>
+  filter(!startsWith(model, "equal")) |>
+  fb.label() |>
+  fb.plot(horizon, "Forecast horizon (weeks)")
+```
+
+### Over time
+
+```{r}
+#| label: fig-time
+#| fig-cap: "Ratio of mean LWIS to the equal median at each forecast date. Dashed line: equal median. Log scale."
+#| fig-width: 8
+#| fig-height: 5
+summarise_adjusted_weights(fb.scores, by = c("epi_target", "forecast_date")) |>
+  filter(!startsWith(model, "equal")) |>
+  fb.label() |>
+  fb.plot(forecast_date, "Forecast date") +
+  scale_x_date(date_labels = "%b %Y")
+```
+
+## Comparisons between weightings
+
+The test of predictive validity is whether LWIS falls from crude, to pairwise relative, to adjusted weights.
+
+```{r}
+#| label: tbl-comparisons
+#| tbl-cap: "Head-to-head comparisons on the same targets. Ratio: mean LWIS of the first weighting over the second, below 1 if the first is better. Targets better: targets where the first has the lower LWIS, ties excluded. Dates better: forecast dates where the first has the lower mean LWIS."
+fb.compare <- function(first, second, combination) {
+  fb.scores |>
+    filter(model %in% paste(c(first, second), combination, sep = "-")) |>
+    mutate(model = if_else(startsWith(model, first), "a", "b")) |>
+    select(all_of(fb.targets), model, wis) |>
+    pivot_wider(names_from = model, values_from = wis) |>
+    group_by(epi_target) |>
+    summarise(
+      ratio = mean(a) / mean(b),
+      targets = mean(a[abs(a - b) > 1e-12] < b[abs(a - b) > 1e-12]),
+      dates = sum(tapply(a, forecast_date, mean) <
+                    tapply(b, forecast_date, mean)),
+      .groups = "drop"
+    ) |>
+    mutate(comparison = paste(str_to_title(first), "vs", second), combination)
+}
+fb.comparisons <- expand_grid(
+  tibble(first = c("relative", "adjusted", "adjusted"),
+         second = c("crude", "relative", "crude")),
+  combination = c("median", "mean")
+) |>
+  pmap(fb.compare) |>
+  list_rbind()
+fb.comparisons |>
+  arrange(epi_target, desc(combination)) |>
+  transmute(epi_target, combination = str_to_title(combination), comparison,
+            ratio, targets = sprintf("%.0f%%", 100 * targets),
+            dates = paste(dates, "of", fb.n_dates)) |>
+  kable(digits = 3, col.names = c("Outcome", "Combination", "Comparison",
+                                  "Ratio", "Targets better", "Dates better"))
+```
+
+```{r}
+#| label: ordered
+#| include: false
+# Outcome and combination pairs where LWIS falls at both steps
+fb.ordered <- fb.comparisons |>
+  filter(comparison != "Adjusted vs crude") |>
+  group_by(epi_target, combination) |>
+  summarise(ordered = all(ratio < 1), .groups = "drop")
+```
+
+LWIS falls at both steps in `r sum(fb.ordered$ordered)` of the `r nrow(fb.ordered)` pairings of outcome and combination.
+
+## Weights
+
+### Distance from equal weights
+
+```{r}
+#| label: tbl-concentration
+#| tbl-cap: "How concentrated the weights are within a target. Effective models: 1 / sum of squared weights, equal to the number of models when weights are equal. Targets with at least two models."
+fb.concentration <- fb.weights |>
+  filter(n_models > 1) |>
+  group_by(across(all_of(c("weighting", fb.targets)))) |>
+  summarise(n_models = first(n_models), effective = 1 / sum(w^2),
+            top = max(w), .groups = "drop")
+fb.concentration |>
+  group_by(epi_target, weighting) |>
+  summarise(models = median(n_models), effective = median(effective),
+            median_top = median(top), max_top = max(top),
+            .groups = "drop") |>
+  kable(digits = 2, col.names = c("Outcome", "Weights", "Models, median",
+                                  "Effective models, median",
+                                  "Largest weight, median",
+                                  "Largest weight, maximum"))
+```
+
+### By model
+
+```{r}
+#| label: fig-models
+#| fig-cap: "Each model's weight as a multiple of its equal share: geometric mean over the targets it forecast. Dashed line: equal weight. Models ordered by adjusted weight within structure. Log scale."
+#| fig-width: 9
+#| fig-height: 10
+# Dot plot: weighting by colour and shape, structures as row facets
+fb.structures <- distinct(fb.data, model = as.character(Model), Structure)
+fb.model_weights <- fb.weights |>
+  filter(n_models > 1) |>
+  group_by(epi_target, weighting, model) |>
+  summarise(multiple = exp(mean(log(multiple))), .groups = "drop") |>
+  left_join(fb.structures, by = "model") |>
+  mutate(Structure = factor(Structure, structure_levels))
+fb.order <- fb.model_weights |>
+  filter(weighting == "Adjusted") |>
+  group_by(model) |>
+  summarise(m = mean(log(multiple))) |>
+  arrange(m)
+fb.model_weights |>
+  mutate(model = factor(model, fb.order$model)) |>
+  ggplot(aes(multiple, model, colour = weighting, shape = weighting)) +
+  geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_point(size = 2) +
+  facet_grid(Structure ~ epi_target, scales = "free_y", space = "free_y") +
+  scale_x_log10() +
+  scale_colour_viridis_d(end = 0.8) +
+  labs(x = "Weight relative to equal share", y = NULL, colour = "Weights",
+       shape = "Weights") +
+  fb.theme +
+  theme(strip.text.y = element_text(angle = 0),
+        panel.grid.major.y = element_line(colour = "#d4d4d4", linewidth = 0.2))
+```
+
+### By structure
+
+```{r}
+#| label: tbl-structure
+#| tbl-cap: "Share of total weight held by each model structure, averaged over targets. Equal: share of component models."
+fb.share <- fb.weights |>
+  left_join(fb.structures, by = "model") |>
+  mutate(Structure = factor(Structure, structure_levels)) |>
+  group_by(epi_target, weighting) |>
+  mutate(total = n_distinct(paste(location, forecast_date, horizon))) |>
+  group_by(epi_target, Structure, weighting) |>
+  summarise(share = sum(w) / first(total), equal = sum(1 / n_models) / first(total),
+            .groups = "drop")
+fb.share |>
+  pivot_wider(names_from = weighting, values_from = share) |>
+  mutate(across(equal:Adjusted, \(x) sprintf("%.0f%%", 100 * x))) |>
+  kable(col.names = c("Outcome", "Structure", "Equal", "Crude", "Relative",
+                      "Adjusted"))
+```
+
+### Agreement between weightings
+
+```{r}
+#| label: tbl-agreement
+#| tbl-cap: "Kendall's tau between two weightings' ranking of models, at each forecast date. 0: no association, 1: same ranking. Median and range over forecast dates."
+# One value per model and date: its mean log multiple of the equal share
+fb.agree <- fb.weights |>
+  filter(n_models > 1) |>
+  group_by(epi_target, forecast_date, model, method) |>
+  summarise(m = mean(log(multiple)), .groups = "drop") |>
+  pivot_wider(names_from = method, values_from = m) |>
+  group_by(epi_target, forecast_date) |>
+  summarise(`Adjusted and crude` = cor(adjusted, crude, method = "kendall"),
+            `Adjusted and relative` = cor(adjusted, relative,
+                                          method = "kendall"),
+            `Relative and crude` = cor(relative, crude, method = "kendall"),
+            .groups = "drop") |>
+  pivot_longer(-c(epi_target, forecast_date), names_to = "pair",
+               values_to = "tau")
+fb.agree |>
+  group_by(epi_target, pair) |>
+  summarise(median = median(tau), min = min(tau), max = max(tau),
+            .groups = "drop") |>
+  kable(digits = 2, col.names = c("Outcome", "Weightings", "Median tau",
+                                  "Minimum", "Maximum"))
+```
+
+```{r}
+#| label: fallback
+#| include: false
+# Weights given to models with no scored forecast for the outcome yet, where
+# crude and relative weights borrow the adjusted position
+fb.first <- fb.data |>
+  group_by(model = as.character(Model), epi_target) |>
+  summarise(first_end = min(target_end_date), .groups = "drop")
+fb.fallback <- fb.weights |>
+  filter(method == "adjusted") |>
+  left_join(fb.first, by = c("model", "epi_target")) |>
+  summarise(share = mean(is.na(first_end) | first_end >= forecast_date),
+            models = n_distinct(model[is.na(first_end) |
+                                        first_end >= forecast_date]))
+```
+
+Models with no scored forecasts for an outcome take the adjusted fallback in every weighting.
+This applies to `r sprintf("%.1f%%", 100 * fb.fallback$share)` of component forecasts, from `r fb.fallback$models` models.
+
+## Interpretation
+
+<!-- For Kath to write. Prompts:
+- Does the order crude, relative, adjusted hold, and is any step larger than
+  the date-to-date variation in fig-time?
+- Are adjusted weights close enough to equal that little difference was possible?
+- Are any crude weights driven by a model forecasting few, easy targets?
+- Anything here to change before the full run? -->
+
+## Limits of this batch
+
+- It covers `r fb.n_dates` forecast dates and the first summer of the Hub, so it may not represent the full period.
+- Scores from neighbouring dates, horizons and countries are correlated, so the number of targets overstates the evidence.
+- Observations are the final data version, not what was available at each forecast date.
