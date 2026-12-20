@@ -377,6 +377,47 @@ We saw greatest variation between forecast horizons (standard deviation of log e
 Countries differed from each other about as much as individual models did, and more than twice as much as model structures did (`r spread_sd("s(Location)")`, `r spread_sd("Model")` and `r spread_sd("Structure")`).
 
 ```{r}
+#| label: results-variance-shares
+#| include: false
+
+# Shares of variance in log expected LWIS (fig-variance-shares) and the
+# variance partition coefficient for individual models, from
+# variance_shares() in analysis-model.R
+shares <- results$checks$vcomp$shares
+share_pct <- \(component, outcome = "All") {
+  x <- shares$share[shares$component == component & shares$outcome == outcome]
+  stopifnot(length(x) == 1)
+  round(100 * x)
+}
+target_components <- setdiff(variance_share_levels,
+                             c("Individual model", "Model structure",
+                               "Residual"))
+target_pct <- round(100 * sum(shares$share[shares$outcome == "All" &
+                                             shares$component %in%
+                                               target_components]))
+vpc <- tibble::column_to_rownames(results$checks$vcomp$vpc, "outcome")
+vpc_pct <- \(col = "model", outcome = "All") round(100 * vpc[outcome, col], 1)
+```
+
+<!-- Kath to write: share of variance (@fig-variance-shares). Inline values, both outcomes: individual model `r share_pct("Individual model")`%, structure `r share_pct("Model structure")`%, target features together `r target_pct`% (horizon `r share_pct("Horizon")`%, outcome `r share_pct("Outcome")`%, country `r share_pct("Country")`%, forecast week `r share_pct("Forecast week")`%), residual `r share_pct("Residual")`%. VPC (share of variance after accounting for the target that comes from which model made the forecast): `r vpc_pct()`%, `r vpc_pct("model_structure")`% with structure; cases `r vpc_pct(outcome = "Cases")`%, deaths `r vpc_pct(outcome = "Deaths")`%. -->
+
+```{r}
+#| label: fig-variance-shares
+#| fig-cap: >-
+#|   Share of the variance in log expected LWIS from each part of the adjusted model and from the residual, for both outcomes together and for each outcome.
+#|   Each forecast counts equally.
+#|   A part's share is its covariance with the total, divided by the total variance plus the residual variance, so the shares add to 100% while allowing parts to covary.
+#|   With both outcomes, the difference between cases and deaths is a separate part.
+#|   Individual model includes its team and its horizon curve.
+#|   Residual: latent-scale variance of the Tweedie distribution at the mean fitted value.
+#|   Percentages shown for parts of at least 3%.
+#| fig-height: 3.2
+#| fig-width: 9
+
+plot_variance_shares(results)
+```
+
+```{r}
 #| label: fig-covariate-smooths
 #| fig-cap: >-
 #|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
@@ -650,8 +691,7 @@ Every category of model structure included some models that performed better tha
 Models from the same team performed alike, with a within-team correlation of `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five teams that submitted several models (Supplement).
 
 Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-variation B).
-`r rank_summary$n_quartile_changed` of `r rank_summary$n` models (`r round(rank_summary$pct_quartile_changed, 1)`%) changed quartile of the ranking, compared with `r rank_summary$pct_quartile_chance`% expected if the two rankings were unrelated (@fig-model-variation B; Supplement).
-<!-- Kath to write: pairwise relative skill against adjusted ranking (@fig-model-variation B). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_quartile_changed` of `r pairwise_summary$n` changed quartile, `r pairwise_summary$n_quartile_2plus` by two or more; `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
+<!-- Kath to write: pairwise relative skill against adjusted ranking (@fig-model-variation B). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
 
 #### Model diagnostics and sensitivity
 

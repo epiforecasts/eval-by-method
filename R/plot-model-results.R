@@ -226,10 +226,7 @@ rank_models <- function(results, relative = model_relative_lwis(results),
       rank_unadjusted = rank(Unadjusted, ties.method = "first"),
       rank_pairwise = rank(Pairwise, ties.method = "first"),
       rank_adjusted = rank(Adjusted, ties.method = "first"),
-      rank_change = rank_unadjusted - rank_adjusted,
-      quartile_unadjusted = ntile(rank_unadjusted, 4),
-      quartile_pairwise = ntile(rank_pairwise, 4),
-      quartile_adjusted = ntile(rank_adjusted, 4)
+      rank_change = rank_unadjusted - rank_adjusted
     ) |>
     left_join(classification, by = "group")
   if (anonymise) {
@@ -246,8 +243,6 @@ rank_models <- function(results, relative = model_relative_lwis(results),
 
 # Summary statistics comparing two rankings from rank_models() (`from`, `to`:
 # "unadjusted", "pairwise" or "adjusted"), so the text tracks the fit.
-# Quartile changes are set against 75%, the share expected to change quartile
-# if the two rankings were unrelated (1 - 1/4).
 # Kendall's tau is the share of pairs of models that both rankings put in the
 # same order minus the share they put in opposite orders: 0 if the rankings
 # were unrelated, 1 if identical. Its interval comes from the Fisher
@@ -257,8 +252,6 @@ summarise_ranks <- function(ranks, from = "unadjusted", to = "adjusted",
                             top_n = 10) {
   rank_from <- ranks[[paste0("rank_", from)]]
   rank_to <- ranks[[paste0("rank_", to)]]
-  quartile_change <- abs(ranks[[paste0("quartile_", from)]] -
-                           ranks[[paste0("quartile_", to)]])
   stopifnot(!is.null(rank_from), !is.null(rank_to))
   n <- nrow(ranks)
   tau <- cor(rank_from, rank_to, method = "kendall")
@@ -269,53 +262,9 @@ summarise_ranks <- function(ranks, from = "unadjusted", to = "adjusted",
     kendall_ci = tau_ci,
     # kept for the lab-meeting slides
     spearman = cor(rank_from, rank_to, method = "spearman"),
-    n_quartile_changed = sum(quartile_change > 0),
-    pct_quartile_changed = 100 * mean(quartile_change > 0),
-    pct_quartile_chance = 75,
-    n_quartile_2plus = sum(quartile_change >= 2),
     top_n = top_n,
     n_top_both = sum(rank_from <= top_n & rank_to <= top_n)
   )
-}
-
-plot_model_ranks <- function(ranks) {
-  # Unadjusted against adjusted rank. Distance from the diagonal is how far a
-  # model moved once the difficulty of its targets was accounted for; a
-  # scatter avoids the crossing lines of a slope chart at this many models.
-  # Faint lines mark quartile boundaries: points off the diagonal blocks
-  # changed quartile.
-  n_models <- nrow(ranks)
-  quartile_breaks <- n_models / 4 * 1:3 + 0.5
-
-  p <- ggplot(
-    ranks,
-    aes(x = rank_unadjusted, y = rank_adjusted, fill = classification)
-  ) +
-    geom_vline(xintercept = quartile_breaks, colour = "grey85") +
-    geom_hline(yintercept = quartile_breaks, colour = "grey85") +
-    geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
-    geom_point(shape = 21, colour = "white", stroke = 0.3, size = 2.4,
-               alpha = 0.8) +
-    scale_x_continuous(
-      limits = c(1, n_models),
-      breaks = c(1, seq(10, n_models, by = 10))
-    ) +
-    scale_y_continuous(
-      limits = c(1, n_models),
-      breaks = c(1, seq(10, n_models, by = 10))
-    ) +
-    scale_structure("fill") +
-    coord_equal() +
-    labs(
-      x = "Unadjusted rank (1 = best)",
-      y = "Adjusted rank (1 = best)",
-      fill = NULL
-    ) +
-    # five structures do not fit on one row at this panel width
-    guides(fill = guide_legend(nrow = 2)) +
-    theme(legend.position = "bottom", strip.background = element_blank())
-
-  return(p)
 }
 
 # Each model's difference from average, unadjusted and adjusted, as one value
@@ -382,6 +331,44 @@ structure_model_share <- function(results) {
   sd_model <- sd(adjusted$value[adjusted$group_var == "Model"])
   list(sd_structure = sd_structure, sd_model = sd_model,
        share = sd_structure^2 / (sd_structure^2 + sd_model^2))
+}
+
+# Share of the variance in a forecast's log expected LWIS from each component
+# of the adjusted model, plus the residual (variance_shares() in
+# analysis-model.R), one stacked bar for both outcomes together and one per
+# outcome. Forecaster components in blue, target components in grey, residual
+# unfilled; segments of at least `label_min` carry their percentage.
+variance_share_levels <- c("Individual model", "Model structure", "Horizon",
+                           "Outcome", "Country", "Forecast week", "Incidence",
+                           "Growth", "Variant phase", "Residual")
+
+plot_variance_shares <- function(results, label_min = 0.03) {
+  shares <- results$checks$vcomp$shares
+  stopifnot(!is.null(shares),
+            all(shares$component %in% variance_share_levels))
+  fills <- c("Individual model" = "#225ea8", "Model structure" = "#41b6c4",
+             setNames(grey.colors(7, start = 0.45, end = 0.88),
+                      variance_share_levels[3:9]),
+             "Residual" = "white")
+  rows <- c("All" = "Both outcomes", "Cases" = "Cases", "Deaths" = "Deaths")
+  shares |>
+    mutate(component = factor(component, rev(variance_share_levels)),
+           outcome = factor(rows[outcome], rev(rows)),
+           label = if_else(share >= label_min,
+                           paste0(round(100 * share), "%"), "")) |>
+    ggplot(aes(x = share, y = outcome, fill = component)) +
+    geom_col(width = 0.7, colour = "grey40", linewidth = 0.2) +
+    geom_text(aes(label = label), position = position_stack(vjust = 0.5),
+              size = 2.8) +
+    scale_fill_manual(values = fills, breaks = variance_share_levels,
+                      name = NULL) +
+    scale_x_continuous(labels = scales::label_percent(), expand = c(0, 0),
+                       breaks = seq(0, 1, 0.25)) +
+    labs(x = "Share of variance in log expected LWIS", y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(legend.position = "bottom",
+          plot.margin = margin(5.5, 15, 5.5, 5.5)) +
+    guides(fill = guide_legend(nrow = 2))
 }
 
 # Performance by structure in three steps: raw scores (A), the adjusted effect
