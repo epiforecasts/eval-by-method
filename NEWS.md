@@ -11,6 +11,11 @@ Newest first.
 - States the sum-to-zero constraint on the structure-by-outcome effects within each outcome, and the pooled structure effect as the mean of its two outcome effects.
 - Corrects the reading of the outcome coefficient: with separate incidence and growth smooths per outcome, it does not compare the outcomes at an equal incidence.
 - Notation only; no refit.
+## Unreleased: remove stale submission renders
+
+`submission/drafts/`, `submission/pdf/`, `submission/development-since-first-submission.md`
+
+- Removed out-of-date drafts and PDF/Word renders; the current manuscript and supplement are on the website.
 
 ## Unreleased: correlation across forecast horizons
 
