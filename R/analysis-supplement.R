@@ -159,7 +159,7 @@ print_table1 <- function(scores, caption = NULL) {
     select(-group) |>
     rename(" " = Variable) |>
     kable(
-      col.names = c(" ", rep("Models (%)", length(epi_targets) + 1), "Participation (%)"),
+      col.names = c(" ", rep("Models (%)", length(epi_targets) + 1), "Targets forecast (%)"),
       align = c("l", rep("r", length(epi_targets) + 1), "r")
     ) |>
     pack_rows(index = c(
@@ -235,8 +235,8 @@ residual_clustering <- function(fit_obs, cols) {
 # Groupings of forecasts reported in the text and tbl-supp-clustering
 clustering_groups <- list(
   "Target week" = c("epi_target", "Location", "target_end_date"),
-  "Forecast origin" = c("epi_target", "Location", "forecast_date"),
-  "Forecast origin and horizon" =
+  "Forecast week" = c("epi_target", "Location", "forecast_date"),
+  "Forecast week and horizon" =
     c("epi_target", "Location", "forecast_date", "Horizon"),
   "Trajectory" = c("epi_target", "Location", "forecast_date", "Model"),
   "Model" = "Model"

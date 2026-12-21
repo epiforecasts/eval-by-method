@@ -3,21 +3,21 @@
 # Unit: one submitted forecast. Two processes, neither causing the other, meet
 # at the score (LWIS), which is a function of the forecast and the target data:
 #
-# - Forecasting: Forecast producer -> Model structure -> Forecast, and
-#   Forecast producer -> Forecasting process -> Forecast.
+# - Forecasting: Participant -> Model structure -> Forecast, and
+#   Participant -> Forecasting process -> Forecast.
 # - Epidemic and observation: Epidemic dynamics -> Observation process ->
 #   Target data.
 #
-# Selection: each producer chose its forecast targets (country, horizon,
-# outcome, forecast date), and each target has its own epidemic. Participation
+# Selection: each participant chose their forecast targets (country, horizon,
+# outcome, forecast week), and each target has its own epidemic. Participation
 # over time differed by structure (Supplement, covariate balance). So Model
-# structure <- Forecast producer -> Forecast target -> Epidemic dynamics -> ...
+# structure <- Participant -> Forecast target -> Epidemic dynamics -> ...
 # -> performance links structure to how hard its targets were. Adjusting for
 # the forecast target closes this path. The model adjusts for each part of the
 # target additively (country, horizon, outcome, forecast week by outcome), not
 # for their combinations.
 #
-# Proxies: target characteristics (incidence, growth, variant phase) are read
+# Proxies: observed epidemic conditions (incidence, growth, variant phase) are read
 # from the observation process in the week ending eight days before the forecast
 # date. They measure the epidemic dynamics of each target, so they act as
 # proxies for target difficulty, which may reduce bias left by the additive
@@ -25,22 +25,23 @@
 #
 # Forecasting process: what an individual model does beyond its structure. The
 # individual-model term pools these differences and assumes they are unrelated
-# to structure. A producer's skill and capacity affect both, so
-# Model structure <- Forecast producer -> Forecasting process -> Forecast stays
+# to structure. A participant's capacity or experience may affect both, so
+# Model structure <- Participant -> Forecasting process -> Forecast stays
 # open, and adjustmentSets() returns none.
 #
-# Team: a forecast producer is a team. The model has a random effect for team,
-# but the producer stays latent and unadjusted here. Structure is constant
-# within almost every team, so there is next to no contrast of structures
-# within a team from which to adjust for it (a positivity problem). The random
-# effect models the clustering of a team's models, and assumes that team
-# effects are unrelated to structure, as the individual-model term does.
+# Participant: an individual or team (`Team` in the data). The model has a random
+# effect for participant, but the participant stays latent and unadjusted here.
+# Structure is constant for almost every participant, so there is next to no
+# contrast of structures within a participant from which to adjust for it (a
+# positivity problem). The random effect models the clustering of a
+# participant's models, and assumes that participant effects are unrelated to
+# structure, as the individual-model term does.
 #
 # Not drawn, assumed absent:
 # - Epidemic dynamics -> Forecast target: targets were not chosen for their
 #   incidence, growth or variant, or for recent performance.
 # - Forecast target -> Forecast (horizon widens the forecast) and
-#   Forecast target -> Target characteristics (outcome picks the series,
+#   Forecast target -> Observed epidemic conditions (outcome picks the series,
 #   country the population):
 #   both closed by adjusting for the forecast target.
 #
@@ -52,12 +53,12 @@ library(ggforce)
 library(dplyr)
 
 # Positions: forecasting on the top row, epidemic and observation on the
-# bottom row; the latent forecasting process above and the measured target
-# characteristics below mirror each other.
+# bottom row; the latent forecasting process above and the observed epidemic
+# conditions below mirror each other.
 # dagitty's y axis points down.
 dag <- dagitty('
 dag {
-"Forecast producer" [latent,pos="0,0"]
+"Participant" [latent,pos="0,0"]
 "Model structure" [exposure,pos="2.8,0"]
 Forecast [pos="5.6,0"]
 "Forecast performance" [outcome,pos="8.4,0"]
@@ -66,35 +67,35 @@ Forecast [pos="5.6,0"]
 "Epidemic dynamics" [latent,pos="2.8,2"]
 "Observation process" [latent,pos="5.6,2"]
 "Target data" [pos="8.4,2"]
-"Target characteristics" [adjusted,pos="4.2,3.25"]
-"Forecast producer" -> "Model structure"
-"Forecast producer" -> "Forecasting process"
-"Forecast producer" -> "Forecast target"
+"Observed epidemic conditions" [adjusted,pos="4.2,3.25"]
+"Participant" -> "Model structure"
+"Participant" -> "Forecasting process"
+"Participant" -> "Forecast target"
 "Model structure" -> Forecast
 "Forecasting process" -> Forecast
 Forecast -> "Forecast performance"
 "Forecast target" -> "Epidemic dynamics"
 "Epidemic dynamics" -> "Observation process"
-"Epidemic dynamics" -> "Target characteristics"
-"Observation process" -> "Target characteristics"
+"Epidemic dynamics" -> "Observed epidemic conditions"
+"Observation process" -> "Observed epidemic conditions"
 "Observation process" -> "Target data"
 "Target data" -> "Forecast performance"
 }
 ')
 
-# adjustmentSets(dag) is empty: Producer -> Forecasting process cannot be
-# blocked. Given the forecast target, target characteristics are d-separated from
-# structure: dseparated(dag, "Target characteristics", "Model structure",
+# adjustmentSets(dag) is empty: Participant -> Forecasting process cannot be
+# blocked. Given the forecast target, observed epidemic conditions are d-separated from
+# structure: dseparated(dag, "Observed epidemic conditions", "Model structure",
 # "Forecast target") is TRUE.
 
 dag_roles <- c(
   "Model structure" = "Exposure",
   "Forecast performance" = "Outcome",
   "Forecast target" = "Adjusted for confounding",
-  "Target characteristics" = "Adjusted as proxy",
+  "Observed epidemic conditions" = "Adjusted as proxy",
   "Forecast" = "Observed",
   "Target data" = "Observed",
-  "Forecast producer" = "Latent",
+  "Participant" = "Latent",
   "Forecasting process" = "Latent",
   "Epidemic dynamics" = "Latent",
   "Observation process" = "Latent"
@@ -104,11 +105,11 @@ role_levels <- c("Exposure", "Outcome", "Adjusted for confounding",
 dag_labels <- c(
   "Model structure" = "Model structure",
   "Forecast performance" = "Forecast performance\n(LWIS)",
-  "Forecast target" = "Forecast target\n(country, horizon,\noutcome, forecast date)",
-  "Target characteristics" = "Target characteristics\n(incidence, growth,\nvariant phase)",
+  "Forecast target" = "Forecast target\n(country, horizon,\noutcome, forecast week)",
+  "Observed epidemic conditions" = "Observed epidemic\nconditions (incidence,\ngrowth, variant phase)",
   "Forecast" = "Forecast",
   "Target data" = "Target data",
-  "Forecast producer" = "Forecast producer\n(team)",
+  "Participant" = "Participant",
   "Forecasting process" = "Forecasting process",
   "Epidemic dynamics" = "Epidemic dynamics",
   "Observation process" = "Observation process"

@@ -946,7 +946,7 @@ plot_relative_wis <- function(comparison) {
     scale_x_continuous(breaks = log(ratio_breaks), labels = ratio_breaks) +
     scale_y_log10() +
     facet_grid(scores ~ gamm, scales = "free") +
-    labs(x = "Relative WIS, scaled to the baseline (log axis)",
+    labs(x = "Pairwise relative skill, scaled to the baseline (log axis)",
          y = "GAMM performance ratio (log axis)", fill = NULL) +
     theme(legend.position = "bottom", strip.background = element_blank())
 }

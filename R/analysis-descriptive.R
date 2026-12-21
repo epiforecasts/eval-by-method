@@ -207,8 +207,8 @@ print_table_progression <- function(progression) {
   progression |>
     transmute(
       `Model structure` = Structure,
-      `Models (teams)` = paste0(models, " (", teams, ")"),
-      Crude = fmt(crude),
+      `Models (participants)` = paste0(models, " (", teams, ")"),
+      Unadjusted = fmt(crude),
       `Pairwise relative skill` = fmt(pairwise),
       `Target difficulty` = fmt(difficulty),
       `Adjusted (95% CI)` = sprintf("%.2f (%.2f, %.2f)", adjusted, lower, upper)

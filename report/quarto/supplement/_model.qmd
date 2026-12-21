@@ -10,10 +10,10 @@ The second substantially revised the aim and scope:
 ## Covariate selection
 
 We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1).
-The joint model adjusts for:
+The adjusted model accounts for:
 
 - Target features: `EpiTarget`, `ForecastWeek`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
-- Individual model and team, as clustering terms: `Model`, `Team`
+- Individual model and participant, as clustering terms: `Model`, `Team`
 
 ### Interactions
 
@@ -22,14 +22,14 @@ The joint model adjusts for:
 - Outcome: We give a random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`.
   This lets a model perform differently for cases and deaths.
 
-### Team
+### Participant
 
-Models from one team share code, data and people, so we include a random effect for team, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` teams.
-Team is the part of a model's name before the hyphen, with MUNI and MUNI_DMS as one team.
-Team and model effects can be told apart only within the five teams that submitted several models (16 models).
+Models from one participant share code, data and people, so we include a random effect for participant, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` participants.
+`Team` identifies the participant, as the part of a model's name before the hyphen, with MUNI and MUNI_DMS as one participant.
+Participant and model effects can be told apart only within the five participants that submitted several models (16 models).
 Elsewhere the data hold only their sum, so we report each model's effect as the sum of the two.
-We fitted one effect per team rather than one per team and outcome, because five teams are too few to estimate how teams differ between outcomes.
-Structure is constant within most teams, so this term accounts for clustering and not for confounding by team characteristics.
+We fitted one effect per participant rather than one per participant and outcome, because five participants are too few to estimate how participants differ between outcomes.
+Structure is constant within most participants, so this term accounts for clustering and not for confounding by participant characteristics.
 
 ### Model structure as a fixed effect
 
@@ -65,11 +65,11 @@ forecast_week_rho <- with(forecast_week_wide,
 ```
 
 The model has a random effect for each forecast week and outcome, `s(ForecastWeek, Epi_target, bs = "re")`: one effect for each of `r nrow(results$forecast_week)` weeks and outcomes, shared by all countries.
-Teams chose when to forecast and structures forecast at different times (covariate balance table), so this compares forecasts made in the same week.
+Participants chose when to forecast and structures forecast at different times (covariate balance table), so this compares forecasts made in the same week.
 We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome so that cases and deaths could each vary from week to week (the fitted weekly effects correlated at `r sprintf("%.2f", forecast_week_rho)` between outcomes).
 The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimates](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
 
-We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, plus its team's effect (so no model is judged on horizons or outcomes it did not forecast).
+We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, plus its participant's effect (so no model is judged on horizons or outcomes it did not forecast).
 The same effect at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
 
 See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
@@ -103,9 +103,9 @@ Fitting to a Gamma requires adding a constant to every score, which displaces th
 ```{r}
 #| label: tbl-supp-family-comparison
 #| tbl-cap: >-
-#|   Comparison of error families for the joint model on the log scale.
+#|   Comparison of error families for the adjusted model on the log scale.
 #|   Skew and kurtosis are of the deviance residuals for comparison between family.
-#|   Lower absolute skew and kurtosis indicate a distributional assumption better matched to the outcome.
+#|   Lower absolute skew and kurtosis indicate a distributional assumption better matched to the scores.
 #|   Tweedie is the family used in the primary model, fitted without the 1e-7 constant used here (see below).
 
 read_csv(here("output", "diagnostics", "fit-summary.csv"),
@@ -330,14 +330,14 @@ tribble(
 ```
 
 Our approach treats forecasts as independent given the covariates.
-However, forecasts of the same target week share a residual, as do forecasts made from the same origin, and the horizons of each model's forecast trajectory (@tbl-supp-clustering).
+However, forecasts of the same target week share a residual, as do forecasts made in the same week, and the horizons of each model's forecast trajectory (@tbl-supp-clustering).
 This gives an effective sample much smaller than the `r format(nrow(results$data), big.mark = ",")` forecasts, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
 
 ```{r}
 #| label: tbl-supp-clustering
 #| tbl-cap: >-
 #|   Share of the variance of the quantile residuals lying between groups of forecasts, against the share expected by chance with that many groups, (groups - 1) / (forecasts - 1).
-#|   Target week is outcome, location and target date; forecast origin is outcome, location and forecast date; trajectory is one model's forecasts across horizons from one forecast origin.
+#|   Target week is outcome, country and target date; forecast week is outcome, country and forecast date; trajectory is one model's forecasts across horizons from one forecast week.
 
 purrr::imap(clustering_groups, \(cols, name) {
   residual_clustering(fit_obs, cols) |>

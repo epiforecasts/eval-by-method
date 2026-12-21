@@ -3,6 +3,30 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: consistent terms for participants, targets and forecasts
+
+`report/quarto/_*.qmd`, `report/quarto/supplement/`, `R/dag-check.R`, `R/analysis-descriptive.R`, `R/analysis-supplement.R`, `R/plot-model-results.R`, `CLAUDE.md`
+
+No change to the analysis. One term for each concept:
+
+| Term | Meaning | Replaces |
+|---|---|---|
+| Participant | The individual or team submitting one or more models to the Hub. The data and code keep `Team` | team, modelling team, forecast producer |
+| Forecaster | Anyone who forecasts, in general statements only | |
+| Forecast target | One combination of country, outcome, forecast week and horizon | |
+| Forecast week | The week a forecast was made, now defined in Methods | forecast origin |
+| Epidemic conditions | Incidence, growth and variant phase; "observed epidemic conditions" in the DAG | target characteristics, time-varying factors |
+| Target features | The forecast target and its epidemic conditions | |
+| Forecast | One model's submission for one target | prediction |
+| Forecast trajectory | One model's forecasts across horizons | |
+| Adjusted model | The regression with all terms | joint model, fully adjusted model |
+| Unadjusted | Mean LWIS, or a regression with a single covariate | crude |
+| Pairwise relative skill | | relative WIS |
+
+- The participation percentage per model is now "Targets forecast (%)".
+- Caption of the between-model variation figure lists the three rankings shown (unadjusted, pairwise, adjusted).
+- Abstract: "associated more with" in place of "driven by". One escaped citation fixed in the Background.
+
 ## Unreleased: "multilevel" as the term for the model
 
 `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`
