@@ -23,16 +23,12 @@ walk(c("case", "death"), \(target) {
     by = c("location", "target_end_date")
   )
 
-  # Population normalisation
-  forecasts <- forecasts |>
-    mutate(
-      observed = observed / pop * 100000,
-      prediction = prediction / pop * 100000
-    )
-
   # Score forecasts on natural and log scales -----
-  # +1 offset maps zeros to log(1) = 0. Values are non-negative: observed <0
-  # is set to NA upstream (utils-data.R), and predictions have no negatives.
+  # Log scale: weekly counts + 1 (Bosse et al. 2023). The offset maps zeros to
+  # log(1) = 0 and is small next to most counts. On rates per 100,000 the same
+  # +1 would stand for population / 100,000 counts, large next to most deaths.
+  # Values are non-negative: observed <0 is set to NA upstream (utils-data.R),
+  # and predictions have no negatives.
   log_forecasts <- forecasts |>
     mutate(
       scale = "log",
@@ -40,8 +36,16 @@ walk(c("case", "death"), \(target) {
       prediction = log(prediction + 1)
     )
 
-  scores <- forecasts |>
-    mutate(scale = "natural") |>
+  # Natural scale: per 100,000 population, so that large countries do not
+  # dominate the scores
+  natural_forecasts <- forecasts |>
+    mutate(
+      scale = "natural",
+      observed = observed / pop * 100000,
+      prediction = prediction / pop * 100000
+    )
+
+  scores <- natural_forecasts |>
     # add version for the log transformations
     rbind(log_forecasts) |>
     mutate(quantile = round(quantile, 3)) |>

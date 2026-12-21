@@ -17,9 +17,9 @@ We scored against observed data with the weighted interval score of log-transfor
 We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model.
 We adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
 
-We found performance was associated more with features of the forecast target, such as its horizon, country and forecast week, than with model structure.
-Adjustment removed the disadvantage of statistical models (LWIS ratio 1.19 before adjustment, 0.95 after) and weakened the advantage of judgement and agent-based models.
-After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.20, 95% CI 1.03 to 1.39); the other four had ratios of 0.93 to 0.98, all intervals spanning 1.
+We found performance was associated more with features of the forecast target, such as its horizon and forecast week, than with model structure.
+Adjustment removed the disadvantage of statistical models (LWIS ratio 1.22 before adjustment, 0.95 after) and weakened the advantage of judgement and agent-based models.
+After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.23, 95% CI 1.03 to 1.45); the other four had ratios of 0.92 to 0.98, all intervals spanning 1.
 Our approach could not explain substantial remaining variation between individual models.
 
 Forecast Hubs show variation in epidemiological forecast performance, but without clearer recording of forecasting methods, current Hub data do not record sufficient data on individual forecasting methods to learn about shared methodological choices.
@@ -32,7 +32,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
 ### Core Analysis Scripts (R/)
 
 - **process-score.R**: Computes forecast scores using the `scoringutils` package
-  - Scores forecasts on both natural and log scales
+  - Scores forecasts on both natural and log scales: log on weekly counts (log(count + 1)), natural per 100,000 population
   - Calculates weighted interval scores (WIS)
   - Outputs: `data/scores-raw-{case|death}.csv`
 
@@ -43,7 +43,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
   - `observed_covariates()`: weekly incidence, trend, growth and variant phase per outcome and location, missing weeks left missing; `process_data()` joins it to each forecast
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
-  - Models WIS adjusting for: incidence per 100,000 (log(x + 1), scaled in `model_data()`; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect), team (random effect; `model_team()` in `process-data.R`)
+  - Models WIS adjusting for: incidence (set in `model_data()` to follow the scores: log(count + 1) on the log fit, per 100,000 on the natural fit; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect), team (random effect; `model_team()` in `process-data.R`)
   - Team and model effects are separable only in the five teams with several models, so every model effect is reported as model + team (`model_horizon_effects()`); the team term is reported only as the within-team correlation (`results$checks$vcomp$team`, from `within_team_correlation()`). `results$team` is for checks, not for tables or figures
   - Excludes the Hub ensemble and the Hub baseline (`is_hub_model()` in `process-data.R`); the baseline's scores stay in `data/scores-raw-*.csv` as the reference for relative skill
   - Isolates the impact of model structure as a fixed effect, `Structure * Epi_target`, sum-to-zero coded in `fit_wis()`: each structure is a contrast to the unweighted average of the five, the pooled effect is the equal average of its two outcomes, and intervals come from `vcov()` (`structure_target_effects()`, `structure_pooled_effects()` in `R/utils-effects.R`). The random-effect version is the `structure-random` sensitivity row. The unadjusted structure effect is the univariate fixed effect `wis ~ Structure`, coded the same way (`structure_unadjusted_effects()`). Single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
@@ -74,6 +74,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
 - **check-low-count.R**: Primary refitted without forecasts whose covariate week had fewer than 10 counts, where the Tweedie fits worst (`drop_low_count()`)
 - **check-covariates.R**: Primary refitted with the two viable alternatives to the structure term: one structure effect instead of structure by outcome, and the random-effect structure term. Other earlier choices (single or multi-country, categorical trend, no variant phase, no model-by-outcome term, separate per-model horizon curves) are not refitted; reasons in `tbl-supp-covariate-choices`. Joint model only; compact caches in `output/sensitivity/covariates/<label>.rds`, reused when formula and n match
 - **run-refits.R**: Runs the primary and every cited sensitivity fit in one detached, resumable batch
+- **compare-log-scale.R**: Primary against two fits on rates per 100,000 (log(rate + 1), the primary until December 2026, and log(rate + 0.01)); writes `output/sensitivity/log-offset/comparison.csv` and curves. The two earlier fits are local inputs, see the script header
 - **check-covariate-date.R**: Primary (covariates a week before the forecast date) against covariates in the target week. The target-date fit is archived in `output/sensitivity/covariate-date/target/<scale>/` (`fit_target_date()` refits it); writes covariate agreement and effects comparisons
 - **check-horizon-spec.R** / **check-horizon-spec.qmd**: Sensitivity to the model-by-horizon specification (reduced model, six specifications; cached fits in `output/sensitivity/horizon-spec/`)
 - **model-building.qmd**: Notebook documenting model specifications tried

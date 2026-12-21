@@ -72,8 +72,8 @@ m.formula_joint <- wis ~
 # adjusted for directly, as a fourth part of the forecast target with country,
 # horizon and outcome. One effect per week and outcome, shared across countries:
 # weeks are treated as unrelated, so there is no basis size to choose, and the
-# cases and deaths effects are separate because their leftover weekly variation
-# barely correlates. Kept out of `effects`; saved as `forecast_week`.
+# cases and deaths effects are separate so that each outcome can vary from week
+# to week. Kept out of `effects`; saved as `forecast_week`.
 # = Note on the team term:
 # Models from one team are clustered, as patients are within a GP practice.
 # Team and model effects can only be told apart within teams that submitted
@@ -141,21 +141,21 @@ model_data <- function(scoring_scale = "log",
     mutate(Epi_target = as.factor(epi_target),
            ForecastWeek = as.factor(forecast_date),
            Team = as.factor(model_team(Model)))
-  # Incidence per 100,000 population, the units the scores are on
-  # (process-score.R). Count keeps the raw weekly count for count-based
-  # filters (drop_low_count()). Growth stays on counts: population cancels
-  # in its ratio, apart from the +1 offset
+  # Incidence follows the units the scores are on (process-score.R):
+  # log(count + 1) on the log scale, per 100,000 population on the natural
+  # scale. Count keeps the raw weekly count for count-based filters
+  # (drop_low_count()). Growth is the change in log(count + 1) on both scales
   populations <- read_csv(here("data", "populations.csv"), show_col_types = FALSE)
   # lookup rather than join, so Location stays a factor
   m.data <- m.data |>
     mutate(population = populations$population[match(as.character(Location),
                                               populations$location)],
-           Count = Incidence,
-           Incidence = Incidence / population * 1e5)
-  stopifnot(!anyNA(m.data$Incidence))
-  # log-transform incidence if scoring on log scale, with the scores' +1 offset
+           Count = Incidence)
+  stopifnot(!anyNA(m.data$population))
   if (scoring_scale == "log") {
-    m.data <- mutate(m.data, Incidence = log(Incidence + 1))
+    m.data <- mutate(m.data, Incidence = log(Count + 1))
+  } else {
+    m.data <- mutate(m.data, Incidence = Count / population * 1e5)
   }
   m.data
 }

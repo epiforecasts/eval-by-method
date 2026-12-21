@@ -15,12 +15,12 @@ Full eligibility and a STROBE flow diagram are given in the Supplement.
 ##### Forecast scoring
 
 We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], the data the Hub specified to teams for evaluation, converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
-Before evaluation, we normalised forecasts and observations to incidence per 100,000 population and log-transformed both.
+Before evaluation, we log-transformed weekly counts of both forecasts and observations, after adding one to allow for zeros [@bosse2023].
 This supports comparability across varying population sizes with varying magnitude of incidence across locations and over time.
 The log-transform can also be read as evaluating prediction of the growth rate [@bosse2023].
 
 We scored forecasts with the weighted interval score (WIS), a proper scoring rule and generalisation of the continuous ranked probability score, reflecting a forecast's dispersion, overprediction and underprediction [@bracher2021; @gneiting2007].
-We report this log-transformed data evaluated with the WIS as the LWIS, and separately report results from the natural-scale WIS in the Supplement.
+We report this log-transformed data evaluated with the WIS as the LWIS, and separately report results from the natural-scale WIS, on incidence per 100,000 population, in the Supplement.
 
 ##### Classification of model structure
 
@@ -78,7 +78,7 @@ We also included a random effect for target country, to account for residual pop
 Teams also chose when to forecast, and model structures forecast at different times (@fig-participation-time).
 We included a random effect for each forecast week and outcome, shared by all countries, so that comparisons between model structures are not driven by when each structure forecast.
 We then considered observable time-varying factors associated with transmission dynamics.
-We included incidence per 100,000 population; the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
+We included incidence (weekly count, on the same log scale as the scores); the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
 We measured time-varying factors (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
 This accounted for information available to teams as they produced predictions, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
 We chose covariates a priori from assumed causes of target difficulty (@fig-dag), rather than by model selection.

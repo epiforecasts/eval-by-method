@@ -8,7 +8,7 @@ Run in this order to reproduce the analysis:
 
 | Script | Purpose | Inputs | Outputs |
 |---|---|---|---|
-| `process-score.R` | Score forecasts using WIS on natural and log scales; normalises predictions and observations to per-100,000 population | `data/covid19-forecast-hub-europe.parquet`, `data/observed-*.csv`, `data/populations.csv` | `data/scores-raw-case.csv`, `data/scores-raw-death.csv` |
+| `process-score.R` | Score forecasts using WIS on natural and log scales; log scale on weekly counts + 1, natural scale per 100,000 population | `data/covid19-forecast-hub-europe.parquet`, `data/observed-*.csv`, `data/populations.csv` | `data/scores-raw-case.csv`, `data/scores-raw-death.csv` |
 | `process-data.R` | Join scores with covariates (model classification, variant phase, observed incidence, trend) into a single analysis-ready dataframe | `data/scores-raw-*.csv`, `data/observed-*.csv`, `data/model-classification.csv` | In-memory dataframe via `process_data()` |
 | `analysis-descriptive.R` | Descriptive summaries: bootstrap confidence intervals, publication-ready Table 1, score distribution ridge plots, time-series plots | `process_data()` output | Plot and table objects |
 | `analysis-model.R` | Fit GAMM to WIS isolating effects of model structure (`Structure`) and geographic scope (`CountryTargets`) after adjusting for confounders | `process_data()` output | Per scale, under `output/{log,log-resp,natural}/`: `results.rds`, `fit_obs.rds`, diagnostic plots |

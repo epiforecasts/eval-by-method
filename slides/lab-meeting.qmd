@@ -196,7 +196,7 @@ Every score is a prediction meeting a target, with variation on both sides:
 - Teams choose which targets to forecast
 - European COVID-19 Forecast Hub, March 2021 to March 2023
 
-`r n_models` models, 32 countries, 2 outcomes, `r format(n_forecasts, big.mark = ",")` forecasts, scored with the weighted interval score on log counts per 100,000 (LWIS).
+`r n_models` models, 32 countries, 2 outcomes, `r format(n_forecasts, big.mark = ",")` forecasts, scored with the weighted interval score on log weekly counts (LWIS).
 :::::
 ::::: {.column width="60%"}
 ![](img/hub-relwis.png){fig-alt="Boxplots of relative WIS across models for each of 32 countries, cases and deaths, with the ensemble marked"}
@@ -221,7 +221,7 @@ plot_error_vs_obs_bands(scores)
 ```
 
 Crude performance shows one consistent thing: the target and the horizon matter.
-Deaths score better than cases on the log scale, and every outcome gets worse further ahead.
+Deaths score better than cases on average on the log scale, and both outcomes get worse further ahead.
 
 ## Approaches to controlling variation in comparative forecast evaluation {.smaller}
 
@@ -359,7 +359,7 @@ eff |>
 ```
 
 Unadjusted, judgement looks `r round((1 - unadj("Judgement")) * 100)`% better than average.
-Adjusted, every structure sits between `r sprintf("%.2f", adj_range[1])` and `r sprintf("%.2f", adj_range[2])`, all intervals spanning 1.
+Adjusted, every structure sits between `r sprintf("%.2f", adj_range[1])` and `r sprintf("%.2f", adj_range[2])`; only the semi-mechanistic interval excludes 1.
 
 ::: notes
 Judgement and agent-based are `r n_rare` of `r n_models` models and under 5% of forecasts.
@@ -542,13 +542,13 @@ Hubs are built to produce a good ensemble, but not to explain individual perform
   | Check                                                    | Structure effect                                                        |
   | ---                                                      | ---                                                                     |
   | Natural-scale WIS instead of log                         | No material change                                                      |
-  | Raw counts instead of per 100,000                        | Near-zero impact on scores or fit                                       |
+  | Per 100,000 instead of counts on the log scale           | No material change; deaths vs cases depends on the offset               |
   | Covariate sets (with and without variant phase, outcome) | No material change                                                      |
   | Link function                                            | No material change                                                      |
   | Gaussian or Gamma instead of Tweedie                     | By-outcome estimates shift; under Gaussian every interval still spans 1 |
 
 ::: {.fragment}
-No specification made any model structure clearly different from the average.
+On both scales, only semi-mechanistic models were clearly different from the average.
 :::
 
 ## Summary
@@ -570,7 +570,7 @@ No specification made any model structure clearly different from the average.
 [Theory 3]{.tag} Regression uses every forecast, with target and forecaster terms side by side
 :::::
 ::::: {.step .data}
-[Data 3]{.tag} No structure beats average; trend and variant shift scores about 20%; ranks move (ρ `r sprintf("%.2f", rank_summary$spearman)`)
+[Data 3]{.tag} No structure clearly beats average; ranks move (ρ `r sprintf("%.2f", rank_summary$spearman)`)
 :::::
 ::::: {.step .theory}
 [Theory 4]{.tag} Hubs lack the metadata, sampling and estimand this question needs

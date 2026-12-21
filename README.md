@@ -27,9 +27,9 @@ We scored against observed data with the weighted interval score of log-transfor
 We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model.
 We adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
 
-We found performance was associated more with features of the forecast target, such as its horizon, country and forecast week, than with model structure.
-Adjustment removed the disadvantage of statistical models (LWIS ratio 1.19 before adjustment, 0.95 after) and weakened the advantage of judgement and agent-based models.
-After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.20, 95% CI 1.03 to 1.39); the other four had ratios of 0.93 to 0.98, all intervals spanning 1.
+We found performance was associated more with features of the forecast target, such as its horizon and forecast week, than with model structure.
+Adjustment removed the disadvantage of statistical models (LWIS ratio 1.22 before adjustment, 0.95 after) and weakened the advantage of judgement and agent-based models.
+After adjustment, only semi-mechanistic models were clearly different from the average of the five model structures, with poorer performance in our sample (ratio 1.23, 95% CI 1.03 to 1.45); the other four had ratios of 0.92 to 0.98, all intervals spanning 1.
 Our approach could not explain substantial remaining variation between individual models.
 
 Forecast Hubs show variation in epidemiological forecast performance, but without clearer recording of forecasting methods, current Hub data do not record sufficient data on individual forecasting methods to learn about shared methodological choices.
