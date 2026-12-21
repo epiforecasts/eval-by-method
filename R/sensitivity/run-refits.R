@@ -5,9 +5,15 @@
 # error families, covariates at the target week, excluding the forecasts
 # around Hub data anomalies or with fewer than 10 counts in the covariate week,
 # and the two viable alternatives to the structure term (check-covariates.R).
+# Also the outputs read from the primary log fit: term spread, the change in
+# between-model variance (PCV), and the horizon specifications.
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.
+#
+# REFITS_ONLY, a comma-separated list of step names, runs only those steps, e.g.
+#   REFITS_ONLY=primary-log,term-spread,pcv Rscript R/sensitivity/run-refits.R
+# Steps left out get no marker, so a later run without it does the rest.
 #
 # Run detached:
 #   nohup caffeinate -is Rscript R/sensitivity/run-refits.R \
@@ -17,7 +23,25 @@ library(here)
 done_dir <- here("output", "sensitivity", "refits-done")
 dir.create(done_dir, recursive = TRUE, showWarnings = FALSE)
 
+steps <- c("primary-log", "primary-natural", "term-spread", "pcv", "family",
+           "covariate-date", "anomalies", "low-count", "covariates",
+           "horizon-spec")
+only <- strsplit(Sys.getenv("REFITS_ONLY"), ",", fixed = TRUE)[[1]]
+stopifnot(all(only %in% steps))
+
+# Run a script that only acts when it is the top-level script, in its own
+# process; stop if it fails
+run_script <- function(...) {
+  status <- system2(file.path(R.home("bin"), "Rscript"), shQuote(here(...)))
+  if (status != 0) stop("failed: ", file.path(...))
+}
+
 step <- function(name, expr) {
+  stopifnot(name %in% steps)
+  if (length(only) > 0 && !name %in% only) {
+    message("== not selected ", name)
+    return(invisible())
+  }
   marker <- file.path(done_dir, name)
   if (file.exists(marker)) {
     message("== skip ", name, " (done ", readLines(marker), ")")
@@ -37,6 +61,10 @@ step("primary-log", model_wis(scoring_scale = "log",
 step("primary-natural", model_wis(scoring_scale = "natural",
                                   output_dir = here("output", "natural"),
                                   spec_label = "primary"))
+
+# Both read output/log/fit.rds and results.rds from primary-log
+step("term-spread", run_script("R", "term-spread-draws.R"))
+step("pcv", run_script("R", "model-variance-pcv.R"))
 
 step("family", {
   source(here("R", "sensitivity", "check-family.R"))
@@ -67,6 +95,11 @@ step("low-count", {
 step("covariates", {
   source(here("R", "sensitivity", "check-covariates.R"))
   check_covariates()
+})
+
+step("horizon-spec", {
+  source(here("R", "sensitivity", "check-horizon-spec.R"))
+  fit_horizon_specs()
 })
 
 message("== all steps finished ", format(Sys.time()))

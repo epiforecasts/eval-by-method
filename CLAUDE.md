@@ -32,7 +32,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
 ### Core Analysis Scripts (R/)
 
 - **process-score.R**: Computes forecast scores using the `scoringutils` package
-  - Scores forecasts on both natural and log scales
+  - Scores forecasts on both natural and log scales: log on weekly counts (log(count + 1)), natural per 100,000 population
   - Calculates weighted interval scores (WIS)
   - Outputs: `data/scores-raw-{case|death}.csv`
 
@@ -43,7 +43,7 @@ By better accounting for varying epidemiological conditions, comparative evaluat
   - `observed_covariates()`: weekly incidence, trend, growth and variant phase per outcome and location, missing weeks left missing; `process_data()` joins it to each forecast
 
 - **analysis-model.R**: Main statistical analysis using Generalized Additive Mixed Models (GAMM)
-  - Models WIS adjusting for: incidence per 100,000 (log(x + 1), scaled in `model_data()`; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect), team (random effect; `model_team()` in `process-data.R`)
+  - Models WIS adjusting for: incidence (set in `model_data()` to follow the scores: log(count + 1) on the log fit, per 100,000 on the natural fit; raw count kept as `Count`) and growth on counts (one smooth per outcome), variant phase, location, forecast week by outcome (random effect; saved as `results$forecast_week`, not in `effects`), horizon, model-specific effects (per-model horizon deviation plus a model-by-outcome random effect), team (random effect; `model_team()` in `process-data.R`)
   - Team and model effects are separable only in the five teams with several models, so every model effect is reported as model + team (`model_horizon_effects()`); the team term is reported only as the within-team correlation (`results$checks$vcomp$team`, from `within_team_correlation()`). `results$team` is for checks, not for tables or figures
   - Excludes the Hub ensemble and the Hub baseline (`is_hub_model()` in `process-data.R`); the baseline's scores stay in `data/scores-raw-*.csv` as the reference for relative skill
   - Isolates the impact of model structure as a fixed effect, `Structure * Epi_target`, sum-to-zero coded in `fit_wis()`: each structure is a contrast to the unweighted average of the five, the pooled effect is the equal average of its two outcomes, and intervals come from `vcov()` (`structure_target_effects()`, `structure_pooled_effects()` in `R/utils-effects.R`). The random-effect version is the `structure-random` sensitivity row. The unadjusted structure effect is the univariate fixed effect `wis ~ Structure`, coded the same way (`structure_unadjusted_effects()`). Single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
