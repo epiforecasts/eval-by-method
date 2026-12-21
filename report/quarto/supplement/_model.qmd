@@ -139,9 +139,17 @@ fmt_arm <- function(arm, col, digits) {
           as.numeric(offset_arms[[arm]][[col]]))
 }
 # The Tweedie arm with the constant against the primary fit without it
+
+# Skew of the primary's deviance residuals leaving out scores of exactly zero,
+# which the text says offset the right skew of the rest
+skew_nonzero <- readRDS(here("output", "log", "fit_obs.rds")) |>
+  filter(observed > 0) |>
+  with(mean((resid_dev - mean(resid_dev))^3) /
+         mean((resid_dev - mean(resid_dev))^2)^(3 / 2))
+stopifnot(skew_nonzero > as.numeric(offset_arms[["primary"]]$resid_skew))
 ```
 
-Adding a constant of 1e-7 back to every score changes the fit very little (residual skew `r fmt_arm("family-tweedie-offset", "resid_skew", 2)` against `r fmt_arm("primary", "resid_skew", 2)`).
+Adding a constant of 1e-7 back to every score lowered residual skew (`r fmt_arm("family-tweedie-offset", "resid_skew", 2)` against `r fmt_arm("primary", "resid_skew", 2)`) without a better fit: scores of exactly zero have large negative residuals, which offset the right skew of the other scores (`r sprintf("%.2f", skew_nonzero)` in the primary fit without them), and the constant moves them further out.
 
 ### Model checks
 

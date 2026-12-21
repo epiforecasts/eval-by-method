@@ -36,7 +36,7 @@ Update for co-authors, 18 December 2026; numbers updated 21 December 2026.
 
 - Covariates measured in the week ending 8 days before the forecast date: what forecasters could know.
 - Reported: each structure's ratio of expected LWIS against the unweighted average of the five; change in model rankings before and after adjustment (Kendall's tau).
-- Sensitivity analyses: natural scale; excluding data anomalies; excluding low counts; Gamma family; covariates at the target week; each earlier covariate choice reversed; structure as a random effect; per-model horizon curves.
+- Sensitivity analyses: natural scale; log incidence per 100,000 in place of log counts; Gamma family; excluding data anomalies; excluding low counts; covariates at the target week; one effect per structure; structure as a random effect.
 
 ## Findings: medRxiv and now
 
@@ -63,7 +63,8 @@ Structure ratios, adjusted (95% CI) and unadjusted:
 | Judgement | 0.75 | 0.95 (0.73 to 1.24) |
 
 - Unadjusted intervals omitted: they treat forecasts as independent, so are far too narrow.
-- Semi-mechanistic result holds on the natural scale, 1.25 (1.04 to 1.50). Other sensitivity analyses are being refitted on log(count + 1).
+- Semi-mechanistic result holds on the natural scale, 1.25 (1.04 to 1.50), and on the log scale excluding data anomalies, 1.23 (1.04 to 1.46), excluding low counts, 1.23 (1.04 to 1.46), with covariates at the target week, 1.25 (1.05 to 1.49), and with one effect per structure, 1.22 (1.03 to 1.44). The other four structures span 1 in each.
+- With structure as a random effect, the variance between structures is estimated close to zero and every ratio is 1.00.
 - The semi-mechanistic effect is uneven: 5 of 12 models have ratios above 1.5. Raters also disagreed most on this category.
 
 <!-- Kath: one sentence on how to read the change in the structure result. -->
@@ -88,7 +89,7 @@ Structure ratios, adjusted (95% CI) and unadjusted:
 | Rank comparison | Not in main text | Kendall's tau, ranks including the structure effect | Tau reads as share of model pairs ordered the same way minus share reversed; 0 means unrelated |
 | Classification check | Human raters only | Plus a blinded language-model rater | Reliability check with no gold standard (reviewer 3.3) |
 | Model checks | QQ plot in Supplement | Quantile residuals, basis size, concurvity, residual clustering, in Results and Supplement | Reviewer 1.14; internal review (#188) |
-| Sensitivity | None | Eight refits (see above) | Show which choices matter; each earlier covariate choice reversed in turn |
+| Sensitivity | None | Reported in the Supplement (listed above) | Show which choices matter |
 | Scoring bug | Forecasts with a missing covariate dropped during scoring | Every forecast with an observed value scored | `scoringutils` drops rows with any NA, including covariates (#197) |
 | Manuscript | Single document | Sections in `report/quarto/`, rendered site, Discussion restructured, DAG in Methods | Reviewer 1.1, 1.2; internal review |
 
@@ -155,35 +156,22 @@ Status checked against the current text, not the tracker (`submission/Revision_r
 
 Outstanding: 1.10, 1.16, 3.1, 3.5, Ed.2.
 
-## Appendix B: specifications tried and dropped
+## Appendix B: alternative specifications in the manuscript and supplement
 
 | Specification | Outcome |
 | --- | --- |
 | Two fits stratified by outcome | Replaced by one joint fit |
 | Gaussian family | Dropped: skewed residuals, no exact zeros. No longer reported |
 | Gamma family | Sensitivity analysis; needs a constant added to every score, displacing exact zeros |
-| Tweedie with +1e-7 shift | Shift was not the cause of misfit; dropped |
+| Tweedie with +1e-7 shift | Dropped: displaces exact zeros, which the Tweedie supports. Compared with the primary in the Supplement |
 | Log-transformed score as the response | Rejected: modelling log(score) loses propriety |
 | Structure main effect only | Replaced by structure by outcome |
 | Structure as a random effect | Sensitivity analysis: shrinks every structure to about 1 |
-| No model-by-outcome term | Sensitivity analysis (earlier primary) |
-| Single vs multi-country adjusted | Sensitivity analysis; dropped from primary |
-| Categorical trend in place of growth | Sensitivity analysis |
-| No variant phase | Sensitivity analysis |
+| No model-by-outcome term | Not refitted: intervals too narrow without it |
+| Single vs multi-country adjusted | Dropped: cannot be separated from the individual-model term |
+| Categorical trend in place of growth | Replaced: coarser coding of growth |
+| No variant phase | Not refitted: variant phase differed by structure, so it is a known confounder |
 | Growth windows 1 to 4 weeks | Two weeks chosen on observed data only, before refitting |
-| Growth by incidence interaction | Explored; not adopted |
-| k = 20 for incidence and growth | Same estimates, wigglier curves; kept k = 10 |
 | Covariates at the target week | Sensitivity analysis (forecaster's dilemma) |
-| Separate horizon curve per model | Sensitivity analysis |
-| Unpenalised per-model horizon deviations | Dropped: leaves structure unidentified |
-| Model nested in structure as a separate branch | Superseded by model-by-outcome term |
+| Separate horizon curve per model | Replaced by a shared curve with penalised per-model deviations |
 | Smooth over time per country | Replaced by forecast week and variant phase |
-| Bayesian refit (brms/Stan) | Not pursued: run time, and `mgcv` terms do not map cleanly |
-
-Further work, not in this paper:
-
-- Design argument (how Hubs should be designed for comparison), moved to a separate paper (#174).
-- Simulation study: recovering a known structure effect under uneven participation.
-- Inverse probability weighting for selection into targets.
-- Port to the US COVID-19 Forecast Hub (about 80 US models already classified).
-- Data revisions as a target feature.

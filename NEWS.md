@@ -15,6 +15,27 @@ Newest first.
 
 - Limitations: correlation across the horizons of a forecast now notes a longitudinal treatment as future work, and that multivariate scores would remove it. No change to the analysis.
 
+## Unreleased: sensitivity fits on log(count + 1)
+
+`output/sensitivity/`, `output/diagnostics/`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `submission/development-since-first-submission.md`
+
+- Refitted on log(count + 1), to match the primary: error families, covariates at the target week, excluding data anomalies, excluding low counts, one effect per structure, structure as a random effect. The sensitivity sections are no longer stale.
+- Semi-mechanistic models remain the only structure whose interval excludes 1 in every refit with structure as a fixed effect.
+
+| Semi-mechanistic, adjusted | log(rate + 1), before | log(count + 1), now |
+|---|---|---|
+| Primary | 1.20 (1.03–1.39) | 1.23 (1.03–1.45) |
+| Excluding anomalies | 1.20 (1.03–1.40) | 1.23 (1.04–1.46) |
+| Excluding low counts | 1.19 (1.03–1.38) | 1.23 (1.04–1.46) |
+| Covariates at the target week | 1.21 (1.03–1.41) | 1.25 (1.05–1.49) |
+| One effect per structure | 1.19 (1.02–1.39) | 1.22 (1.03–1.44) |
+| Structure as a random effect | 1.03 (0.96–1.09) | 1.00 (1.00–1.00) |
+
+- Structure as a random effect: the variance between structures is now estimated close to zero, so every ratio is 1.00. Supplement text says so.
+- Supplement, error family: the 1e-7 constant no longer "changes the fit very little" (residual skew 0.53 against 0.70). The text explains that zero scores offset the right skew of the rest.
+- Co-author note: numbers, list of sensitivity analyses and Appendix B now cover the manuscript and supplement only. Five specifications marked as sensitivity analyses there were not refitted, and are corrected.
+- Not refitted: natural-scale fits (unchanged by the switch) and the horizon specification notebook (`check-horizon-spec.qmd`), an exploratory note whose fits stay on log(rate + 1).
+
 ## Unreleased: score the log scale on counts
 
 `R/process-score.R`, `R/analysis-model.R`, `R/sensitivity/run-refits.R`, `R/sensitivity/compare-log-scale.R`, `R/sensitivity/check-low-count.R`, `data/scores-raw-*.csv`, `output/log/`, `report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/`, `slides/lab-meeting.qmd`, `submission/development-since-first-submission.md`, `README.md`, `CLAUDE.md`
