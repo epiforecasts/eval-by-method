@@ -579,7 +579,7 @@ fmt_kendall <- function(x) {
 #| fig-cap: >-
 #|   Variation between individual models.
 #|   (A) Variation in expected LWIS across the values of each term of the adjusted model: the standard deviation of the term's contribution to log expected LWIS, with each distinct value counted once, as the median over 1000 draws of the model coefficients, with 50% (thick) and 95% (thin) intervals; upper axis as a ratio.
-#|   Individual models (blue) include their team's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
+#|   Features of the forecast target above; individual models below (purple), including their team's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
 #|   (B) Each of 47 individual models' ratio of expected LWIS to the average model, before adjustment, from a univariate model containing only model identity, and after, from its individual effect (including its team's) multiplied by that of its structure, averaged over the horizons and outcomes it forecast.
 #|   Shape shows the outcomes each model forecast; the dashed line marks no change.
 #|   (C) Rank of each model (1 = best) before adjustment, by pairwise relative skill on LWIS scaled to the Hub baseline model, and after adjustment, with grey horizontal lines at the quartiles.

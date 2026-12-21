@@ -322,8 +322,10 @@ term_spread <- function(results) {
 
 # ANOVA graph (Gelman 2005): one row per term of term_spread(), the
 # finite-population SD of its values with 50% (thick) and 95% (thin) intervals
-# from simulation (R/term-spread-draws.R; `spread_draws`), sorted by the
-# median. Individual model rows in blue.
+# from simulation (R/term-spread-draws.R; `spread_draws`). Features of the
+# forecast target above, individual model terms below (in purple, a colour
+# not used by the structure, outcome or ranking palettes), each sorted by the
+# median.
 # Structure is left out: a fixed effect with five levels, its contrasts are
 # reported directly, and the SD of five noisy estimates overstates their spread.
 plot_term_spread <- function(results, spread_draws) {
@@ -333,24 +335,28 @@ plot_term_spread <- function(results, spread_draws) {
               by = c("term", "outcome"))
   stopifnot(!anyNA(spread$q50))
   spread <- spread |>
-    mutate(label = factor(label, label[order(q50)]),
-           group = if_else(term == "Model", "Individual model", "Other"))
+    mutate(group = factor(if_else(term == "Model", "Model", "Forecast target"),
+                          levels = c("Forecast target", "Model")),
+           label = factor(label, label[order(q50)]))
 
   ggplot(spread, aes(y = label, colour = group)) +
     geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
                    alpha = 0.5) +
     geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5) +
     geom_point(aes(x = q50), size = 2) +
-    scale_colour_manual(values = c("Individual model" = "#225ea8",
-                                   "Other" = "grey30"),
+    facet_grid(rows = vars(group), scales = "free_y", space = "free_y") +
+    scale_colour_manual(values = c("Model" = "#762a83",
+                                   "Forecast target" = "grey30"),
                         guide = "none") +
     scale_x_continuous(
-      sec.axis = sec_axis(~ exp(.), name = "As a ratio of expected LWIS",
-                          breaks = c(1, 1.1, 1.25, 1.5, 1.75, 2))
+      sec.axis = sec_axis(~ exp(.), name = "As a ratio",
+                          breaks = c(1, 1.1, 1.25, 1.5))
     ) +
     expand_limits(x = 0) +
-    labs(x = "Standard deviation of the term's values (log scale)", y = NULL) +
-    theme_classic(base_size = 11)
+    labs(x = "Standard deviation (log scale)", y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(strip.background = element_blank(),
+          panel.spacing.y = unit(0.6, "lines"))
 }
 
 # How much of the spread between individual models their structure explains:
@@ -555,7 +561,7 @@ rank_lines <- function(variation) {
 # (rank_models()), coloured by whether it is in the top `top_n` of the
 # adjusted ranking, the pairwise ranking, or both. With `spread_draws`
 # (R/term-spread-draws.R), the spread of each term (plot_term_spread()) is
-# added on top as panel A, and the two panels above become B and C.
+# added as panel A beside the ratios (B), with the ranks (C) below.
 plot_model_variation <- function(results, ranks = rank_models(results),
                                  top_n = 10, spread_draws = NULL) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
@@ -609,13 +615,14 @@ plot_model_variation <- function(results, ranks = rank_models(results),
     theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
 
   p <- (p_ratio | p_rank) + patchwork::plot_layout(widths = c(1, 1.1))
-  # With `spread_draws`, the spread of each term (plot_term_spread()) on top
+  # With `spread_draws`, the spread of each term (plot_term_spread()) beside
+  # the ratios, and the ranks below at full width
   if (!is.null(spread_draws)) {
     p_spread <- plot_term_spread(results, spread_draws) +
       labs(title = "Variation in expected LWIS by term") +
       panel_theme
-    p <- patchwork::wrap_elements(p_spread) / p +
-      patchwork::plot_layout(heights = c(1, 1.3))
+    p <- (patchwork::wrap_elements(p_spread) | p_ratio) / p_rank +
+      patchwork::plot_layout(heights = c(1, 1))
   }
   p + patchwork::plot_annotation(tag_levels = "A")
 }
