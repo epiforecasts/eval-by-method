@@ -16,8 +16,11 @@ library(here)
 source(here("R", "analysis-model.R"))
 
 # `fit`: the saved joint fit; `mf`: its model data, in row order;
-# `saved_sd`: term_sd_levels() as saved with the fit, to check the point SDs
-term_spread_draws <- function(fit, mf, saved_sd, n_draws = 1000, seed = 1) {
+# `saved_sd`: term_sd_levels() as saved with the fit, to check the point SDs.
+# `keep_draws`: also return the SD of each term in every draw, as
+# list(summary, draws), e.g. to pair draws across fits (R/model-variance-pcv.R)
+term_spread_draws <- function(fit, mf, saved_sd, n_draws = 1000, seed = 1,
+                              keep_draws = FALSE) {
 
   # Coefficient indices for each term label in predict(type = "terms")
   smooth_cols <- set_names(
@@ -66,7 +69,7 @@ term_spread_draws <- function(fit, mf, saved_sd, n_draws = 1000, seed = 1) {
             max(abs(check$sd - check$sd_new)) < 1e-6,
             all(check$n_distinct == check$n_distinct_new))
 
-  draws |>
+  summary <- draws |>
     filter(draw > 1) |>
     summarise(q2.5 = quantile(sd, 0.025), q25 = quantile(sd, 0.25),
               q50 = quantile(sd, 0.5), q75 = quantile(sd, 0.75),
@@ -76,6 +79,12 @@ term_spread_draws <- function(fit, mf, saved_sd, n_draws = 1000, seed = 1) {
               by = c("term", "outcome")) |>
     relocate(sd_point, n_distinct, .after = outcome) |>
     mutate(n_draws = n_draws, seed = seed)
+  if (!keep_draws) return(summary)
+  list(summary = summary,
+       draws = draws |>
+         filter(draw > 1) |>
+         mutate(draw = draw - 1L) |>
+         select(draw, term, outcome, sd))
 }
 
 if (sys.nframe() == 0) {

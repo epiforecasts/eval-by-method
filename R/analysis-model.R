@@ -595,8 +595,11 @@ term_sd_specs <- function(mf, term_names) {
     covariate_by <- c(covariate_by, "Horizon")
   }
   specs <- list(
-    Structure = list(cols = c("Structure", "Structure:Epi_target"),
-                     by = c("Structure", "Epi_target")),
+    # NULL, and so dropped, in a fit without the structure terms
+    Structure = if ("Structure" %in% term_names) {
+      list(cols = c("Structure", "Structure:Epi_target"),
+           by = c("Structure", "Epi_target"))
+    },
     # includes the model's team, which is constant within a model
     Model = list(cols = c("s(Epi_target,Model)", "s(Horizon,Model)",
                           intersect("s(Team)", term_names)),
@@ -611,6 +614,7 @@ term_sd_specs <- function(mf, term_names) {
     "s(VariantPhase)" = list(cols = "s(VariantPhase)", by = "VariantPhase"),
     "s(Horizon)" = list(cols = "s(Horizon)", by = "Horizon")
   )
+  specs <- compact(specs)
   stopifnot(all(unlist(map(specs, "cols")) %in% term_names))
   specs
 }
@@ -630,15 +634,13 @@ term_sd_summarise <- function(cells) {
              n_distinct = nrow(d))
     }
   }
-  # One value per structure and per model, averaged over its cells
-  pooled <- list(
-    Structure = cells$Structure |>
-      group_by(Structure) |>
-      summarise(value = mean(value)),
-    Model = cells$Model |>
-      group_by(Model) |>
-      summarise(value = mean(value))
-  )
+  # One value per structure (when the fit has structure terms) and per model,
+  # averaged over its cells
+  pool <- \(d, by) summarise(d, value = mean(value), .by = all_of(by))
+  pooled <- compact(list(
+    Structure = if (!is.null(cells$Structure)) pool(cells$Structure, "Structure"),
+    Model = pool(cells$Model, "Model")
+  ))
   bind_rows(unname(c(imap(cells, spread), imap(pooled, spread))))
 }
 
