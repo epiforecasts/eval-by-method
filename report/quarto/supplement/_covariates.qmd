@@ -192,7 +192,7 @@ balance_numeric <- balance_data |>
   group_by(epi_target, Structure) |>
   summarise(
     "Forecasts" = format(n(), big.mark = ","),
-    "Incidence per 100,000" = med_iqr(exp(Incidence) - 1, 1),
+    "Incidence per 100,000" = med_iqr(Count / population * 1e5, 1),
     "Log incidence, within country" = med_iqr(incidence_within),
     "Growth" = med_iqr(Growth),
     "Growth, within country" = med_iqr(growth_within),

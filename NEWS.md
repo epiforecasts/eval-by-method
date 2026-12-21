@@ -3,6 +3,33 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: score the log scale on counts
+
+`R/process-score.R`, `R/analysis-model.R`, `R/sensitivity/run-refits.R`, `R/sensitivity/compare-log-scale.R`, `R/sensitivity/check-low-count.R`, `data/scores-raw-*.csv`, `output/log/`, `report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_covariates.qmd`, `README.md`, `CLAUDE.md`
+
+- Log-scale scores are on log(count + 1), as in the first submission, in place of log(rate + 1) with rates per 100,000. The natural scale stays per 100,000. On the log fit the incidence covariate is log(count + 1) too; on the natural fit it stays per 100,000.
+- Cause: the +1 is a count-scale convention (Bosse et al. 2023) and was carried over when scoring moved to rates. The rescaling was written in `aca4fa7` but errored, so it first took effect in `c0bd509` (27 July 2026). Per 100,000, +1 stands for population / 100,000 counts: about 830 in Germany and 5 in Malta. Observed rates were below 5 per 100,000 for 92.5% of death forecasts, where log(x + 1) is close to linear; on counts the share below 5 is 13.2%.
+- Rescored and refitted: primary log fit, term spread, proportional change in between-model variance. Row set, natural-scale scores and the 576 zero scores are unchanged. Natural fits not refitted, as neither their scores nor covariates change.
+- The sensitivity fits (`output/sensitivity/`, and the `family-*`, `covariate-target-date`, `exclude-*` rows of `fit-summary.csv`) are still on the old scale, so comparisons with the primary in those sections are stale until they are refitted in a separate change.
+
+| | log(rate + 1), before | log(rate + 0.01), check | log(count + 1), now |
+|---|---|---|---|
+| Semi-mechanistic, adjusted | 1.20 (1.03–1.39) | 1.22 (1.02–1.45) | 1.23 (1.03–1.45) |
+| Other four, adjusted | 0.93–0.98, all span 1 | 0.93–0.98, all span 1 | 0.92–0.98, all span 1 |
+| Statistical, unadjusted to adjusted | 1.19 to 0.95 | 1.25 to 0.93 | 1.22 to 0.95 |
+| Deaths vs cases, adjusted | 0.30 (0.26–0.35) | 0.79 (0.67–0.93) | 0.77 (0.65–0.91) |
+| Median LWIS, cases and deaths | 0.27, 0.09 | 0.28, 0.25 | 0.28, 0.23 |
+| Deaths, ratio at lower and upper quartile of incidence | 0.79, 1.31 | 1.12, 0.90 | 1.20, 0.91 |
+| Within-team correlation | 0.74 (0.50–0.89) | 0.69 (0.33–0.91) | 0.64 (0.27–0.90) |
+
+Share of the variance between individual models explained by their targets: 0.54 (0.41–0.64) before, 0.31 (0.14–0.44) now; then by structure: 0.10 (−0.22 to 0.34) before, 0.07 (−0.25 to 0.28) now (medians; `output/log/model-variance-pcv.rds`, now committed).
+
+Full comparison in `output/sensitivity/log-offset/comparison.csv` (`compare-log-scale.R`).
+
+- Guards in `_results.qmd` set to the new values, with bare numbers in the text (abstract, variant phase, pairwise ratios, share of scores off the figure axis). Four guards marked "To revise" protect sentences whose claim no longer holds or is weaker; the sentences are unchanged.
+- `fig-covariate-smooths` axis and caption say log(count + 1). The supplement's covariate balance table computes incidence per 100,000 from the counts.
+- `run-refits.R` gains `term-spread`, `pcv` and `horizon-spec` steps, and `REFITS_ONLY` to run a subset.
+
 ## Unreleased: variation in expected LWIS by term
 
 `R/analysis-model.R`, `R/term-spread-draws.R`, `R/model-variance-pcv.R`, `R/plot-model-results.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `attic/variance-shares.qmd`, `.gitignore`
