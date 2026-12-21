@@ -3,6 +3,18 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: "multilevel" as the term for the model
+
+`report/quarto/_background.qmd`, `report/quarto/_methods.qmd`
+
+- The model is called multilevel throughout, following Gelman and Hill (2006), in place of a mix of hierarchical and multilevel. Methods now also names it as a generalised additive mixed model. "Hierarchical" is kept for nesting in the data. No change to the analysis.
+
+## Unreleased: Discussion of correlation across horizons
+
+`report/quarto/_discussion.qmd`
+
+- Limitations: correlation across the horizons of a forecast now notes a longitudinal treatment as future work, and that multivariate scores would remove it. No change to the analysis.
+
 ## Unreleased: score the log scale on counts
 
 `R/process-score.R`, `R/analysis-model.R`, `R/sensitivity/run-refits.R`, `R/sensitivity/compare-log-scale.R`, `R/sensitivity/check-low-count.R`, `data/scores-raw-*.csv`, `output/log/`, `report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/`, `slides/lab-meeting.qmd`, `submission/development-since-first-submission.md`, `README.md`, `CLAUDE.md`

@@ -85,7 +85,7 @@ We chose covariates a priori from assumed causes of target difficulty (@fig-dag)
 
 #### Model-based analysis
 
-We fitted a hierarchical model to estimate LWIS, treating the LWIS of each forecast $i$ as Tweedie-distributed.
+We fitted a multilevel model (a generalised additive mixed model) to estimate LWIS, treating the LWIS of each forecast $i$ as Tweedie-distributed.
 LWIS is continuous and non-negative, with some forecasts scoring exactly zero, and its spread grows with its expected value.
 Gamma regression has been used to compare log scores between model types [@mcgowan2019]; the Tweedie extends it to admit exact zeros.
 With the expected score $\mu_i$, $\phi$ is the dispersion and the power parameter $p \in (1, 2)$ is estimated alongside the smoothing parameters:
@@ -102,6 +102,7 @@ We handled this using a log link, so that the linear predictor $\eta_i$ acts mul
 $$
   \log \mu_i = \eta_i
 $$
+
 We note that the log link models the expected LWIS, rather than transforming individual scores, which maintains propriety [@gneiting2007].
 For forecast $i$, $o[i]$ is its outcome, $k[i]$ its model, $w[i]$ its forecast week, $v[i]$ its variant phase and $c[i]$ its country; $s[k]$ and $t[k]$ are the structure and team of model $k$.
 On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, a fixed effect of model structure by outcome, random effects for the remaining categorical covariates, and smooth terms for continuous covariates:
