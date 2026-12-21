@@ -66,7 +66,7 @@ forecast_week_rho <- with(forecast_week_wide,
 
 The model has a random effect for each forecast week and outcome, `s(ForecastWeek, Epi_target, bs = "re")`: one effect for each of `r nrow(results$forecast_week)` weeks and outcomes, shared by all countries.
 Teams chose when to forecast and structures forecast at different times (covariate balance table), so this compares forecasts made in the same week.
-We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome because weekly variation in cases and deaths is only weakly correlated (`r sprintf("%.2f", forecast_week_rho)` between the fitted weekly effects).
+We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome so that cases and deaths could each vary from week to week (the fitted weekly effects correlated at `r sprintf("%.2f", forecast_week_rho)` between outcomes).
 The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimates](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
 
 We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, plus its team's effect (so no model is judged on horizons or outcomes it did not forecast).
@@ -158,8 +158,8 @@ knitr::include_graphics(here("output", "log", "plots", "check_joint.png"))
 ```{r}
 #| label: fig-supp-fit-obs
 #| fig-cap: >-
-#|   Fitted values track observed scores across the range, with the spread widening at higher scores.
 #|   Observed against fitted LWIS, by epidemiological outcome.
+#|   Dashed line: observed equals fitted.
 
 plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
              scale_label = "LWIS")
@@ -196,9 +196,20 @@ fit_obs_structure |>
         strip.text.y = element_text(angle = 0, hjust = 0))
 ```
 
+```{r}
+#| label: supplement-zero-scores
+#| include: false
+
+zero_main_pct <- results$data |>
+  filter(wis == 0) |>
+  with(round(100 * mean(
+    (epi_target == "Deaths" & Location %in% c("IS", "LI")) |
+      (epi_target == "Cases" & Location == "GR"))))
+```
+
 We assessed model fit with randomised quantile residuals, which place each score at its predicted percentile so show as uniform where the model fits well.
-This suggested appropriate fit across the distribution of scores (@fig-supp-rq), except for scores of exactly zero, which were underestimated by the fitted Tweedie (power near 2; @tbl-supp-zeros).
-We noted `r sum(results$data$wis == 0)` (`r sprintf("%.2f", 100 * mean(results$data$wis == 0))`%) forecasts were perfectly accurate predictions for weeks of zero incidence of deaths in Iceland and Liechtenstein and cases in Greece.
+The residuals had heavier tails than expected (@fig-supp-rq), and the fitted Tweedie predicted almost none of the scores of exactly zero (power near 2; @tbl-supp-zeros).
+We noted that `r sum(results$data$wis == 0)` (`r sprintf("%.2f", 100 * mean(results$data$wis == 0))`%) forecasts scored exactly zero, of which `r zero_main_pct`% were for deaths in Iceland and Liechtenstein or cases in Greece.
 
 ```{r}
 #| label: fit-obs-load

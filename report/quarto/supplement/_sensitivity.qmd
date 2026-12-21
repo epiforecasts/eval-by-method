@@ -2,20 +2,74 @@
 
 ### Population normalisation
 
-We scored forecasts and observations per 100,000 population, and also on the raw weekly count.
-On the natural scale, WIS is in the units of the count, so normalising mainly rescales scores between countries: on raw counts, the largest countries would dominate.
-On the log scale, normalising divides forecast and observation by the same population, which cancels in their difference, except where the +1 offset in log(x + 1) matters.
-For cases, weekly counts per 100,000 were almost always well above 1, and median LWIS barely changed.
-Deaths per 100,000 were below 1 in most country-weeks, where log(x + 1) is nearly linear and compresses differences between forecast and observation, so median LWIS was lower per 100,000 than on raw counts.
+```{r}
+#| label: supplement-log-scale-setup
+#| include: false
 
-| Target | Scale   | Raw count | Per 100k |
-|--------|---------|-----------|----------|
-| Cases  | log     | 0.292     | 0.278    |
-| Cases  | natural | 2426      | 34.4     |
-| Deaths | log     | 0.239     | 0.093    |
-| Deaths | natural | 14.7      | 0.199    |
+# Shares of forecasts with a small observed value, where log(x + 1) is close to
+# linear, on counts and per 100,000
+observed_values <- c(Cases = "case", Deaths = "death") |>
+  purrr::map(\(x) read_csv(here("data", paste0("observed-", x, ".csv")),
+                           show_col_types = FALSE)) |>
+  purrr::list_rbind(names_to = "epi_target") |>
+  select(epi_target, Location = location, target_end_date, observed)
+small_values <- results$data |>
+  mutate(across(c(epi_target, Location), as.character)) |>
+  left_join(observed_values,
+            by = c("epi_target", "Location", "target_end_date")) |>
+  group_by(epi_target) |>
+  summarise(count = 100 * mean(observed < 5),
+            rate = 100 * mean(observed / population * 1e5 < 5))
+stopifnot(!anyNA(small_values))
+small_pct <- function(outcome, unit) {
+  sprintf("%.0f", small_values[[unit]][small_values$epi_target == outcome])
+}
 
-: Median WIS scored on raw weekly counts and per 100,000 population, by epidemiological outcome and scale. {#tbl-supp-population-normalisation}
+# Written by R/sensitivity/compare-log-scale.R; * marks intervals excluding 1
+log_scales <- read_csv(here("output", "sensitivity", "log-offset",
+                            "comparison.csv"), show_col_types = FALSE)
+log_scale_cols <- c("Counts + 1 (primary)" = "plus1_count",
+                    "Per 100,000 + 1" = "plus1_per100k",
+                    "Per 100,000 + 0.01" = "plus0.01_per100k")
+adjusted_scales <- filter(log_scales, model == "Adjusted",
+                          quantity %in% c("Structure", "Outcome"))
+# The text states semi-mechanistic is the only structure excluding 1 on all three
+stopifnot(all(purrr::map_lgl(log_scale_cols, \(x) {
+  s <- filter(adjusted_scales, quantity == "Structure")
+  identical(s$group[grepl("\\*", s[[x]])], "Semi-mechanistic")
+})))
+deaths_ratio <- function(col) {
+  sub(" .*", "", adjusted_scales[[col]][adjusted_scales$quantity == "Outcome"])
+}
+```
+
+On the natural scale, WIS is in the units of the data, so we scored incidence per 100,000 population: on raw counts, the largest countries would dominate.
+On the log scale, population cancels in the difference between forecast and observation, except through the +1 offset, so we scored weekly counts.
+The offset has little effect where values are above about five times its size [@bosse2023]; below that, log(x + 1) is closer to linear and compresses differences between forecast and observation.
+Observed counts were below 5 for `r small_pct("Cases", "count")`% of case and `r small_pct("Deaths", "count")`% of death forecasts, while incidence per 100,000 was below 5 for `r small_pct("Cases", "rate")`% and `r small_pct("Deaths", "rate")`%.
+
+We compared the primary model with two refits scoring log incidence per 100,000, with offsets of 1 and 0.01 (@tbl-supp-population-normalisation), each with the incidence covariate on the same scale as the scores.
+Semi-mechanistic models were the only structure whose interval excluded 1 in all three.
+The difference between deaths and cases depended on the offset: with an offset of 1 per 100,000, which compressed most death scores, the ratio was `r deaths_ratio("plus1_per100k")`, against `r deaths_ratio("plus1_count")` on counts and `r deaths_ratio("plus0.01_per100k")` with an offset of 0.01.
+
+```{r}
+#| label: tbl-supp-population-normalisation
+#| tbl-cap: >-
+#|   Median LWIS and adjusted performance ratios (95% CI) with scores on three
+#|   log scales: weekly counts plus 1 (primary), and incidence per 100,000
+#|   population plus 1 or plus 0.01. Median LWIS is over the forecasts in the
+#|   primary fit.
+
+bind_rows(
+  filter(log_scales, quantity == "Median LWIS") |>
+    mutate(group = paste("Median LWIS,", tolower(group))),
+  adjusted_scales
+) |>
+  mutate(across(all_of(unname(log_scale_cols)), \(x) sub(" \\*$", "", x))) |>
+  select(` ` = group, all_of(log_scale_cols)) |>
+  kable(align = c("l", "r", "r", "r")) |>
+  kable_styling(full_width = FALSE)
+```
 
 ### Natural scale WIS
 
@@ -34,7 +88,7 @@ stopifnot(identical(
 semi_natural <- filter(natural_structure, group == "Semi-mechanistic")
 ```
 
-We repeated the analysis with WIS on the natural scale (incidence per 100,000 population, not log-transformed).
+We repeated the analysis with WIS on the natural scale (incidence per 100,000 population, not log-transformed), with the incidence covariate on the same scale.
 Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r with(semi_natural, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`).
 
 ```{r}

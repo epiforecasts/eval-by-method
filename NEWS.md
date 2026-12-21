@@ -5,10 +5,10 @@ Newest first.
 
 ## Unreleased: score the log scale on counts
 
-`R/process-score.R`, `R/analysis-model.R`, `R/sensitivity/run-refits.R`, `R/sensitivity/compare-log-scale.R`, `R/sensitivity/check-low-count.R`, `data/scores-raw-*.csv`, `output/log/`, `report/quarto/_abstract.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_covariates.qmd`, `README.md`, `CLAUDE.md`
+`R/process-score.R`, `R/analysis-model.R`, `R/sensitivity/run-refits.R`, `R/sensitivity/compare-log-scale.R`, `R/sensitivity/check-low-count.R`, `data/scores-raw-*.csv`, `output/log/`, `report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/`, `slides/lab-meeting.qmd`, `submission/development-since-first-submission.md`, `README.md`, `CLAUDE.md`
 
 - Log-scale scores are on log(count + 1), as in the first submission, in place of log(rate + 1) with rates per 100,000. The natural scale stays per 100,000. On the log fit the incidence covariate is log(count + 1) too; on the natural fit it stays per 100,000.
-- Cause: the +1 is a count-scale convention (Bosse et al. 2023) and was carried over when scoring moved to rates. The rescaling was written in `aca4fa7` but errored, so it first took effect in `c0bd509` (27 July 2026). Per 100,000, +1 stands for population / 100,000 counts: about 830 in Germany and 5 in Malta. Observed rates were below 5 per 100,000 for 92.5% of death forecasts, where log(x + 1) is close to linear; on counts the share below 5 is 13.2%.
+- Cause: the +1 is a count-scale convention (Bosse et al. 2023) and was carried over when scoring moved to rates. The rescaling was written in `aca4fa7` but errored, so it first took effect in `c0bd509` (27 July 2026). Per 100,000, +1 stands for population / 100,000 counts: about 830 in Germany and 5 in Malta. Observed rates were below 5 per 100,000 for 92% of death forecasts in the primary fit, where log(x + 1) is close to linear; on counts the share below 5 is 13%.
 - Rescored and refitted: primary log fit, term spread, proportional change in between-model variance. Row set, natural-scale scores and the 576 zero scores are unchanged. Natural fits not refitted, as neither their scores nor covariates change.
 - The sensitivity fits (`output/sensitivity/`, and the `family-*`, `covariate-target-date`, `exclude-*` rows of `fit-summary.csv`) are still on the old scale, so comparisons with the primary in those sections are stale until they are refitted in a separate change.
 
@@ -26,7 +26,9 @@ Share of the variance between individual models explained by their targets: 0.54
 
 Full comparison in `output/sensitivity/log-offset/comparison.csv` (`compare-log-scale.R`).
 
-- Guards in `_results.qmd` set to the new values, with bare numbers in the text (abstract, variant phase, pairwise ratios, share of scores off the figure axis). Four guards marked "To revise" protect sentences whose claim no longer holds or is weaker; the sentences are unchanged.
+- Text revised to the refit, with guards to match. Abstract: numbers, and country dropped from the features that mattered more than structure (its spread no longer clearly exceeds structure's). Results: incidence, growth, case and death targets, individual models against countries, deaths-only models, within-team correlation, and numbers for variant phase and pairwise ratios. Dropped: that statistical models' harder targets were partly due to their share of case forecasts (with equal shares their target difficulty is 1.12 against 1.14), and that models from one team "performed alike".
+- Methods: scores on log weekly counts plus one; incidence covariate on the same scale; natural scale per 100,000. Supplement: population normalisation section rewritten around the three log scales, with its table computed from `comparison.csv`; reason for separate weekly effects; location of zero scores; residual checks described as they appear.
+- `slides/lab-meeting.qmd`, `submission/development-since-first-submission.md`: score definition and current numbers.
 - `fig-covariate-smooths` axis and caption say log(count + 1). The supplement's covariate balance table computes incidence per 100,000 from the counts.
 - `run-refits.R` gains `term-spread`, `pcv` and `horizon-spec` steps, and `REFITS_ONLY` to run a subset.
 

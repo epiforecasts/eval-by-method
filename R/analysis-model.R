@@ -72,8 +72,8 @@ m.formula_joint <- wis ~
 # adjusted for directly, as a fourth part of the forecast target with country,
 # horizon and outcome. One effect per week and outcome, shared across countries:
 # weeks are treated as unrelated, so there is no basis size to choose, and the
-# cases and deaths effects are separate because their leftover weekly variation
-# barely correlates. Kept out of `effects`; saved as `forecast_week`.
+# cases and deaths effects are separate so that each outcome can vary from week
+# to week. Kept out of `effects`; saved as `forecast_week`.
 # = Note on the team term:
 # Models from one team are clustered, as patients are within a GP practice.
 # Team and model effects can only be told apart within teams that submitted

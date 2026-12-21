@@ -1,6 +1,6 @@
 # Development since the first submission
 
-Update for co-authors, 18 December 2026.
+Update for co-authors, 18 December 2026; numbers updated 21 December 2026.
 
 - We submimtted a medRxiv preprint [10.1101/2025.04.10.25325611](https://doi.org/10.1101/2025.04.10.25325611), April 2025 (commit `d89f813`), submitted to PLOS Computational Biology as PCOMPBIOL-D-25-00717.
 - Current: Read online at <https://epiforecasts.io/eval-by-method/> (manuscript and supplement).
@@ -18,9 +18,9 @@ Update for co-authors, 18 December 2026.
 
 - Question: does model structure affect forecast performance, once we adjust for differences in the targets each model chose to forecast?
 - Framing: teams choose whether, when and what to forecast, so comparing Hub models is an observational study with selection. Analysing only submitted forecasts links a model's structure to the difficulty of its targets (as case mix does in comparing hospitals).
-- Data: European COVID-19 Forecast Hub, 8 March 2021 to 10 March 2023; 48 models, 32 countries, 207,905 forecasts (105,106 cases, 102,799 deaths). Hub ensemble excluded.
-- Score: weighted interval score after normalising to incidence per 100,000 and log-transforming (LWIS). Natural-scale WIS in the Supplement.
-- Exposure: model structure (statistical, semi-mechanistic, mechanistic, agent-based, judgement). Classified by at least two of four authors; a language model as a blinded extra rater agreed with the majority for 44 of 48 models.
+- Data: European COVID-19 Forecast Hub, 8 March 2021 to 10 March 2023; 47 models, 32 countries, 181,753 forecasts (92,018 cases, 89,735 deaths). Hub ensemble and baseline excluded.
+- Score: weighted interval score on log(weekly count + 1) (LWIS), as in the first submission. Natural-scale WIS, per 100,000 population, in the Supplement.
+- Exposure: model structure (statistical, semi-mechanistic, mechanistic, agent-based, judgement). Classified by at least two of four authors; a language model as a blinded extra rater agreed with the majority for 43 of 47 models.
 - Model: one GAMM (Tweedie, log link, `mgcv`) for both outcomes.
 
 | Term | Type | Why |
@@ -32,7 +32,7 @@ Update for co-authors, 18 December 2026.
 | Country | Random | Persistent differences between countries |
 | Forecast week by outcome | Random | Structures forecast at different times |
 | Variant phase | Random | Dominant variant changes difficulty |
-| Incidence per 100,000, growth | Smooth, by outcome | Epidemic level and recent growth change difficulty |
+| Incidence (log weekly count), growth | Smooth, by outcome | Epidemic level and recent growth change difficulty |
 
 - Covariates measured in the week ending 8 days before the forecast date: what forecasters could know.
 - Reported: each structure's ratio of expected LWIS against the unweighted average of the five; change in model rankings before and after adjustment (Kendall's tau).
@@ -42,29 +42,28 @@ Update for co-authors, 18 December 2026.
 
 | | medRxiv (April 2025) | Now |
 | --- | --- | --- |
-| Title | The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts | Accounting for selection effects when learning from multi-model forecast evaluation |
+| Title | The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts | Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts |
 | Main contribution | Which model structures forecast better | How to compare models when forecasters choose their own targets; structure is the worked example |
-| Sample | 181,851 forecasts, 47 models | 207,905 forecasts, 48 models |
-| Model structure | Little systematic difference after adjustment | Semi-mechanistic 24% worse than average, 1.24 (1.08 to 1.42); other four 0.89 to 1.03, all intervals spanning 1 |
-| Effect of adjustment | Unadjusted differences shrank | Statistical 1.18 unadjusted to 1.00 adjusted; judgement 0.74 to 0.89; agent-based 0.86 to 0.89 |
+| Sample | 181,851 forecasts, 47 models | 181,753 forecasts, 47 models |
+| Model structure | Little systematic difference after adjustment | Semi-mechanistic 23% worse than average, 1.23 (1.03 to 1.45); other four 0.92 to 0.98, all intervals spanning 1 |
+| Effect of adjustment | Unadjusted differences shrank | Statistical 1.22 unadjusted to 0.95 adjusted; judgement 0.75 to 0.95; agent-based 0.86 to 0.92 |
 | Single vs multi-country | Single-country models slightly better | Descriptive only, not adjusted for (defined by which targets a model chose) |
-| Other drivers | Not emphasised | Horizon, country and forecast week associated with LWIS more than structure |
-| Individual models | Large unexplained variation | Still large; rankings change after adjustment, Kendall's tau 0.23 |
+| Other drivers | Not emphasised | Horizon and forecast week associated with LWIS more than structure |
+| Individual models | Large unexplained variation | Still large; rankings change after adjustment, Kendall's tau 0.40 |
 | Conclusion | Encourage and document methodological diversity | Design Hubs to answer why models perform well; meanwhile analyse Hub comparisons as observational studies |
 
 Structure ratios, adjusted (95% CI) and unadjusted:
 
 | Structure | Unadjusted | Adjusted |
 | --- | --- | --- |
-| Statistical | 1.18 | 1.00 (0.87 to 1.14) |
-| Semi-mechanistic | 1.22 | 1.24 (1.08 to 1.42) |
-| Mechanistic | 1.09 | 1.03 (0.91 to 1.16) |
-| Agent-based | 0.86 | 0.89 (0.71 to 1.11) |
-| Judgement | 0.74 | 0.89 (0.72 to 1.09) |
+| Statistical | 1.22 | 0.95 (0.79 to 1.14) |
+| Semi-mechanistic | 1.17 | 1.23 (1.03 to 1.45) |
+| Mechanistic | 1.08 | 0.98 (0.84 to 1.16) |
+| Agent-based | 0.86 | 0.92 (0.67 to 1.26) |
+| Judgement | 0.75 | 0.95 (0.73 to 1.24) |
 
 - Unadjusted intervals omitted: they treat forecasts as independent, so are far too narrow.
-- Semi-mechanistic result holds on the natural scale, 1.36 (1.15 to 1.61), and excluding anomalies or low counts or using target-week covariates (1.23 to 1.25).
-- As a random effect, every structure shrinks to about 1 (semi-mechanistic 1.06, 0.97 to 1.15).
+- Semi-mechanistic result holds on the natural scale, 1.25 (1.04 to 1.50). Other sensitivity analyses are being refitted on log(count + 1).
 - The semi-mechanistic effect is uneven: 5 of 12 models have ratios above 1.5. Raters also disagreed most on this category.
 
 <!-- Kath: one sentence on how to read the change in the structure result. -->
@@ -77,15 +76,15 @@ Structure ratios, adjusted (95% CI) and unadjusted:
 | Geographic specificity | Co-headline exposure, adjusted for | Descriptive only | Defined by which targets a model chose, so a result of selection; constant within model, so the model term absorbs it (adjusted ratio 1.00) |
 | Number of fits | Two, stratified by outcome | One joint fit | Direct deaths-vs-cases contrast; each covariate estimated once on all data |
 | Error family | Gaussian, log link | Tweedie, log link | LWIS is non-negative, has exact zeros, and its spread grows with its mean; Gaussian residuals heavily skewed (reviewer 1.14). Gamma has no support at zero |
-| Zero scores | Shifted by +1e-7 | Kept as exact zeros | Tweedie supports zeros; the shift put 555 forecasts far below all others |
+| Zero scores | Shifted by +1e-7 | Kept as exact zeros | Tweedie supports zeros; the shift put these forecasts far below all others |
 | Structure term | Random effect | Fixed effect, structure by outcome, sum-to-zero | Five structures were defined before classifying models, not sampled; with five levels the between-structure variance is poorly estimated (near zero), so random-effect intervals were too narrow |
 | Structure by outcome | One effect per structure | One per structure and outcome; pooled as the equal average | Opposite effects on cases and deaths would average to zero |
 | Individual models | Random effect per model, plus a horizon curve per model | Random effect per model and outcome, plus each model's penalised deviation from a shared horizon curve | Without it, one model's case-death difference was credited to its whole structure (#218) |
 | Time and place | Country random effect plus smooth over time per country, k = 40 | Country, variant phase, and forecast week by outcome (random effects) | Reviewer 1.6: time spline absorbed signal without explaining it. Forecast week added because structures forecast at different times |
 | Covariate timing | Target week (uses the observed outcome) | Week ending 8 days before forecast date | Conditioning on the observed outcome breaks propriety (forecaster's dilemma, #187); the extra week allows for reporting delay |
-| Epidemic trend | Categorical (±5% rule) | Continuous growth over two weeks, smooth by outcome | Keeps information; growth acts in opposite directions for cases and deaths (#201) |
-| Incidence covariate | Raw counts | Per 100,000, log(x + 1) | Raw counts mixed epidemic intensity with country size; now same units as the score |
-| Horizon | Separate unpenalised curve per model (intended as sum-to-zero deviations, but `mgcv` ignores that basis with `by`) | Shared curve plus penalised per-model deviations | Earlier term did not do what was intended; models forecasting few horizons (8 of 48) now borrow from the shared curve |
+| Epidemic trend | Categorical (±5% rule) | Continuous growth over two weeks, smooth by outcome | Keeps information (#201) |
+| Incidence covariate | Raw counts | log(weekly count + 1); per 100,000 on the natural scale | Same units as the score |
+| Horizon | Separate unpenalised curve per model (intended as sum-to-zero deviations, but `mgcv` ignores that basis with `by`) | Shared curve plus penalised per-model deviations | Earlier term did not do what was intended; models forecasting few horizons (8 of 47) now borrow from the shared curve |
 | Rank comparison | Not in main text | Kendall's tau, ranks including the structure effect | Tau reads as share of model pairs ordered the same way minus share reversed; 0 means unrelated |
 | Classification check | Human raters only | Plus a blinded language-model rater | Reliability check with no gold standard (reviewer 3.3) |
 | Model checks | QQ plot in Supplement | Quantile residuals, basis size, concurvity, residual clustering, in Results and Supplement | Reviewer 1.14; internal review (#188) |
