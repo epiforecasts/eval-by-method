@@ -269,11 +269,14 @@ semi_one <- filter(one_effect, group == "Semi-mechanistic")
 structure_random <- covariate_fits[["structure-random"]]$structure
 stopifnot(!any(excludes_1(structure_random)))
 semi_random <- filter(structure_random, group == "Semi-mechanistic")
+# and that the variance between structures was estimated close to zero, which
+# sets every ratio to 1.00
+stopifnot(all(sprintf("%.2f", exp(structure_random$value)) == "1.00"))
 ```
 
 With one effect per model structure, no structure's adjusted ratio changed by more than `r round(covariate_max_shift[["no-outcome-interaction"]] * 100)`%, semi-mechanistic models remained the only structure whose interval excluded 1 (ratio `r with(semi_one, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`), and the Spearman correlation of individual model effects with the primary fit was `r sprintf("%.2f", covariate_rho[["no-outcome-interaction"]])`.
 
-With model structure as a random effect, the five structures were pulled towards the average and no interval excluded 1 (semi-mechanistic `r with(semi_random, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`; largest change in any ratio `r round(covariate_max_shift[["structure-random"]] * 100)`%).
+With model structure as a random effect, the variance between structures was estimated close to zero, so the five structures were pulled to the average and no interval excluded 1 (semi-mechanistic `r with(semi_random, sprintf("%.2f, %.2f–%.2f", exp(value), exp(lower_2.5), exp(upper_97.5)))`; largest change in any ratio `r round(covariate_max_shift[["structure-random"]] * 100)`%).
 The variance between five structures is poorly estimated, so the estimates shrink strongly and the intervals are conditional on that variance; this is why we fitted structure as a fixed effect (Methods).
 Individual model effects correlated at `r sprintf("%.2f", covariate_rho[["structure-random"]])` with the primary fit.
 
@@ -391,7 +394,7 @@ low_rho <- inner_join(
 The Tweedie fitted worst where counts were low.
 Forecasts whose covariate week had fewer than 10 counts made up `r round(100 * mean(low_count))`% of forecasts but `r round(100 * sum(low_count & zero_score) / sum(zero_score))`% of the scores of exactly zero, which the fit predicted poorly.
 We refitted the model without them, leaving `r format(nrow(results_low$data), big.mark = ",")` of `r format(nrow(results$data), big.mark = ",")` forecasts.
-Effects of model structure were essentially unchanged (@tbl-supp-low-count-effects), and the Spearman correlation of individual model effects with the primary fit was `r round(low_rho, 2)`.
+Effects of model structure were essentially unchanged (@tbl-supp-low-count-effects), and the Spearman correlation of individual model effects with the primary fit was `r sprintf("%.2f", low_rho)`.
 
 ```{r}
 #| label: tbl-supp-low-count-effects
