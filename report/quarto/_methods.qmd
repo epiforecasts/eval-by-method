@@ -159,6 +159,7 @@ We report each categorical effect as a ratio, giving the exponentiated effect, w
 
 We assessed the expected variation in performance within each covariate.
 We took the standard deviation of each term's contribution to the log expected LWIS across the distinct values of that term, each counted once [@gelman2005].
+We obtained 95% intervals by recalculating each standard deviation for 1000 draws of the model coefficients from their estimated distribution.
 We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).

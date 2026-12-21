@@ -3,6 +3,20 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: variation in expected LWIS by term
+
+`R/analysis-model.R`, `R/term-spread-draws.R`, `R/model-variance-pcv.R`, `R/plot-model-results.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `attic/variance-shares.qmd`, `.gitignore`
+
+All values are on the log(rate + 1) per 100,000 scale and provisional: the switch to log(count + 1) refits and reruns them.
+
+- `fig-model-variation` gains a panel A: the spread of each term of the adjusted model, each distinct value counted once (finite-population SD, Gelman 2005), median over 1000 draws of the coefficients with 50% and 95% intervals (`plot_term_spread()`; `plot_model_variation(spread_draws = )`). Forecast-target terms and individual model terms are shown separately, model rows in purple. Panel A sits beside the former panel A, now B (ratios before and after adjustment); the former B, now C (ranks), spans the bottom row. Model structure is not shown: its five contrasts are reported directly, and the SD of five noisy fixed-effect estimates overstates their spread.
+- New `R/model-variance-pcv.R`: proportional change in the variance of the individual model effects (PCV, Merlo et al. 2006) across three fits, unadjusted, adjusted for the forecast target without structure, and the primary, with intervals from paired coefficient draws. Writes `output/log/model-variance-pcv.rds` (not committed; not yet read by the manuscript) and caches the two extra fits locally. `term_sd_specs()` and `term_sd_summarise()` skip structure terms in a fit without them; `term_spread_draws()` gains `keep_draws`.
+- Results: the SDs for horizon, individual models and countries move from Epidemic context to Remaining between-model variation, as medians with 95% intervals; the comparison with model structure is dropped. Methods: one sentence on the intervals.
+- `model_wis()` saves a stripped joint fit to `output/<scale>/fit.rds` (`strip_fit()`; model frame kept for discrete `predict()`), checked against the full fit. Local only (gitignored); the manuscript never reads it.
+- New `R/term-spread-draws.R` writes `output/log/term-spread-draws.rds` (committed) from the saved fit, checking the point SDs against `term_sd_levels()`. `term_sd_levels()` is split into `term_sd_specs()` and `term_sd_summarise()`, shared with the draws; output unchanged.
+- Shares of variance across forecasts and the variance partition coefficient (`variance_shares()`, `fig-variance-shares`) were tried and dropped; recorded in `attic/variance-shares.qmd`, code at commit 80932d2.
+- Primary log model refitted; results unchanged apart from `k.check` p-values (random permutations).
+
 ## Unreleased: drop rank quartile counts
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`, `slides/lab-meeting.qmd`

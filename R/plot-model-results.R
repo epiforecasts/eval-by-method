@@ -320,6 +320,45 @@ term_spread <- function(results) {
            ratio = exp(sd))
 }
 
+# ANOVA graph (Gelman 2005): one row per term of term_spread(), the
+# finite-population SD of its values with 50% (thick) and 95% (thin) intervals
+# from simulation (R/term-spread-draws.R; `spread_draws`). Features of the
+# forecast target above, individual model terms below (in purple, a colour
+# not used by the structure, outcome or ranking palettes), each sorted by the
+# median.
+# Structure is left out: a fixed effect with five levels, its contrasts are
+# reported directly, and the SD of five noisy estimates overstates their spread.
+plot_term_spread <- function(results, spread_draws) {
+  spread <- term_spread(results) |>
+    filter(term != "Structure") |>
+    left_join(select(spread_draws, term, outcome, starts_with("q")),
+              by = c("term", "outcome"))
+  stopifnot(!anyNA(spread$q50))
+  spread <- spread |>
+    mutate(group = factor(if_else(term == "Model", "Model", "Forecast target"),
+                          levels = c("Forecast target", "Model")),
+           label = factor(label, label[order(q50)]))
+
+  ggplot(spread, aes(y = label, colour = group)) +
+    geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
+                   alpha = 0.5) +
+    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5) +
+    geom_point(aes(x = q50), size = 2) +
+    facet_grid(rows = vars(group), scales = "free_y", space = "free_y") +
+    scale_colour_manual(values = c("Model" = "#762a83",
+                                   "Forecast target" = "grey30"),
+                        guide = "none") +
+    scale_x_continuous(
+      sec.axis = sec_axis(~ exp(.), name = "As a ratio",
+                          breaks = c(1, 1.1, 1.25, 1.5))
+    ) +
+    expand_limits(x = 0) +
+    labs(x = "Standard deviation (log scale)", y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(strip.background = element_blank(),
+          panel.spacing.y = unit(0.6, "lines"))
+}
+
 # How much of the spread between individual models their structure explains:
 # variance of the five adjusted structure effects over that plus the variance
 # of the adjusted individual model effects, which have structure removed. 0 if
@@ -520,9 +559,11 @@ rank_lines <- function(variation) {
 # model_total_effects()), shaped by the outcomes it forecast. B: each model's
 # rank unadjusted, by pairwise relative skill on LWIS, and adjusted
 # (rank_models()), coloured by whether it is in the top `top_n` of the
-# adjusted ranking, the pairwise ranking, or both.
+# adjusted ranking, the pairwise ranking, or both. With `spread_draws`
+# (R/term-spread-draws.R), the spread of each term (plot_term_spread()) is
+# added as panel A beside the ratios (B), with the ranks (C) below.
 plot_model_variation <- function(results, ranks = rank_models(results),
-                                 top_n = 10) {
+                                 top_n = 10, spread_draws = NULL) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
                        legend.position = "bottom",
                        legend.margin = margin(0, 0, 0, 0),
@@ -573,9 +614,17 @@ plot_model_variation <- function(results, ranks = rank_models(results),
     panel_theme +
     theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
 
-  (p_ratio | p_rank) +
-    patchwork::plot_layout(widths = c(1, 1.1)) +
-    patchwork::plot_annotation(tag_levels = "A")
+  p <- (p_ratio | p_rank) + patchwork::plot_layout(widths = c(1, 1.1))
+  # With `spread_draws`, the spread of each term (plot_term_spread()) beside
+  # the ratios, and the ranks below at full width
+  if (!is.null(spread_draws)) {
+    p_spread <- plot_term_spread(results, spread_draws) +
+      labs(title = "Variation in expected LWIS by term") +
+      panel_theme
+    p <- (patchwork::wrap_elements(p_spread) | p_ratio) / p_rank +
+      patchwork::plot_layout(heights = c(1, 1))
+  }
+  p + patchwork::plot_annotation(tag_levels = "A")
 }
 
 # Interactive version of plot_model_variation() for the web supplement, with
