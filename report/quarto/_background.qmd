@@ -11,7 +11,7 @@ This produces an opportunistic observational cohort, rather than a designed samp
 Meanwhile, Hubs collate forecasts for targets that inherently differ in how hard they are to predict [@white2025].
 Forecasting appears more accurate for stable epidemic dynamics [@bracher2022], larger populations [@lopez2024], timely and accurate surveillance [@reich2019; @holcomb2023], with leading indicators [@delvalle2018], at shorter horizons [@cramer2022; @sherratt2023], and for targets defined with virological data [@fiandrino2026].
 As a result, a single forecast score reflects both the forecaster's skill and the difficulty of the targets the forecaster selected to predict.
-Comparing scores between models that forecast different targets is then confounded by their "target mix", by analogy with "case mix" when comparing health outcomes among groups of patients of differing severity [@nicholls2007].
+Comparing scores between models that forecast different targets is then subject to compositional confounding by their "target mix" [@merlo2005], by analogy with "case mix" when comparing health outcomes among groups of patients of differing severity [@nicholl2007].
 So far, Hubs have not been designed to avoid this problem, leaving evaluation facing a problem of inference with high-dimensional observational data.
 
 Current evaluations typically report averages of absolute or relative scores across all available forecast targets, comparing and perhaps ranking one summary score per forecasting model.

@@ -6,13 +6,15 @@
 # around Hub data anomalies or with fewer than 10 counts in the covariate week,
 # and the two viable alternatives to the structure term (check-covariates.R).
 # Also the outputs read from the primary log fit: term spread, the change in
-# between-model variance (PCV), and the horizon specifications.
+# between-model variance (PCV), the target mix between models, and the
+# horizon specifications.
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.
 #
 # REFITS_ONLY, a comma-separated list of step names, runs only those steps, e.g.
-#   REFITS_ONLY=primary-log,term-spread,pcv Rscript R/sensitivity/run-refits.R
+#   REFITS_ONLY=primary-log,term-spread,pcv,target-terms \
+#     Rscript R/sensitivity/run-refits.R
 # Steps left out get no marker, so a later run without it does the rest.
 #
 # Run detached:
@@ -23,9 +25,9 @@ library(here)
 done_dir <- here("output", "sensitivity", "refits-done")
 dir.create(done_dir, recursive = TRUE, showWarnings = FALSE)
 
-steps <- c("primary-log", "primary-natural", "term-spread", "pcv", "family",
-           "covariate-date", "anomalies", "low-count", "covariates",
-           "horizon-spec")
+steps <- c("primary-log", "primary-natural", "term-spread", "pcv",
+           "target-terms", "family", "covariate-date", "anomalies", "low-count",
+           "covariates", "horizon-spec")
 only <- strsplit(Sys.getenv("REFITS_ONLY"), ",", fixed = TRUE)[[1]]
 stopifnot(all(only %in% steps))
 
@@ -62,9 +64,10 @@ step("primary-natural", model_wis(scoring_scale = "natural",
                                   output_dir = here("output", "natural"),
                                   spec_label = "primary"))
 
-# Both read output/log/fit.rds and results.rds from primary-log
+# These read output/log/fit.rds and results.rds from primary-log
 step("term-spread", run_script("R", "term-spread-draws.R"))
 step("pcv", run_script("R", "model-variance-pcv.R"))
+step("target-terms", run_script("R", "target-difficulty-terms.R"))
 
 step("family", {
   source(here("R", "sensitivity", "check-family.R"))

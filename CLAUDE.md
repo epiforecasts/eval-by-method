@@ -65,6 +65,9 @@ By better accounting for epidemic conditions, evaluation can give a clearer acco
 
 - **plot-model-flow.R**: STROBE-style model-inclusion flowchart (`create_model_flow()` → `output/flowchart.png`)
 
+- **model-variance-pcv.R**: Variance between the 47 models' effects in three fits (unadjusted, adjusted for target without structure, adjusted model) and the proportional change in variance (PCV) between steps → `output/log/model-variance-pcv.rds`. Reads `output/log/fit.rds`; run after `model_wis("log")`
+- **target-difficulty-terms.R**: Target mix between models: per model, the average contribution of each target term over its own forecasts, from the primary fit with coefficients fixed (no refits); SD between models over 1000 draws → `output/log/target-difficulty-terms.rds`. Panel C of `fig-model-variation`
+
 - **dag-check.R**: Defines and visualises the DAG used to reason about confounding (`ggdag`)
 
 ### Sensitivity Scripts (R/sensitivity/)
