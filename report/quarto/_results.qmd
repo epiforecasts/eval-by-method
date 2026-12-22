@@ -629,6 +629,35 @@ plot_model_variation(results, pcv, target_terms)
 ```
 
 ```{r}
+#| label: results-model-variation
+#| include: false
+
+# Change in variance between models and target mix (@fig-model-variation B, C)
+pcv_sd <- function(f) {
+  with(pcv$sd[pcv$sd$fit == f, ],
+       sprintf("%.2f (95%% interval %.2f-%.2f)", median, lower, upper))
+}
+pcv_pct <- function(p) {
+  with(pcv$pcv[pcv$pcv$pcv == p, ],
+       sprintf("%.0f%% (95%% interval %.0f to %.0f%%)",
+               100 * median, 100 * lower, 100 * upper))
+}
+term_sd <- function(t) {
+  sprintf("%.2f", target_terms$summary$q50[target_terms$summary$term == t])
+}
+# The text states: target adjustment reduced the variance (interval above 0);
+# the structure interval spans 0; horizon and week separated models most, then
+# outcome and country; variant phase, incidence and growth each below 0.1
+with(pcv$pcv, stopifnot(lower[pcv == "target"] > 0,
+                        lower[pcv == "structure"] < 0,
+                        upper[pcv == "structure"] > 0))
+tt <- setNames(target_terms$summary$q50, target_terms$summary$term)
+stopifnot(min(tt[c("Forecast horizon", "Forecast week")]) >
+            max(tt[c("Outcome", "Country")]),
+          all(tt[c("Variant phase", "Incidence", "Growth")] < 0.1))
+```
+
+```{r}
 #| label: results-model-structure
 #| include: false
 
@@ -684,7 +713,9 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
 Among features of the forecast target, performance varied most across the four forecast horizons (1–4 weeks ahead; SD `r spread_txt("s(Horizon)", label = "95% interval ")`).
 Variation between individual models (`r spread_txt("Model")`) was greater than variation between the 32 countries (`r spread_txt("s(Location)")`) (@fig-term-spread).
 
-<!-- Kath to write: change in variance between models (@fig-model-variation B, C). Inline values: SD between models `r with(pcv$sd, sprintf("%.2f (%.2f-%.2f)", median, lower, upper))[1]` unadjusted, `r with(pcv$sd, sprintf("%.2f (%.2f-%.2f)", median, lower, upper))[2]` adjusted for target, `r with(pcv$sd, sprintf("%.2f (%.2f-%.2f)", median, lower, upper))[3]` with structure; PCV target `r with(pcv$pcv, sprintf("%.0f%% (%.0f to %.0f)", 100 * median, 100 * lower, 100 * upper))[1]`, structure `r with(pcv$pcv, sprintf("%.0f%% (%.0f to %.0f)", 100 * median, 100 * lower, 100 * upper))[2]`. Target mix between models (SD): `r with(target_terms$summary, paste(sprintf("%s %.2f", term, q50), collapse = "; "))`. -->
+Adjusting for the forecast target reduced the variance between individual models by `r pcv_pct("target")`, from an SD of `r pcv_sd("V0")` to `r pcv_sd("V1")` (@fig-model-variation B).
+Adding model structure changed it by a further `r pcv_pct("structure")`, an interval spanning no change.
+The targets models chose differed most in their forecast horizons (SD `r term_sd("Forecast horizon")`) and forecast weeks (`r term_sd("Forecast week")`), then in outcome (`r term_sd("Outcome")`) and country (`r term_sd("Country")`), and little in variant phase, incidence or growth (each below 0.1) (@fig-model-variation C).
 
 We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation A).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average between models).

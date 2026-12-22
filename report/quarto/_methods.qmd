@@ -164,13 +164,16 @@ We took the standard deviation of each term's contribution to the log expected L
 We obtained 95% intervals by recalculating each standard deviation for 1000 draws of the model coefficients from their estimated distribution.
 We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
-<!-- Kath to write: change in variance between models, and target mix between models (@fig-model-variation B, C). Points:
-- Variance between the 47 models' effects, each model counted once, in three fits: unadjusted (model alone; one effect per model over all its forecasts), adjusted for the forecast target without model structure, and the adjusted model. V0, V1, V2. In the adjusted fits, a model's effect includes its participant's and is averaged over the horizons and outcomes it forecast.
-- Proportional change in variance, PCV = 1 − V_after / V_before [@merlo2005], in its finite-population form: variance of the 47 fitted model effects, not of the random-effect variance parameter, so the three fits compare the same 47 models over the outcomes and horizons each forecast: the share of the variance between models in this sample accounted for by target difficulty (V0 → V1), then by model structure (V1 → V2). Analogy in Merlo: variance between neighbourhoods before and after adding a neighbourhood characteristic.
-- Intervals: SDs recalculated over 1000 draws of each fit's coefficients; PCV per draw, paired by draw index. The fits' draws are independent, so intervals are approximate.
-- Target mix between models: for each target term in the adjusted model, each model's average contribution to log expected LWIS over its own forecasts, then the SD of those averages between models. One fit, coefficients fixed: no refits adding or removing terms. Intervals over 1000 draws.
-- The comparison fits were specified in advance; no terms were added to or removed from the adjusted model on the basis of these comparisons.
-Code: R/model-variance-pcv.R, R/target-difficulty-terms.R. -->
+We compared the variance between individual models across three fits (@fig-model-variation B): a regression containing individual model alone, the adjusted model without model structure, and the adjusted model.
+In each fit we took the variance of the 47 models' effects, each model counted once; in the two adjusted fits, a model's effect included its participant's and was averaged over the horizons and outcomes it forecast.
+We summarised each step as the proportional change in variance, $\text{PCV} = 1 - V_{\text{after}} / V_{\text{before}}$, the share of the variance between models removed by adding a set of terms [@merlo2005]: from the first fit to the second for the forecast target, and from the second to the third for model structure.
+A negative PCV means the variance between models increased.
+We used the variance of the fitted effects of the 47 models in our sample, rather than the variance parameter of the random effect, so that all three fits compared the same models over the outcomes and horizons each forecast.
+We obtained 95% intervals from 1000 draws of each fit's coefficients, pairing draws by index; because the fits' draws are independent, these intervals are approximate.
+We specified these fits in advance, and did not add or remove terms from the adjusted model on the basis of them.
+
+We described the target mix between models from the adjusted model alone (@fig-model-variation C).
+For each term describing the forecast target, we took each model's average contribution to the log expected LWIS over its own forecasts, and the standard deviation of these averages between models, with 95% intervals over 1000 draws of the coefficients.
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
