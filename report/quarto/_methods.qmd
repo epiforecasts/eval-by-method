@@ -1,12 +1,12 @@
 #### Study design
 
-We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries, accounting for the targets each team chose to forecast.
+We aimed to estimate the effect of model structure on the performance of COVID-19 forecasts among European countries, accounting for the targets each forecaster chose to forecast.
 We evaluated weekly forecasts of COVID-19 outcomes of incident cases and deaths, for 32 European countries between 8 March 2021 and 10 March 2023, collected by the public European COVID-19 Forecast Hub [@euroHub2021].
 The Hub solicited real-time forecasts one to four weeks ahead.
-We defined a forecast target as one combination of country, outcome, forecast week and horizon.
-Any modelling team could participate, with no eligibility criteria.
+We defined a forecast target as one combination of country, outcome, forecast week (the week a forecast was made) and horizon, and a forecast as one model's submission for one target.
+Any forecaster (an individual or team, hereafter "participant") could take part with one or more models, with no eligibility criteria.
 For this analysis, we excluded forecasts that did not report the full set of 23 quantiles or that were more than four weeks ahead.
-Teams could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 47 models did not forecast all four horizons.
+Participants could join, pause or stop at any time, and could forecast any subset of countries, outcomes and horizons; 8 of 47 models did not forecast all four horizons.
 We also excluded the Hub ensemble, which combines the other forecasts.
 We excluded the Hub baseline model from the comparison, and used it as the reference for relative skill.
 The baseline model predicts that weekly counts stay at their latest observed value over all horizons, with uncertainty that widens with horizon, based on past weekly changes [@cramer2022; @sherratt2023].
@@ -14,9 +14,9 @@ Full eligibility and a STROBE flow diagram are given in the Supplement.
 
 ##### Forecast scoring
 
-We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], the data the Hub specified to teams for evaluation, converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
+We evaluated forecasts against Johns Hopkins University data on cumulative daily reported cases and deaths [@dong2020], the data the Hub specified to participants for evaluation, converted to incident weekly counts, as available on 10 March 2023 when collation stopped.
 Before evaluation, we log-transformed weekly counts of both forecasts and observations, after adding one to allow for zeros [@bosse2023].
-This supports comparability across varying population sizes with varying magnitude of incidence across locations and over time.
+This supports comparability across varying population sizes with varying magnitude of incidence across countries and over time.
 The log-transform can also be read as evaluating prediction of the growth rate [@bosse2023].
 
 We scored forecasts with the weighted interval score (WIS), a proper scoring rule and generalisation of the continuous ranked probability score, reflecting a forecast's dispersion, overprediction and underprediction [@bracher2021; @gneiting2007].
@@ -24,7 +24,7 @@ We report this log-transformed data evaluated with the WIS as the LWIS, and sepa
 
 ##### Classification of model structure
 
-We classified model structures as "Agent-based" (detailed individual-level interactions), "Mechanistic" (broadly compartmental), "Semi-mechanistic" (statistical models with epidemiological elements such as delay distributions or generation intervals), "Statistical" (context-agnostic time-series), and "Judgement" (ensembles of human-judgement predictions).
+We classified model structures as "Agent-based" (detailed individual-level interactions), "Mechanistic" (broadly compartmental), "Semi-mechanistic" (statistical models with epidemiological elements such as delay distributions or generation intervals), "Statistical" (context-agnostic time-series), and "Judgement" (ensembles of human-judgement forecasts).
 Classification used self-reported metadata, which included an optional description of methods, and links to model code, website or publication (schema and example in the Supplement).
 Four authors (KS, SF, FB, JM) classified models independently, with at least two rating each model.
 The majority vote determined the final classification, ties were resolved by an additional independent rater, and two investigators (SF, KS) reviewed all classifications.
@@ -33,15 +33,15 @@ It classified each model three times from the same metadata and linked sources, 
 We compared its most frequent label and stated rationale with the majority classification.
 We report the prompt and procedure as well as classification by rater in the Supplement.
 
-##### Covariate selection: target-generating processes
+##### Covariate selection accounting for target mix
 
 We set out our assumptions linking model structure to LWIS in a directed acyclic graph (@fig-dag) [@hernan2020].
-Each team chose whether and when to take part, and which targets to forecast, and those targets differed in difficulty.
-Analysing only submitted forecasts therefore links a team's model structure to the difficulty of its targets.
+Each participant chose whether and when to take part, and which targets to forecast, and those targets differed in difficulty.
+A participant's choice of targets therefore confounds the effect of its model structure with the difficulty of those targets.
 Adjusting for features of the target associated with difficulty closes this path, with our rationale for each feature described below.
 We compared the incidence, growth and variant phase of the targets each model structure forecast, overall and within each country, to see whether structures forecast at different times (Supplement).
 However, no set of measured covariates identifies a causal effect of structure.
-We hypothesise that residual confounding may arise from unmeasured team characteristics, such as skill and capacity, which could affect both model structure and performance.
+We hypothesise that residual confounding may arise from unmeasured participant characteristics, such as capacity or experience, which could affect both model structure and performance.
 We therefore consider the effect of model structure on LWIS conditional on the measured covariates.
 
 ```{r}
@@ -55,14 +55,14 @@ We therefore consider the effect of model structure on LWIS conditional on the m
 #|   Directed acyclic graph of some assumed causes of forecast performance.
 #|   Forecasting and the epidemic are separate processes that meet in the score, computed from a forecast and its target data.
 #|   Here we use the log-transformed weighted interval score (LWIS).
-#|   Each forecast producer chose their forecast targets (country, horizon, outcome and forecast date), and each target has its own epidemic dynamics.
+#|   Each participant chose their forecast targets (country, horizon, outcome and forecast week), and each target has its own epidemic dynamics.
 #|   Our analysis links model structure to the resulting difficulty of the forecast target.
 #|   Adjusting for the forecast target closes this path.
-#|   Known target characteristics (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
-#|   Model structures forecast at different times, so these characteristics, especially variant phase, differed by structure (Supplement).
+#|   Observed epidemic conditions (incidence, growth and variant phase, measured in the week ending eight days before the forecast date) come from the same observation process as the target data.
+#|   Model structures forecast at different times, so these conditions, especially variant phase, differed by structure (Supplement).
 #|   We adjust for them as proxies for target difficulty, which may reduce bias as well as improve precision, by explaining variation in scores unrelated to model structure.
-#|   Unmeasured characteristics of the forecast producer, such as skill and capacity, may affect both model structure and the forecasting process.
-#|   Each producer is a team: our random effect for team models the clustering of its models, and does not close this path.
+#|   Unmeasured characteristics of the participant, such as capacity or experience, may affect both model structure and the forecasting process.
+#|   Our random effect for participant captures the clustering of their models, and does not close this path.
 
 source(here::here("R", "dag-check.R"))
 p
@@ -75,19 +75,19 @@ This per-model term also separates the contribution of model structure from vari
 We included the epidemiological outcome of incident cases or deaths as a fixed effect acting on forecast scores.
 We then allowed the effects of model structure and of each individual model to differ between outcomes.
 We also included a random effect for target country, to account for residual population-level epidemic variation.
-Teams also chose when to forecast, and model structures forecast at different times (@fig-participation-time).
+Participants also chose when to forecast, and model structures forecast at different times (@fig-participation-time).
 We included a random effect for each forecast week and outcome, shared by all countries, so that comparisons between model structures are not driven by when each structure forecast.
 We then considered observable time-varying factors associated with transmission dynamics.
 We included incidence (weekly count, on the same log scale as the scores); the recent growth in incidence (the average weekly change in log incidence over the past two weeks); and the dominant pathogen variant in the target country (classified from public viral sequencing data into discrete variant phases [@variant-data]).
-We measured time-varying factors (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
-This accounted for information available to teams as they produced predictions, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
+We measured epidemic conditions (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
+This accounted for information available to participants as they produced forecasts, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
 We chose covariates a priori from assumed causes of target difficulty (@fig-dag), rather than by model selection.
 
 #### Model-based analysis
 
-We fitted a hierarchical model to estimate LWIS, treating the LWIS of each forecast $i$ as Tweedie-distributed.
+We fitted a multilevel model (a generalised additive mixed model) to estimate LWIS, treating the LWIS of each forecast $i$ as Tweedie-distributed.
 LWIS is continuous and non-negative, with some forecasts scoring exactly zero, and its spread grows with its expected value.
-Gamma regression has been used to compare log scores between model types [@mcgowan2019]; the Tweedie extends it to admit exact zeros.
+Gamma regression has been used to compare log scores between model structures [@mcgowan2019]; the Tweedie extends it to admit exact zeros.
 With the expected score $\mu_i$, $\phi$ is the dispersion and the power parameter $p \in (1, 2)$ is estimated alongside the smoothing parameters:
 
 $$
@@ -102,8 +102,9 @@ We handled this using a log link, so that the linear predictor $\eta_i$ acts mul
 $$
   \log \mu_i = \eta_i
 $$
+
 We note that the log link models the expected LWIS, rather than transforming individual scores, which maintains propriety [@gneiting2007].
-For forecast $i$, $o[i]$ is its outcome, $k[i]$ its model, $w[i]$ its forecast week, $v[i]$ its variant phase and $c[i]$ its country; $s[k]$ and $t[k]$ are the structure and team of model $k$.
+For forecast $i$, $o[i]$ is its outcome, $k[i]$ its model, $w[i]$ its forecast week, $v[i]$ its variant phase and $c[i]$ its country; $s[k]$ and $t[k]$ are the structure and participant of model $k$.
 On the log scale, each forecast's expected score combined an intercept, a difference between deaths and cases, a fixed effect of model structure by outcome, random effects for the remaining categorical covariates, and smooth terms for continuous covariates:
 
 $$
@@ -111,9 +112,9 @@ $$
     \eta_i
     = \; & \beta_0 + \beta_{\text{outcome}}\,\mathbb{1}[o[i] = \text{Deaths}]
     + \underbrace{\gamma_{s[k[i]],\,o[i]}}_{\text{structure by outcome}} \\
-         & + \underbrace{u^{\text{Model}}_{k[i],\,o[i]} + u^{\text{Team}}_{t[k[i]]}
+         & + \underbrace{u^{\text{Model}}_{k[i],\,o[i]} + u^{\text{Participant}}_{t[k[i]]}
            + u^{\text{Week}}_{w[i],\,o[i]} + u^{\text{Variant}}_{v[i]}
-           + u^{\text{Country}}_{c[i]}}_{\text{random effects}} \\
+           + u^{\text{Country}}_{c[i]}}_{\text{random effects}}                                                \\
          & + \underbrace{f^{\text{Inc}}_{o[i]}(\log \mathrm{Incidence}_i) + f^{\text{Growth}}_{o[i]}(\mathrm{Growth}_i)}_{\text{smooths}} \\
          & + \underbrace{f_{\text{Horizon}}(\mathrm{Horizon}_i) + f^{\text{Horizon}}_{k[i]}(\mathrm{Horizon}_i)}_{\text{smooths}}
   \end{aligned}
@@ -124,8 +125,8 @@ Because each outcome has its own incidence and growth smooths, it does not compa
 Each random effect is drawn from a normal distribution centred on zero, so levels informed by few forecasts are pulled towards the average:
 
 $$
-  u^{g}_{\cdot} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad
-  g \in \{\text{Model},\, \text{Team},\, \text{Week},\, \text{Variant},\, \text{Country}\}
+  u^{g}_{\cdot} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
+  \in \{\text{Model},\, \text{Participant},\, \text{Week},\, \text{Variant},\, \text{Country}\}
 $$
 
 We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
@@ -135,9 +136,9 @@ We report the random-effect version, and the full reasoning for this choice, in 
 We crossed structure with outcome because a structure could predict one outcome better than the other, and a single effect per structure would average opposite differences towards zero.
 
 We respected the hierarchical ordering of our data with a random effect on each model by epidemiological outcome, allowing us to estimate between-model variance.
-We added a random effect for team, because models from one team share code, data and people.
-Team and model effects can only be separated in teams that submitted several models, so we report each individual model's effect as the sum of the two.
-We report how alike models from the same team were as the within-team correlation, the share of the variance between models that they have in common (Supplement).
+We added a random effect for participant, because models from one participant share code, data and people.
+Participant and model effects can only be separated in participants that submitted several models, so we report each individual model's effect as the sum of the two.
+We report how alike models from the same participant were as the within-participant correlation, the share of the variance between models that they have in common (Supplement).
 Because each model sits within one structure, the intervals on structure effects reflect the number of models in each structure, not the number of forecasts.
 
 We expressed each structure's effect relative to the unweighted average of the five structures, so the outcome effect captures the overall difference between deaths and cases, and the structure effects capture how each structure departs from that.
@@ -146,7 +147,8 @@ We report the pooled effect of each structure, $\bar\gamma_s$, as the equal aver
 $$
   \sum_{s} \gamma_{s,o} = 0 \quad \text{for each outcome } o,
   \qquad
-  \bar\gamma_s = \tfrac{1}{2}\left(\gamma_{s,\text{Cases}} + \gamma_{s,\text{Deaths}}\right)
+  \bar\gamma_s
+  = \tfrac{1}{2}\left( \gamma_{s,\text{Cases}} + \gamma_{s,\text{Deaths}} \right)
 $$
 
 For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
@@ -167,19 +169,19 @@ We fitted all models with the `mgcv` package in R using fast restricted maximum 
 Intervals for model structure come from the covariance matrix of the fitted model.
 
 We ranked individual models by their performance before and after adjustment.
-The unadjusted rank came from a model containing individual model alone, and the adjusted rank from each model's effect plus that of its structure in the fully adjusted model, averaged over the horizons and outcomes it forecast.
+The unadjusted rank came from a regression containing individual model alone, and the adjusted rank from each model's effect plus that of its structure in the adjusted model, averaged over the horizons and outcomes it forecast.
 We compared the two rankings with Kendall's rank correlation $\tau$, with a 95% CI from its Fisher z-transformation [@fieller1957].
 $\tau$ is the proportion of pairs of models that both rankings put in the same order, minus the proportion they put in opposite orders: 0 if the rankings were unrelated, and 1 if they were identical.
 
 #### Comparison with current practice
 
-We compared the adjusted effect of each model structure with two simpler summaries of the same forecasts: mean LWIS (crude), and pairwise relative skill.
+We compared the adjusted effect of each model structure with two simpler summaries of the same forecasts: mean LWIS (unadjusted), and pairwise relative skill.
 We calculated pairwise relative skill as Forecast Hubs usually report it [@cramer2022; @sherratt2023; @mathis2024; @lopez2024; @hines2026]: for each pair of models, the ratio of their mean LWIS on the targets both forecast, then each model's geometric mean of those ratios, divided by that of the baseline model.
 We did this separately for cases and deaths, pooled over countries and horizons as in the US COVID-19 Forecast Hub [@cramer2022], and took the geometric mean over the models in each structure, then over the two outcomes.
 To show what the adjustment accounts for, we estimated target difficulty: the LWIS expected if an average model had made the same forecasts as each structure.
-For each forecast, we kept the adjusted model's terms for the target (outcome, incidence, growth, variant phase, country, forecast week, and the shared horizon curve), and set its terms for the forecaster (structure, individual model and team) to their average across all models, weighting the five structures equally.
+For each forecast, we kept the adjusted model's terms for the target (outcome, incidence, growth, variant phase, country, forecast week, and the shared horizon curve), and set its terms for the model (structure, individual model and participant) to their average across all models, weighting the five structures equally.
 We then took the mean over each structure's forecasts.
-Every forecast of the same target has the same difficulty, so a structure's average depends on which targets it forecast and not on how well it performed.
+Every forecast of the same target has the same difficulty, so a structure's average depends on its target mix and not on how well it performed.
 Target difficulty comes from the same model as the adjusted effects, so it illustrates the adjustment rather than testing it.
 We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
 
@@ -187,7 +189,7 @@ We express each of these relative to the geometric mean of the five structures, 
 
 To show how far adjustment changed the estimates, we also fitted unadjusted models, each containing a single covariate.
 For model structure, this was a fixed effect for structure alone, coded as in the adjusted model, with intervals that treat forecasts as independent.
-We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with time-varying covariates measured in the target week rather than before the forecast date.
+We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with epidemic conditions measured in the target week rather than before the forecast date.
 We refitted the model with one effect per model structure in place of one per structure and outcome, and with model structure as a random effect in place of a fixed effect.
 We did not refit other specifications from earlier versions of this analysis, because they cannot be estimated from these data or leave out a term the primary model needs (Supplement).
 We report all sensitivity analyses in the Supplement.

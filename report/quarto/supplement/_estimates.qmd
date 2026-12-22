@@ -11,7 +11,7 @@ Negative raw effects, or ratios below 1, indicate better-than-average performanc
 #|   Distinct values are the levels of a categorical term, the four horizons, model-by-horizon cells for individual models within an outcome, and country-by-week cells for incidence and growth.
 #|   Terms that vary by outcome are given within each outcome.
 #|   Model structure combines the structure and structure-by-outcome terms; without an outcome, each structure is averaged over the two outcomes, and each individual model over the outcomes and horizons it forecast.
-#|   Individual models include the effect of their team.
+#|   Individual models include the effect of their participant.
 #|   Each SD refers to its own set of values, so the SDs do not add.
 #|   Five structures give an imprecise SD.
 
@@ -53,16 +53,16 @@ fmt_within_team <- with(within_team, sprintf("%.2f, 95%% CI %.2f–%.2f",
 stopifnot(within_team$n_teams == 5, within_team$n_models == 16)
 ```
 
-Every individual model's effect includes that of its team.
-For the `r nrow(results$team) - within_team$n_teams` teams with one model, the data hold only the sum of the two effects, so we do not report team effects separately.
-The within-team correlation is $\sigma^2_{\text{team}} / (\sigma^2_{\text{team}} + \sigma^2_{\text{model}})$: the correlation between the effects of two models from the same team, 0 if they are no more alike than models from different teams and 1 if identical.
+Every individual model's effect includes that of its participant.
+For the `r nrow(results$team) - within_team$n_teams` participants with one model, the data hold only the sum of the two effects, so we do not report participant effects separately.
+The within-participant correlation is $\sigma^2_{\text{participant}} / (\sigma^2_{\text{participant}} + \sigma^2_{\text{model}})$: the correlation between the effects of two models from the same participant, 0 if they are no more alike than models from different participants and 1 if identical.
 $\sigma^2_{\text{model}}$ is the variance of a model's own effect, averaged over both outcomes and all horizons, from the model-by-outcome and model-by-horizon terms.
-The estimate was `r fmt_within_team` (standard deviations `r sprintf("%.2f", within_team$sd_team)` between teams and `r sprintf("%.2f", within_team$sd_model)` between models within a team).
-It rests on the `r within_team$n_models` models from the five teams that submitted several.
+The estimate was `r fmt_within_team` (standard deviations `r sprintf("%.2f", within_team$sd_team)` between participants and `r sprintf("%.2f", within_team$sd_model)` between models within a participant).
+It rests on the `r within_team$n_models` models from the five participants that submitted several.
 
 ## Partial effects across covariates
 
-Partial effects of country, forecast week and variant phase from the fully adjusted model; those of model structure and individual models are in the main text.
+Partial effects of country, forecast week and variant phase from the adjusted model; those of model structure and individual models are in the main text.
 
 ```{r}
 #| label: fig-supp-plot-spatial-effects
@@ -101,7 +101,7 @@ forecast_week_rho <- results$forecast_week |>
 
 ```{r}
 #| label: fig-supp-forecast-week
-#| fig-cap: !expr paste0("Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the fully adjusted model. The estimated effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
+#| fig-cap: !expr paste0("Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the adjusted model. The estimated effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
 #| fig-height: 5
 #| fig-width: 8
 
@@ -118,13 +118,13 @@ results$forecast_week |>
 
 ## Partial effects on the raw scale
 
-Raw partial effects from the fully adjusted model are below, including one effect for each combination of model structure and outcome.
+Raw partial effects from the adjusted model are below, including one effect for each combination of model structure and outcome.
 
 ```{r}
 #| label: tbl-supp-raw-coefficients
 #| tbl-cap: >-
 #|   Raw partial effects on the log scale of the linear predictor, from
-#|   the fully adjusted generalised additive mixed model. Negative values indicate
+#|   the adjusted generalised additive mixed model. Negative values indicate
 #|   better-than-average performance. 95% CI = 95% confidence interval.
 
 results$effects |>
@@ -159,7 +159,7 @@ print_table_structure_target(results$structure_by_target)
 #| label: tbl-supp-method-target-raw
 #| tbl-cap: >-
 #|   Raw partial effects of model structure by epidemiological outcome,
-#|   on the log scale, from the fully adjusted generalised additive mixed
+#|   on the log scale, from the adjusted generalised additive mixed
 #|   model. Negative values indicate better-than-average performance.
 #|   95% CI = 95% confidence interval.
 
@@ -182,7 +182,7 @@ results$structure_by_target |>
 
 ## Model ranking before and after adjustment
 
-We ranked individual models by their partial effect in a univariate model containing only model identity, and by their partial effect plus that of their structure in the fully adjusted model.
+We ranked individual models by their partial effect in a univariate regression containing only model identity, and by their partial effect plus that of their structure in the adjusted model.
 The table below gives the models that move furthest between the two.
 
 ```{r}
@@ -209,7 +209,7 @@ rank_caption <- paste0(
 #|   Interactive version of the main-text figure of between-model variation.
 #|   Hover over a model to show its label, structure, outcomes, ratios and ranks, and to highlight it in both panels; double-click to clear.
 #|   (A) Each model's ratio to the average model before (x) and after (y) adjustment, including its structure's effect, coloured by structure; circles forecast both outcomes, triangles cases only, squares deaths only.
-#|   (B) Rank of each model (1 = best) before adjustment, by pairwise relative skill on LWIS, and after adjustment, coloured by membership of the top 10 by adjusted rank, by pairwise rank, or by both.
+#|   (B) Rank of each model (1 = best) by three measures: unadjusted effect, pairwise relative skill on LWIS, and adjusted effect, coloured by membership of the top 10 by adjusted rank, by pairwise rank, or by both.
 
 plot_model_variation_interactive(results, ranks, top_n = 10)
 ```
@@ -220,7 +220,7 @@ plot_model_variation_interactive(results, ranks, top_n = 10)
 #| label: fig-supp-model-effects
 #| fig-cap: >-
 #|   Adjusted performance ratio (95% CI) for each model, ordered by effect and labelled by the model's unadjusted rank.
-#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast), plus its team's effect.
+#|   The ratio is the exponentiated deviation of each model from the shared curve across forecasting horizon, plus its effect for each outcome (averaged over the horizons and outcomes for which it forecast), plus its participant's effect.
 #|   This multiplies the expected LWIS relative to the population mean across models, where a ratio below 1 indicates better-than-average performance, adjusted as in the main text.
 #| fig-height: 8
 #| fig-width: 6.5
@@ -251,9 +251,9 @@ ranks |>
 
 ## Comparison with pairwise relative skill {#relative-wis}
 
-Forecast Hubs usually rank models by relative WIS: for each pair of models, the ratio of their mean scores on the targets both forecast, with each model's geometric mean of those ratios divided by that of the Hub baseline model [@cramer2022; @sherratt2023].
-We computed relative WIS for the models in the analysis on LWIS, for the same forecasts as the regression, and on the natural scale, for all their scored forecasts, as previously reported for this Hub [@sherratt2023].
-We compared models separately for each outcome, and averaged LWIS relative skill over the outcomes each model forecast (geometric mean).
+Forecast Hubs usually rank models by pairwise relative skill: for each pair of models, the ratio of their mean scores on the targets both forecast, with each model's geometric mean of those ratios divided by that of the Hub baseline model [@cramer2022; @sherratt2023].
+We computed pairwise relative skill for the models in the analysis on LWIS, for the same forecasts as the regression, and on the natural scale, for all their scored forecasts, as previously reported for this Hub [@sherratt2023].
+We compared models separately for each outcome, and averaged relative skill on LWIS over the outcomes each model forecast (geometric mean).
 We compared it with each model's effect before and after adjustment, including the effect of its model structure.
 
 ```{r}
@@ -266,9 +266,9 @@ relative_wis_comparison <- compare_relative_wis(results)
 ```{r}
 #| label: fig-supp-relative-wis
 #| fig-cap: >-
-#|   Pairwise relative WIS, scaled to the Hub baseline model, against each
+#|   Pairwise relative skill, scaled to the Hub baseline model, against each
 #|   model's performance ratio before (left) and after (right) adjustment.
-#|   Rows: relative WIS on LWIS, averaged over both outcomes, and on the natural
+#|   Rows: relative skill on LWIS, averaged over both outcomes, and on the natural
 #|   scale for cases and for deaths. Each point is a model, coloured by model
 #|   structure; the baseline is omitted. The performance ratio includes the
 #|   effect of the model's structure, averaged over the horizons and outcomes
@@ -288,7 +288,7 @@ plot_relative_wis(relative_wis_comparison)
 #|   Individual model effects evaluated at one week ahead, the horizon every model
 #|   forecast, against the effect averaged over the horizons each model forecast
 #|   (main text). Each point is a model, as the exponentiated deviation from the
-#|   shared horizon curve plus its effect for each outcome and its team's effect;
+#|   shared horizon curve plus its effect for each outcome and its participant's effect;
 #|   the dashed line marks equality.
 #| fig-height: 4
 #| fig-width: 5

@@ -12,7 +12,7 @@ bibliography: report/references.bib
 csl: report/plos-computational-biology.csl
 
 website:
-  title: "Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts"
+  title: "Confounding and variation in forecast performance: a multilevel analysis of European COVID-19 forecasts"
   navbar:
     left:
       - text: "Manuscript"

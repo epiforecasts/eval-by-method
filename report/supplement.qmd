@@ -1,5 +1,5 @@
 ---
-title: "Supplement to: Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts"
+title: "Supplement to: Confounding and variation in forecast performance: a multilevel analysis of European COVID-19 forecasts"
 format:
   pdf:
     toc: true

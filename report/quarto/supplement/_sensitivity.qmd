@@ -95,7 +95,7 @@ Semi-mechanistic models were again the only structure whose interval excluded 1 
 #| label: tbl-supp-natural-scale
 #| tbl-cap: >-
 #|   Estimated effects of model structure with WIS on the natural scale, from an
-#|   unadjusted model containing model structure alone and from the fully
+#|   unadjusted model containing model structure alone and from the
 #|   adjusted model, where a ratio below 1 indicates better-than-average
 #|   performance. Unadjusted intervals treat forecasts as independent and are too
 #|   narrow, so compare the unadjusted and adjusted ratios rather than their
@@ -129,14 +129,14 @@ model_rho <- inner_join(
   with(cor(value.x, value.y, method = "spearman"))
 ```
 
-During the study period, the Hub flagged anomalous location-weeks in real time and excluded them from its own evaluation, along with forecasts made the week after a flagged week.
+During the study period, the Hub flagged anomalous country-weeks in real time and excluded them from its own evaluation, along with forecasts made the week after a flagged week.
 Most flags marked a weekly count later revised by more than 5% (@fig-supp-anomalies).
 We kept these forecasts in the primary analysis.
 
 ```{r}
 #| label: fig-supp-anomalies
 #| fig-cap: >-
-#|   Location-weeks flagged as anomalous by the Hub, by epidemiological
+#|   Country-weeks flagged as anomalous by the Hub, by epidemiological
 #|   outcome. "Large revision" marks a weekly count that changed by more
 #|   than 5% between weekly versions of the data; "Other" marks missing
 #|   reports, spikes and double counting.
@@ -369,7 +369,7 @@ knitr::include_graphics(here("output", "sensitivity", "covariate-date",
 ### Error family
 
 We first fitted a Gaussian family, then changed to a Gamma to model the right skew of LWIS, and to a Tweedie, which admits scores of exactly zero without adding a constant.
-We avoid using additional data transformations (e.g. an additional log transform) on the outcome (LWIS) as this would violate propriety of the score.
+We avoid using additional data transformations (e.g. an additional log transform) on the response (LWIS) as this would violate propriety of the score.
 The Gamma and Tweedie fits are compared under [[Model fitting](#model-fitting)]{.content-visible when-format="pdf"}[[Model fitting](model.html#model-fitting)]{.content-visible unless-format="pdf"} above.
 
 ### Low-count forecasts

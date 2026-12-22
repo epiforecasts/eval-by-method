@@ -3,6 +3,59 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: retitled to confounding, variation and multilevel analysis
+
+`_quarto.yml`, `index.qmd`, `README.md`, `report/supplement.qmd`, `report/quarto/supplement/_intro.qmd`, `CLAUDE.md`, `report/quarto/_abstract.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/references.bib`, `submission/development-since-first-submission.md`
+
+No change to the analysis.
+
+- Retitled "Confounding and variation in forecast performance: a multilevel analysis of European COVID-19 forecasts" (manuscript, supplement, site, README, co-author note). The previous title named only target difficulty.
+- Methods: a participant's choice of targets is named as confounding the effect of model structure, matching the DAG.
+- Discussion: participants' choice of targets is called confounding, not selection bias. Confounding by indication would remain only for difficulty the target features do not capture.
+- Discussion: Merkle et al. 2017 cited for modelling forecasters' choice of questions, with the novelty claim narrowed to infectious disease evaluations; Nicholl 2007 cited for the constant risk fallacy, with proxies for difficulty, extrapolation to all targets and untested interactions named as limitations. Both added to `report/references.bib`.
+- Discussion: withholding a forecast expected to score poorly is separated from stopping after poor performance, which adjustment can account for.
+- "Target mix" introduced in the Background for the set of targets a model forecast, by analogy with case mix; reintroduced at the start of the Discussion, and used in Methods and Results.
+- Abstract and Background: "confounding" in place of "selection effects", with the abstract's two sentences on it merged. Same term in the co-author note. Abstract copies in `README.md` and `CLAUDE.md` resynced.
+- Discussion: estimates described as applying to the models that joined this Hub.
+- Results: the caption of the model structure table calls the adjusted model multilevel.
+
+## Unreleased: consistent terms for participants, targets and forecasts
+
+`report/quarto/_*.qmd`, `report/quarto/supplement/`, `R/dag-check.R`, `R/analysis-descriptive.R`, `R/analysis-supplement.R`, `R/plot-model-results.R`, `CLAUDE.md`
+
+No change to the analysis. One term for each concept:
+
+| Term | Meaning | Replaces |
+|---|---|---|
+| Participant | The individual or team submitting one or more models to the Hub. The data and code keep `Team` | team, modelling team, forecast producer |
+| Forecaster | Anyone who forecasts, in general statements only | |
+| Forecast target | One combination of country, outcome, forecast week and horizon | |
+| Forecast week | The week a forecast was made, now defined in Methods | forecast origin |
+| Target mix | Which targets a model forecast, and how its forecasts were spread across them | case mix, selection |
+| Epidemic conditions | Incidence, growth and variant phase; "observed epidemic conditions" in the DAG | target characteristics, time-varying factors |
+| Target features | The forecast target and its epidemic conditions | |
+| Forecast | One model's submission for one target | prediction |
+| Forecast trajectory | One model's forecasts across horizons | |
+| Adjusted model | The regression with all terms | joint model, fully adjusted model |
+| Unadjusted | Mean LWIS, or a regression with a single covariate | crude |
+| Pairwise relative skill | | relative WIS |
+
+- The participation percentage per model is now "Targets forecast (%)".
+- Caption of the between-model variation figure lists the three rankings shown (unadjusted, pairwise, adjusted).
+- Abstract: "associated more with" in place of "driven by". One escaped citation fixed in the Background.
+
+## Unreleased: "multilevel" as the term for the model
+
+`report/quarto/_background.qmd`, `report/quarto/_methods.qmd`
+
+- The model is called multilevel throughout, following Gelman and Hill (2006), in place of a mix of hierarchical and multilevel. Methods now also names it as a generalised additive mixed model. "Hierarchical" is kept for nesting in the data. No change to the analysis.
+
+## Unreleased: Discussion of correlation across horizons
+
+`report/quarto/_discussion.qmd`
+
+- Limitations: correlation across the horizons of a forecast now notes a longitudinal treatment as future work, and that multivariate scores would remove it. No change to the analysis.
+
 ## Unreleased: sensitivity fits on log(count + 1)
 
 `output/sensitivity/`, `output/diagnostics/`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `submission/development-since-first-submission.md`

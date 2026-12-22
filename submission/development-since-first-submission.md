@@ -11,7 +11,7 @@ Update for co-authors, 18 December 2026; numbers updated 21 December 2026.
 
 - By [date]: read the manuscript (site or PDF or word doc).
 - Check your name, affiliation, contribution and funding statement.
-- Comment on the framing and conclusion: comparing Hub models is an observational study and needs adjustment for varying difficulty across targets, to account for selection bias from forecaster participation.
+- Comment on the framing and conclusion: comparing Hub models is an observational study and needs adjustment for varying difficulty across targets, to account for confounding from forecasters' choice of targets.
 - Please comment by opening a GitHub issue (ideal) or by tracked changes in the Word version (also good), or by PDF comment or email if easier.
 
 ## Current approach in brief
@@ -42,7 +42,7 @@ Update for co-authors, 18 December 2026; numbers updated 21 December 2026.
 
 | | medRxiv (April 2025) | Now |
 | --- | --- | --- |
-| Title | The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts | Adjusting for target difficulty in forecast evaluation: model structure in European COVID-19 forecasts |
+| Title | The influence of model structure and geographic specificity on predictive accuracy among European COVID-19 forecasts | Confounding and variation in forecast performance: a multilevel analysis of European COVID-19 forecasts |
 | Main contribution | Which model structures forecast better | How to compare models when forecasters choose their own targets; structure is the worked example |
 | Sample | 181,851 forecasts, 47 models | 181,753 forecasts, 47 models |
 | Model structure | Little systematic difference after adjustment | Semi-mechanistic 23% worse than average, 1.23 (1.03 to 1.45); other four 0.92 to 0.98, all intervals spanning 1 |

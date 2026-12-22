@@ -1,31 +1,46 @@
-Improving forecasting methods depends on knowing which methodological choices change predictive accuracy.
-This requires forecasts from a sufficient sample of methods under varying conditions, evaluated consistently against observed data [@gneiting2007; @hyndman2020].
-Recent investment in infectious disease modelling has focused on collaborative forecast Hubs, which collate real-time predictions from many modelling teams for pre-specified targets in a standardised format [@rivers2019; @reich2022].
+Forecasters assume that their methodological choices influence their predictive accuracy.
+Identifying this effect ought to improve forecasting methods.
+Across a field of forecasting methods, this evaluation requires a sufficient sample of methods producing forecasts targeting varying conditions, scored consistently against observed data [@gneiting2007; @hyndman2020].
+
+Recent investment in infectious disease modelling has focused on collaborative forecast Hubs, which collate real-time forecasts from many forecasters in a standardised format [@rivers2019; @reich2022].
 This creates a potential source of data for comparing forecasting methods [@pollett2020; @bracher2021; @kim2026].
-However, Hubs balance the interests of many stakeholders, and teams choose whether to take part and which targets to forecast, so a Hub holds a self-selected "ensemble of opportunity" [@tebaldi2007]: an observational cohort rather than a designed sample of methods.
+However, Hubs balance the interests of many stakeholders, and forecasters choose whether to take part and which targets to forecast.
+For example, in a collaborative forecast setting, a forecaster may skip weeks with poor data, while another submits regardless.
+This produces an opportunistic observational cohort, rather than a designed sample of representative forecasters.
 
-This is challenging as epidemiological targets inherently differ in how hard they are to predict [@white2025].
-Forecasts appear more accurate for stable dynamics [@bracher2022], larger populations [@lopez2024], timely and accurate surveillance [@reich2019; @holcomb2023], with leading indicators [@delvalle2018], at shorter horizons [@cramer2022; @sherratt2023], and for targets defined with virological data [@fiandrino2026].
-Current evaluations typically compare models' mean or relative scores across all the targets they forecast [@cramer2022; @johnson2026].
-Scoring log-transformed forecasts reduces the influence of a target's size, but makes scores comparable across targets only if growth is equally predictable in all epidemic conditions [@bosse2023].
-When each team forecasts a different set of targets, summarising a score across a method reflects both its own performance and the difficulty of the targets it was used for.
-This is analogous to a "case mix" problem (for example, comparing health outcomes between general or specialist hospitals, each only accepting patients of a particular severity).
-In a collaborative forecast setting, a team that reviews each forecast may skip weeks with poor data, while another submits regardless.
+Meanwhile, Hubs collate forecasts for targets that inherently differ in how hard they are to predict [@white2025].
+Forecasting appears more accurate for stable epidemic dynamics [@bracher2022], larger populations [@lopez2024], timely and accurate surveillance [@reich2019; @holcomb2023], with leading indicators [@delvalle2018], at shorter horizons [@cramer2022; @sherratt2023], and for targets defined with virological data [@fiandrino2026].
+As a result, a single forecast score reflects both the forecaster's skill and the difficulty of the targets the forecaster selected to predict.
+Comparing scores between models that forecast different targets is then confounded by their "target mix", by analogy with "case mix" when comparing health outcomes among groups of patients of differing severity [@nicholls2007].
+So far, Hubs have not been designed to avoid this problem, leaving evaluation facing a problem of inference with high-dimensional observational data.
 
-One route is to design Hubs so that comparisons are not confounded.
-With data as collected, comparing methods across many self-selected targets is a high-dimensional observational inference problem.
-One option is to compare only forecasts of the same target, but this loses forecasts from teams that did not forecast it.
-Stratifying by target instead needs many forecasts in each stratum [@greenland2016].
-Alternatively, forecast Hubs use a form of matching, comparing models pairwise on the targets they share and scaling to a common baseline model, and often evaluate only models that forecast a minimum share of targets [@cramer2022; @bosse2022; @johnson2026].
-This ranks individual models, but gives one score per model and does not support formal inference, such as confidence intervals [@lopez2024].
-It cannot estimate the effect of a choice shared by several models, such as model structure, with uncertainty that depends on the number of models rather than the number of forecasts, since many forecasts do not guarantee a diverse sample of methods [@heffner1996pseudoreplication].
-Such inference from Hub data is observational, so it is open to confounding, both by which targets each model forecast and by how each model was built and validated [@cramer2022].
-Some evaluations have used regression to adjust comparisons of model types for location and week [@mcgowan2019; @johansson2019].
-Other methods for observational data, such as adjustment for selection on measured features [@hernan2020] and models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], are not widely used in forecast evaluation.
+Current evaluations typically report averages of absolute or relative scores across all available forecast targets, comparing and perhaps ranking one summary score per forecasting model.
+However, forecast error scales with the magnitude of the outcome, with averages dominated by large-magnitude events.
+This is increasingly addressed with a log-transform of both forecast and target values [@bosse2023].
+This makes scores comparable across targets, but only if the growth rate is equally predictable in all epidemic conditions.
 
-Model structure is the first choice in the forecasting process, and in multi-model Hubs often the only methodological feature that can be identified for every model.
+Alternatively, average performance might be compared only between models which predict the same targets.
+This however requires a similar volume of forecasts for each target, or otherwise faces sparse data in each stratum [@greenland2016].
+To maintain a more comparable average, this analysis might be restricted to models that forecast a minimum share of targets [@bosse2022; @johnson2026].
+To avoid both problems of confounding by target, and data sparsity, a model's performance can be scaled to the performance of a common baseline model [@cramer2022].
+Regardless of the choice of score, an evaluation that compares between averages alone misses underlying variation in forecast performance.
+
+Regression approaches can directly model this variation among forecast scores, but are under-used in forecast evaluation.
+Some previous work has accounted for variation among forecast targets due to location and week [@mcgowan2019; @johansson2019], but this ignores that such data are hierarchical, with repeated forecasts by each forecasting model [@heffner1996pseudoreplication].
+One study fitted a separate regression to each forecasting model, with standard errors clustered by location [@lopez2024].
+However, traditional methods to account for bias in observational data, such as adjustment for confounding [@hernan2020] and models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], have not been widely adopted.
+
+Current approaches are particularly inappropriate to understand where features of performance might be shared between several models, such as by model structure.
 Forecasting models range from data-driven statistical models to mechanistic models encoding explicit hypotheses about transmission, or a semi-mechanistic blend [@woolhouse2011; @dattner2018].
-While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy; @becker2026], evidence on performance between structures is mixed.
-Some evaluations found statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others found no meaningful difference [@viboud2018; @reich2019; @mathis2024].
-Here, we apply these methods, proposing a regression model that adjusts for features of the forecast and its target together, using all available forecasts.
-We use it to estimate the effect of model structure on forecasts from 47 models of weekly COVID-19 cases and deaths across 32 European countries over two years, and to show what adjustment changes.
+Whether and when one such model structure outperforms others is a common question, and justification for the inclusion of diverse independent forecasters.
+
+Addressing this requires both adjustment for confounding, and an estimate of uncertainty that respects hierarchical structure and clustering of forecast error with partial pooling across shared sources of variation [@gelman2005; @gelmanhill2006].
+
+We demonstrate a multilevel approach to forecast evaluation by estimating the performance impact of shared model structure.
+Defining a forecasting model structure is the first choice in the forecasting process.
+In multi-model Hubs this is often the only shared methodological choice that can be identified for every model.
+However, Hub datasets have suggested mixed evidence on whether model structure is associated with performance.
+While combined ensembles of many models consistently perform well [@sherratt2023; @cramer2022; @reich2019accuracy; @becker2026], some evaluations found statistical approaches more accurate than mechanistic for some targets or seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026], and others found no meaningful difference [@viboud2018; @reich2019; @mathis2024].
+
+Here, we propose a regression model that adjusts for features of the forecast and its target together, using all available forecasts.
+We use it to estimate the effect of model structure on forecasts from 47 models of weekly COVID-19 cases and deaths across 32 European countries over two years, and show both the impact of adjustment and the remaining variation among participating models.
