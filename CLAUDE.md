@@ -7,8 +7,7 @@ This is an R-based research project analysing COVID-19 forecast accuracy across 
 Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that file changes.
 
 Forecast comparisons show variation in performance, with no clear link to forecasting methods.
-Forecast Hubs create an observational cohort of many independent forecasters; however, evaluation is easily confounded by varying difficulty across forecast targets.
-Participating forecasters choose which of many targets to forecast, risking selection effects.
+Forecast Hubs create an observational cohort of many independent forecasters; however, forecasters choose which targets to forecast, so evaluation is easily confounded by varying difficulty across targets.
 We propose a multilevel regression approach to adjust for features of forecasters' methods and their targets together.
 We demonstrate this by comparing performance among five forecasting model structures, against remaining variation in performance.
 
@@ -24,7 +23,7 @@ Adjusting for target difficulty narrowed the range of performance between indivi
 Improving forecasting methods depends on identifying which methodological choices change predictive accuracy.
 This demands a detailed record of underlying forecasting methods, as well as accounting for shared epidemic conditions.
 In the absence of controlled study design, we recommend that analysts comparing forecasters observed across many targets make use of methods for high-dimensional observational data.
-This includes adjustment for selection effects and models for clustered data.
+This includes adjustment for confounding and models for clustered data.
 By better accounting for epidemic conditions, evaluation can give a clearer account of varying performance and more interpretable feedback across forecasting methods.
 
 
