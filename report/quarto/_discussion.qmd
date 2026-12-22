@@ -3,24 +3,15 @@ Participants chose which targets to forecast, and models differed in their mix o
 We therefore treated their scores as observational data: we set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
 Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models, leaving only semi-mechanistic models distinguishable from the average (`r semi_pct`% higher LWIS).
 Substantial differences between individual models remained unexplained.
+<!-- Kath to write: models' target mix differed mostly in which horizons they forecast and when they took part, rather than in the epidemic conditions they faced; adjusting for the target narrowed differences between models, and structure added little beyond that. -->
 
-Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
-Our comparison did not show a statistical advantage, before or after adjustment, and semi-mechanistic models were worse than average with and without it.
+<!-- Kath to write: strengths. Used all available forecasts rather than a subset with shared targets; a wide range of models, countries and epidemic phases; target features measured before the forecast date, so adjustment uses only what a forecaster could have known. -->
+
 This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
+<!-- Suggest: "This" referred to the comparison with past evaluations, now in a later paragraph; the opening needs a new referent here. -->
 Our estimates describe the models that joined this Hub, and may not hold for other models of the same structure.
 All three judgement models came from one participant, which also submitted a statistical and a semi-mechanistic model, so the judgement estimate depends partly on how those performed.
 Three of the 12 semi-mechanistic models were variants from one participant.
-The larger role of the target is consistent with evidence that some pathogens and seasons are harder to forecast than others [@white2025; @bay2026], and that predictability is limited around epidemic turning points [@castro2020; @scarpino2019].
-Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
-
-Forecast Hubs rank individual models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
-Where models do not share targets, pairwise comparison implicitly estimates how a model would have performed on targets it did not forecast, so these rankings depend on the choice of baseline [@bosse2022; @stapper].
-Pairwise comparison also gives one score per model, so it cannot separate a model structure from the models that use it.
-Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
-Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and participants, after adjusting for measured differences in target mix.
-We have not seen infectious disease evaluations that treat participants' choice of targets as confounding within this estimation.
-Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
-Threshold weighting [@lerch2017] could build further adjustment into the score itself.
 
 Adjustment addresses differences in target mix only as far as the forecast week and the measured epidemic conditions capture differences in difficulty.
 We could not observe why participants joined, paused, or stopped.
@@ -39,14 +30,6 @@ Unobserved participant characteristics, such as capacity or experience, may also
 This is the confounding by how models were built and validated that Hub evaluations have anticipated [@cramer2022], and adjusting for the target does not address it.
 The model-specific terms absorb stable differences between models, but not those correlated with structure.
 
-Most variation lay between individual models rather than between model structures.
-Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
-This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
-Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
-Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
-Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
-Unpicking the variation between models is only possible if their methods are better documented, so that evaluations can address confounding by how models were built and validated.
-
 We measured epidemic conditions before the forecast date, describing those a participant could anticipate.
 This suits assessing predictive value, and so selecting or weighting models.
 Features identified only in retrospect, such as epidemic growth or a peak, describe the conditions a forecast turned out to face [@hines2026; @qin2026].
@@ -54,15 +37,41 @@ These may help explain why models vary, which can justify their use where explan
 For example, scoring only the weeks later identified as epidemic growth would favour a model that always predicts growth, because its errors in weeks of decline would never be scored.
 Real-time data were also revised retrospectively, differently between national surveillance systems, which may bias evaluation in either direction [@reich2019; @bracher2026leakage].
 Future evaluations could include the size of revisions among the features of the target.
-Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
 
+Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
 Residuals were also correlated across the horizons of each forecast trajectory, which we scored separately.
 Future work could treat each forecast trajectory as a longitudinal series, with errors correlated between successive horizons, as for repeated measurements of one patient.
 Regression can account for this correlation, but does not assess whether forecasts captured the epidemic's trajectory over several weeks.
 Multivariate scores, such as the energy score [@gneiting2007], assess all horizons of a forecast trajectory together, giving one score per trajectory and so no correlation between horizons to account for, and could be used as the response in our approach.
 They need forecasts submitted as sampled trajectories, rather than as separate quantiles for each horizon as here, and compared over the same horizons.
+
 We developed the model specification over several iterations.
 Simulated forecasts with a known effect of model structure, made for targets of varying difficulty and with uneven participation, could test how far any effect can be recovered by handling such issues.
+
+<!-- Kath to write: opening on confounding by target mix. Statistical models faced the hardest targets and agent-based and judgement models the easiest, so crude averages favoured the latter partly through what they chose to forecast. -->
+Forecast Hubs rank individual models by relative skill, comparing scores pairwise on shared targets and scaling them to a baseline model [@cramer2022; @bosse2022].
+Where models do not share targets, pairwise comparison implicitly estimates how a model would have performed on targets it did not forecast, so these rankings depend on the choice of baseline [@bosse2022; @stapper].
+Pairwise comparison also gives one score per model, so it cannot separate a model structure from the models that use it.
+<!-- Kath to write: pairwise relative skill largely agreed with the adjusted results, for structures and for ranking individual models; so what regression adds is not a different ranking but an estimate for a feature shared by several models, with its uncertainty, a breakdown of what made targets hard, and assumptions stated explicitly. -->
+Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
+Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and participants, after adjusting for measured differences in target mix.
+We have not seen infectious disease evaluations that treat participants' choice of targets as confounding within this estimation.
+Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
+Threshold weighting [@lerch2017] could build further adjustment into the score itself.
+
+Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
+Our comparison did not show a statistical advantage, before or after adjustment, and semi-mechanistic models were worse than average with and without it.
+The larger role of the target is consistent with evidence that some pathogens and seasons are harder to forecast than others [@white2025; @bay2026], and that predictability is limited around epidemic turning points [@castro2020; @scarpino2019].
+Models with diverse structures share systematic errors during epidemic growth and around peaks, while the size of those errors varies between individual models [@qin2026], consistent with the large differences we found between individual models.
+
+Most variation lay between individual models rather than between model structures.
+Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
+This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
+Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
+<!-- Kath to write: every structure held both better- and worse-than-average models. Models from the same participant performed alike, pointing to shared choices beyond structure, such as data pipelines or team experience, that Hub metadata does not record. -->
+Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
+Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
+Unpicking the variation between models is only possible if their methods are better documented, so that evaluations can address confounding by how models were built and validated.
 
 With few models of each structure and little record of their methods, current Hub data are not sufficient to learn which methodological choices change predictive accuracy.
 Structured metadata on methods, such as data sources or assumptions about epidemic dynamics, updated as models change, would allow future evaluations to compare choices other than model structure.

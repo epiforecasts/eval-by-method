@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: discussion in standard order
+
+`report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`
+
+- Discussion reordered without rewording: principal findings, strengths and limitations, confounding by target mix and current practice, model structure and between-model variation, implications for Hubs, conclusion. Placeholders mark sentences still to write (target mix by horizon and timing, strengths, agreement with pairwise relative skill, within-participant similarity).
+- Background: suggestion comments to align it with the three-part argument (Hub metadata, what relative skill cannot estimate, structure as one source of between-model variation). Text unchanged.
+
+
+
 ## Unreleased: variation analyses in one script
 
 `R/analysis-variation.R`, `R/plot-model-results.R`, `R/sensitivity/run-refits.R`, `R/analysis-model.R`, `R/README.md`, `CLAUDE.md`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
