@@ -3,6 +3,18 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: between-model variation figure with PCV and target mix
+
+`R/plot-model-results.R`, `R/target-difficulty-terms.R`, `R/sensitivity/run-refits.R`, `output/log/target-difficulty-terms.rds`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `CLAUDE.md`
+
+- Results: `fig-model-variation` has three panels: (A) each model's ratio before and after adjustment; (B) SD between models unadjusted, adjusted for target, and adjusted for target and structure, labelled with the proportional change in variance (PCV); (C) variation in target mix between models, by target feature. The term-spread panel is its own figure, `fig-term-spread`, under Epidemic context. The ranks panel is dropped; rank results cite the Supplement.
+- New `R/target-difficulty-terms.R`: per model, each target term's average contribution over its own forecasts, from the one primary fit with coefficients fixed, and the SD between models over 1000 draws. Added as the `target-terms` step of `run-refits.R`.
+- Methods: PCV (finite-population form, over the 47 fitted model effects) and target-mix paragraphs; Merlo et al. 2005 added to `report/references.bib`. Results: paragraph on panels B and C, values inline from the saved outputs with `stopifnot()` guards on each claim. Supplement: structure PCV sentence. Prose drafted by Claude for Kath to revise.
+- Supplement: the share of between-model variance from model structure now comes from the PCV. `structure_model_share()` removed: it used the spread of five noisy fixed effects and overstated the share.
+- Results: "between models" in place of "across models" in the range sentence.
+- Background: the target-mix problem named as compositional confounding, citing Merlo et al. 2005 alongside Nicholl 2007 (citation key corrected from `nicholls2007`). Discussion: variation remaining after adjustment interpreted as methods affecting performance over and above the targets chosen, citing Merlo et al. 2005.
+- Panel B titled "Change in variance between models": a PCV can be negative, so not "explained".
+
 ## Unreleased: retitled to confounding, variation and multilevel analysis
 
 `_quarto.yml`, `index.qmd`, `README.md`, `report/supplement.qmd`, `report/quarto/supplement/_intro.qmd`, `CLAUDE.md`, `report/quarto/_abstract.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/references.bib`, `submission/development-since-first-submission.md`

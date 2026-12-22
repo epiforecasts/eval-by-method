@@ -359,7 +359,44 @@ stopifnot(n_distinct(results$data$Model) == 47,
 
 #### Epidemic context of forecast performance
 
-Performance varied more between forecast horizons and between forecast weeks than between model structures (Supplement).
+Performance varied more between forecast horizons and between forecast weeks than between model structures (@fig-term-spread).
+
+```{r}
+#| label: fig-term-spread
+#| fig-cap: >-
+#|   Variation in expected LWIS across the values of each term of the adjusted model: the standard deviation of the term's contribution to log expected LWIS, with each distinct value counted once, as the median over 1000 draws of the model coefficients, with 50% (thick) and 95% (thin) intervals; upper axis as a ratio.
+#|   Features of the forecast target above; individual models below (purple), including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
+#| fig-height: 4
+#| fig-width: 6
+
+# Spread of each term, each distinct value counted once: median and 95%
+# interval over draws of the coefficients (R/term-spread-draws.R)
+spread_draws <- readRDS(here("output", "log", "term-spread-draws.rds"))
+spread_row <- \(term, outcome = NA) {
+  x <- spread_draws[spread_draws$term == term &
+                      (is.na(spread_draws$outcome) & is.na(outcome) |
+                         spread_draws$outcome %in% outcome), ]
+  stopifnot(nrow(x) == 1)
+  x
+}
+spread_txt <- \(term, outcome = NA, label = "") {
+  with(spread_row(term, outcome),
+       sprintf("%.2f, %s%.2f–%.2f", q50, label, q2.5, q97.5))
+}
+# The text states horizon varies most of the terms shown (structure is not
+# shown), individual models more than the 32 countries; and horizon and
+# forecast week more than structure
+shown <- filter(spread_draws, term != "Structure")
+stopifnot(shown$term[which.max(shown$q50)] == "s(Horizon)",
+          spread_row("s(Location)")$n_distinct == 32,
+          spread_row("Model")$q2.5 > spread_row("s(Location)")$q97.5,
+          c(spread_row("s(Horizon)")$q50,
+            spread_row("s(Epi_target,ForecastWeek)", "Cases")$q50,
+            spread_row("s(Epi_target,ForecastWeek)", "Deaths")$q50) >
+            spread_row("Structure")$q50)
+
+plot_term_spread(results, spread_draws)
+```
 
 ```{r}
 #| label: fig-covariate-smooths
@@ -563,31 +600,6 @@ Prediction intervals for cases were too narrow in every model structure, most so
 
 ranks <- rank_models(results)
 rank_summary <- summarise_ranks(ranks)
-# Spread of each term, each distinct value counted once: median and 95%
-# interval over draws of the coefficients (R/term-spread-draws.R)
-spread_draws <- readRDS(here("output", "log", "term-spread-draws.rds"))
-spread_row <- \(term, outcome = NA) {
-  x <- spread_draws[spread_draws$term == term &
-                      (is.na(spread_draws$outcome) & is.na(outcome) |
-                         spread_draws$outcome %in% outcome), ]
-  stopifnot(nrow(x) == 1)
-  x
-}
-spread_txt <- \(term, outcome = NA, label = "") {
-  with(spread_row(term, outcome),
-       sprintf("%.2f, %s%.2f–%.2f", q50, label, q2.5, q97.5))
-}
-# The text states horizon varies most of the terms shown (structure is not
-# shown), individual models more than the 32 countries; and, under Epidemic
-# context, horizon and forecast week more than structure
-shown <- filter(spread_draws, term != "Structure")
-stopifnot(shown$term[which.max(shown$q50)] == "s(Horizon)",
-          spread_row("s(Location)")$n_distinct == 32,
-          spread_row("Model")$q2.5 > spread_row("s(Location)")$q97.5,
-          c(spread_row("s(Horizon)")$q50,
-            spread_row("s(Epi_target,ForecastWeek)", "Cases")$q50,
-            spread_row("s(Epi_target,ForecastWeek)", "Deaths")$q50) >
-            spread_row("Structure")$q50)
 # pairwise relative skill on LWIS against the adjusted ranking
 pairwise_summary <- summarise_ranks(ranks, "pairwise")
 fmt_kendall <- function(x) {
@@ -600,16 +612,49 @@ fmt_kendall <- function(x) {
 #| label: fig-model-variation
 #| fig-cap: >-
 #|   Variation between individual models.
-#|   (A) Variation in expected LWIS across the values of each term of the adjusted model: the standard deviation of the term's contribution to log expected LWIS, with each distinct value counted once, as the median over 1000 draws of the model coefficients, with 50% (thick) and 95% (thin) intervals; upper axis as a ratio.
-#|   Features of the forecast target above; individual models below (purple), including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
-#|   (B) Each of 47 individual models' ratio of expected LWIS to the average model, before adjustment, from a univariate regression containing only model identity, and after, from its individual effect (including its participant's) multiplied by that of its structure, averaged over the horizons and outcomes it forecast.
+#|   (A) Each of 47 individual models' ratio of expected LWIS to the average model, before adjustment, from a univariate regression containing only model identity, and after, from its individual effect (including its participant's) multiplied by that of its structure, averaged over the horizons and outcomes it forecast.
 #|   Shape shows the outcomes each model forecast; the dashed line marks no change.
-#|   (C) Rank of each model (1 = best) by three measures: unadjusted effect, pairwise relative skill on LWIS scaled to the Hub baseline model, and adjusted effect, with grey horizontal lines at the quartiles.
-#|   Colours mark the top 10 models by adjusted rank only (blue), by pairwise rank only (yellow), or by both (green).
-#| fig-height: 9
-#| fig-width: 10
+#|   (B) Standard deviation of the 47 models' effects on log expected LWIS, each model counted once, before adjustment, after adjustment for the forecast target without model structure, and after adjustment for target and structure: median and 95% interval over 1000 draws of each fit's coefficients.
+#|   Labels give the proportional change in variance between steps (median and 95% interval).
+#|   (C) Variation in target mix between models: how much the difficulty of the targets each model chose differed between models, by feature of the forecast target. For each term of the adjusted model, the standard deviation between models of the term's average contribution to log expected LWIS over each model's forecasts, with 50% (thick) and 95% (thin) intervals over 1000 draws of the coefficients.
+#| fig-height: 5
+#| fig-width: 12
 
-plot_model_variation(results, ranks, top_n = 10, spread_draws = spread_draws)
+# Change in variance between models (R/model-variance-pcv.R) and target
+# features that separated models (R/target-difficulty-terms.R)
+pcv <- readRDS(here("output", "log", "model-variance-pcv.rds"))
+target_terms <- readRDS(here("output", "log", "target-difficulty-terms.rds"))
+stopifnot(pcv$n_models == 47, unique(target_terms$summary$n_models) == 47)
+plot_model_variation(results, pcv, target_terms)
+```
+
+```{r}
+#| label: results-model-variation
+#| include: false
+
+# Change in variance between models and target mix (@fig-model-variation B, C)
+pcv_sd <- function(f) {
+  with(pcv$sd[pcv$sd$fit == f, ],
+       sprintf("%.2f (95%% interval %.2f-%.2f)", median, lower, upper))
+}
+pcv_pct <- function(p) {
+  with(pcv$pcv[pcv$pcv$pcv == p, ],
+       sprintf("%.0f%% (95%% interval %.0f to %.0f%%)",
+               100 * median, 100 * lower, 100 * upper))
+}
+term_sd <- function(t) {
+  sprintf("%.2f", target_terms$summary$q50[target_terms$summary$term == t])
+}
+# The text states: target adjustment reduced the variance (interval above 0);
+# the structure interval spans 0; horizon and week separated models most, then
+# outcome and country; variant phase, incidence and growth each below 0.1
+with(pcv$pcv, stopifnot(lower[pcv == "target"] > 0,
+                        lower[pcv == "structure"] < 0,
+                        upper[pcv == "structure"] > 0))
+tt <- setNames(target_terms$summary$q50, target_terms$summary$term)
+stopifnot(min(tt[c("Forecast horizon", "Forecast week")]) >
+            max(tt[c("Outcome", "Country")]),
+          all(tt[c("Variant phase", "Incidence", "Growth")] < 0.1))
 ```
 
 ```{r}
@@ -666,19 +711,23 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
 ```
 
 Among features of the forecast target, performance varied most across the four forecast horizons (1–4 weeks ahead; SD `r spread_txt("s(Horizon)", label = "95% interval ")`).
-Variation between individual models (`r spread_txt("Model")`) was greater than variation between the 32 countries (`r spread_txt("s(Location)")`) (@fig-model-variation A).
+Variation between individual models (`r spread_txt("Model")`) was greater than variation between the 32 countries (`r spread_txt("s(Location)")`) (@fig-term-spread).
 
-We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation B).
-Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
+Adjusting for the forecast target reduced the variance between individual models by `r pcv_pct("target")`, from an SD of `r pcv_sd("V0")` to `r pcv_sd("V1")` (@fig-model-variation B).
+Adding model structure reduced it by a further `r pcv_pct("structure")`, an interval spanning no change.
+The targets models chose differed most in their forecast horizons (SD `r term_sd("Forecast horizon")`) and forecast weeks (`r term_sd("Forecast week")`), then in outcome (`r term_sd("Outcome")`) and country (`r term_sd("Country")`), and little in variant phase, incidence or growth (each below 0.1) (@fig-model-variation C).
+
+We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation A).
+Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average between models).
 The wider range before adjustment partly reflected differences in target mix.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
-Before adjustment, `r deaths_only["Unadjusted", "n_better"]` of the `r deaths_only["Unadjusted", "n"]` models that forecast only deaths performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average (@fig-model-variation B).
+Before adjustment, `r deaths_only["Unadjusted", "n_better"]` of the `r deaths_only["Unadjusted", "n"]` models that forecast only deaths performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average (@fig-model-variation A).
 Semi-mechanistic models were mostly worse than average after adjustment (8 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
 Every model structure included some models that performed better than average and others that performed worse, with the exception of human judgement models (noting that these three models came from a single participant, forecasting only up to `r format(judgement_last, "%B %Y")`).
 The within-participant correlation between models was `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five participants that submitted several models (Supplement).
 
-Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (@fig-model-variation C).
-<!-- Kath to write: pairwise relative skill against adjusted ranking (@fig-model-variation C). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
+Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (Supplement).
+<!-- Kath to write: pairwise relative skill against adjusted ranking (Supplement). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
 
 #### Model diagnostics and sensitivity
 

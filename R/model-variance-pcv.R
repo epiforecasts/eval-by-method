@@ -1,6 +1,7 @@
 # Aim: how much of the variation between individual models is explained by the
 # targets they forecast, and then by their structure. Proportional change in
-# variance (PCV; Merlo et al. 2006) across three fits, each model counted once:
+# variance (PCV; Merlo et al. 2005, JECH 59:729) across three fits, each
+# model counted once:
 #
 #   V0  unadjusted, wis ~ s(Model, bs = "re") (the univariate fit in model_wis())
 #   V1  adjusted for the forecast target, without the structure terms, so each
