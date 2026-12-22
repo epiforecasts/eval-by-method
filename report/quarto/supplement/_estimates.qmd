@@ -48,7 +48,7 @@ pcv_structure <- with(pcv$pcv[pcv$pcv$pcv == "structure", ],
 ```
 
 Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
-Adding model structure to the fit adjusted for the forecast target changed the variance between individual models by `r pcv_structure` (main text).
+Adding model structure to the fit adjusted for the forecast target reduced the variance between individual models by `r pcv_structure` (main text).
 
 ```{r}
 #| label: supplement-within-team
