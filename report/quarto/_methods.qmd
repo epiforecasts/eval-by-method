@@ -33,11 +33,11 @@ It classified each model three times from the same metadata and linked sources, 
 We compared its most frequent label and stated rationale with the majority classification.
 We report the prompt and procedure as well as classification by rater in the Supplement.
 
-##### Covariate selection: target-generating processes
+##### Covariate selection accounting for target mix
 
 We set out our assumptions linking model structure to LWIS in a directed acyclic graph (@fig-dag) [@hernan2020].
 Each participant chose whether and when to take part, and which targets to forecast, and those targets differed in difficulty.
-Analysing only submitted forecasts therefore links a participant's model structure to the difficulty of its targets.
+A participant's choice of targets therefore confounds the effect of its model structure with the difficulty of those targets.
 Adjusting for features of the target associated with difficulty closes this path, with our rationale for each feature described below.
 We compared the incidence, growth and variant phase of the targets each model structure forecast, overall and within each country, to see whether structures forecast at different times (Supplement).
 However, no set of measured covariates identifies a causal effect of structure.
@@ -114,7 +114,7 @@ $$
     + \underbrace{\gamma_{s[k[i]],\,o[i]}}_{\text{structure by outcome}} \\
          & + \underbrace{u^{\text{Model}}_{k[i],\,o[i]} + u^{\text{Participant}}_{t[k[i]]}
            + u^{\text{Week}}_{w[i],\,o[i]} + u^{\text{Variant}}_{v[i]}
-           + u^{\text{Country}}_{c[i]}}_{\text{random effects}} \\
+           + u^{\text{Country}}_{c[i]}}_{\text{random effects}}                                                \\
          & + \underbrace{f^{\text{Inc}}_{o[i]}(\log \mathrm{Incidence}_i) + f^{\text{Growth}}_{o[i]}(\mathrm{Growth}_i)}_{\text{smooths}} \\
          & + \underbrace{f_{\text{Horizon}}(\mathrm{Horizon}_i) + f^{\text{Horizon}}_{k[i]}(\mathrm{Horizon}_i)}_{\text{smooths}}
   \end{aligned}
@@ -125,8 +125,8 @@ Because each outcome has its own incidence and growth smooths, it does not compa
 Each random effect is drawn from a normal distribution centred on zero, so levels informed by few forecasts are pulled towards the average:
 
 $$
-  u^{g}_{\cdot} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad
-  g \in \{\text{Model},\, \text{Participant},\, \text{Week},\, \text{Variant},\, \text{Country}\}
+  u^{g}_{\cdot} \sim \mathcal{N}(0,\, \sigma^2_g), \qquad g
+  \in \{\text{Model},\, \text{Participant},\, \text{Week},\, \text{Variant},\, \text{Country}\}
 $$
 
 We specify model structure with a fixed effect for each combination of structure and epidemiological outcome.
@@ -147,7 +147,8 @@ We report the pooled effect of each structure, $\bar\gamma_s$, as the equal aver
 $$
   \sum_{s} \gamma_{s,o} = 0 \quad \text{for each outcome } o,
   \qquad
-  \bar\gamma_s = \tfrac{1}{2}\left(\gamma_{s,\text{Cases}} + \gamma_{s,\text{Deaths}}\right)
+  \bar\gamma_s
+  = \tfrac{1}{2}\left( \gamma_{s,\text{Cases}} + \gamma_{s,\text{Deaths}} \right)
 $$
 
 For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
@@ -180,7 +181,7 @@ We did this separately for cases and deaths, pooled over countries and horizons 
 To show what the adjustment accounts for, we estimated target difficulty: the LWIS expected if an average model had made the same forecasts as each structure.
 For each forecast, we kept the adjusted model's terms for the target (outcome, incidence, growth, variant phase, country, forecast week, and the shared horizon curve), and set its terms for the model (structure, individual model and participant) to their average across all models, weighting the five structures equally.
 We then took the mean over each structure's forecasts.
-Every forecast of the same target has the same difficulty, so a structure's average depends on which targets it forecast and not on how well it performed.
+Every forecast of the same target has the same difficulty, so a structure's average depends on its target mix and not on how well it performed.
 Target difficulty comes from the same model as the adjusted effects, so it illustrates the adjustment rather than testing it.
 We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
 

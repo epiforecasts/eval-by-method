@@ -11,7 +11,7 @@ This produces an opportunistic observational cohort, rather than a designed samp
 Meanwhile, Hubs collate forecasts for targets that inherently differ in how hard they are to predict [@white2025].
 Forecasting appears more accurate for stable epidemic dynamics [@bracher2022], larger populations [@lopez2024], timely and accurate surveillance [@reich2019; @holcomb2023], with leading indicators [@delvalle2018], at shorter horizons [@cramer2022; @sherratt2023], and for targets defined with virological data [@fiandrino2026].
 As a result, a single forecast score reflects both the forecaster's skill and the difficulty of the targets the forecaster selected to predict.
-Comparing scores across different model-target combinations is then analogous to a "case mix" problem (such as, comparing health outcomes between general or specialist clinics, with each only accepting patients of a particular severity) <!-- case-mix citation -->.
+Comparing scores between models that forecast different targets is then confounded by their "target mix", by analogy with "case mix" when comparing health outcomes among groups of patients of differing severity [@nicholls2007].
 So far, Hubs have not been designed to avoid this problem, leaving evaluation facing a problem of inference with high-dimensional observational data.
 
 Current evaluations typically report averages of absolute or relative scores across all available forecast targets, comparing and perhaps ranking one summary score per forecasting model.
@@ -28,7 +28,7 @@ Regardless of the choice of score, an evaluation that compares between averages 
 Regression approaches can directly model this variation among forecast scores, but are under-used in forecast evaluation.
 Some previous work has accounted for variation among forecast targets due to location and week [@mcgowan2019; @johansson2019], but this ignores that such data are hierarchical, with repeated forecasts by each forecasting model [@heffner1996pseudoreplication].
 One study fitted a separate regression to each forecasting model, with standard errors clustered by location [@lopez2024].
-However, traditional methods to account for bias in observational data, such as adjustment for selection effects [@hernan2020] and models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], have not been widely adopted.
+However, traditional methods to account for bias in observational data, such as adjustment for confounding [@hernan2020] and models for clustered and longitudinal data [@mcnamee2005; @kahlert2017], have not been widely adopted.
 
 Current approaches are particularly inappropriate to understand where features of performance might be shared between several models, such as by model structure.
 Forecasting models range from data-driven statistical models to mechanistic models encoding explicit hypotheses about transmission, or a semi-mechanistic blend [@woolhouse2011; @dattner2018].

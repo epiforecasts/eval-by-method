@@ -1,11 +1,13 @@
 Across 47 models forecasting COVID-19 in Europe, differences in performance were associated more with the forecast target than with model structure.
-Participants chose which targets to forecast, so we treated their scores as observational data: we set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
+Participants chose which targets to forecast, and models differed in their mix of targets.
+We therefore treated their scores as observational data: we set out how the forecasting process and the target together produce each score (@fig-dag), and adjusted by regression for features of the target measured before the forecast date.
 Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models, leaving only semi-mechanistic models distinguishable from the average (`r semi_pct`% higher LWIS).
 Substantial differences between individual models remained unexplained.
 
 Past evaluations have suggested either little consistent difference between model structures [@viboud2018; @reich2019; @mathis2024; @hines2026], or an advantage for statistical models for some targets and seasons [@delvalle2018; @mcgowan2019; @johansson2019; @hines2026].
 Our comparison did not show a statistical advantage, before or after adjustment, and semi-mechanistic models were worse than average with and without it.
 This does not rule out an effect of model structure, as our sample held few models of each structure (three each of agent-based and judgement models) [@johansson2019].
+Our estimates describe the models that joined this Hub, and may not hold for other models of the same structure.
 All three judgement models came from one participant, which also submitted a statistical and a semi-mechanistic model, so the judgement estimate depends partly on how those performed.
 Three of the 12 semi-mechanistic models were variants from one participant.
 The larger role of the target is consistent with evidence that some pathogens and seasons are harder to forecast than others [@white2025; @bay2026], and that predictability is limited around epidemic turning points [@castro2020; @scarpino2019].
@@ -15,16 +17,24 @@ Forecast Hubs rank individual models by relative skill, comparing scores pairwis
 Where models do not share targets, pairwise comparison implicitly estimates how a model would have performed on targets it did not forecast, so these rankings depend on the choice of baseline [@bosse2022; @stapper].
 Pairwise comparison also gives one score per model, so it cannot separate a model structure from the models that use it.
 Estimating the effect of a choice shared by several models, such as structure, needs a model of how the forecasting process and the target each contribute to the score, with uncertainty set by the number of models in each group.
-Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and participants, after adjusting for measured differences between the targets each model forecast.
-We have not seen evaluations that treat participants' choice of targets as a selection bias within this estimation.
+Our approach gives this estimate with an interval that accounts for clustering of forecasts within models and participants, after adjusting for measured differences in target mix.
+We have not seen infectious disease evaluations that treat participants' choice of targets as confounding within this estimation.
 Log transformation reduces differences in scores due to the size of the target [@bosse2023], but LWIS still varied with horizon, country, forecast week, incidence and growth, so transformation alone did not make scores comparable.
 Threshold weighting [@lerch2017] could build further adjustment into the score itself.
 
-Adjustment addresses selection only as far as the forecast week and the measured epidemic conditions capture differences in difficulty.
+Adjustment addresses differences in target mix only as far as the forecast week and the measured epidemic conditions capture differences in difficulty.
 We could not observe why participants joined, paused, or stopped.
 For example, all human judgement models stopped forecasting before the Omicron variant phases (@fig-participation-time), so part of their unadjusted advantage may reflect when they took part rather than how they forecast: their ratio moved from `r ratio_pt("Unadjusted", "Judgement")` to `r ratio_pt("Adjusted", "Judgement")`, with an interval spanning 1.
-If participants stopped submitting after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026], the remaining forecasts would overstate their structure's performance.
-If participants chose targets for their expected difficulty, and this differed by model structure, difficulty would confound the effect of model structure (confounding by indication).
+Participants may have stopped after poor performance, or paused when they expected targets to be difficult [@mcgowan2019; @gozzi2026].
+Adjustment can account for this where it depends on a model's overall performance or on measured target features.
+It cannot account for forecasts withheld because a participant expected their own model to perform poorly on that target, which would overstate their structure's performance.
+Confounding by indication would remain if participants chose targets for difficulty that our target features do not capture, and this differed by model structure.
+Forecasters' choice of targets could also be modelled, together with their accuracy, to estimate skill [@merkle2017].
+
+Apart from outcome and horizon, adjustment also assumes that each target feature relates to performance in the same way for every model structure.
+Where it does not, adjustment can increase bias (the "constant risk fallacy"), particularly when the features are proxies for the real causes of difficulty [@nicholl2007], as incidence, growth and variant phase are here (@fig-dag).
+The same assumption lets one ratio per structure describe all available targets, which for agent-based models means extrapolating from two countries.
+We did not test for interactions between model structure and these features; future evaluations could do so before comparing structures, given enough models of each structure across a wide range of targets.
 Unobserved participant characteristics, such as capacity or experience, may also affect both the choice of model structure and performance.
 This is the confounding by how models were built and validated that Hub evaluations have anticipated [@cramer2022], and adjusting for the target does not address it.
 The model-specific terms absorb stable differences between models, but not those correlated with structure.
@@ -45,7 +55,8 @@ For example, scoring only the weeks later identified as epidemic growth would fa
 Real-time data were also revised retrospectively, differently between national surveillance systems, which may bias evaluation in either direction [@reich2019; @bracher2026leakage].
 Future evaluations could include the size of revisions among the features of the target.
 Residuals were correlated among forecasts of the same target week, which we did not model, so intervals for target-level effects understate uncertainty.
-They were also correlated across the horizons of each forecast trajectory, which we scored separately.
+
+Residuals were also correlated across the horizons of each forecast trajectory, which we scored separately.
 Future work could treat each forecast trajectory as a longitudinal series, with errors correlated between successive horizons, as for repeated measurements of one patient.
 Regression can account for this correlation, but does not assess whether forecasts captured the epidemic's trajectory over several weeks.
 Multivariate scores, such as the energy score [@gneiting2007], assess all horizons of a forecast trajectory together, giving one score per trajectory and so no correlation between horizons to account for, and could be used as the response in our approach.
@@ -66,3 +77,4 @@ Where a Hub is not designed for comparison, comparing its models is an observati
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.
 Separating the difficulty of forecast targets from the performance of individual models could inform users' expectations of accuracy, given epidemic conditions at the time of forecasting.
 Forecasters could also account for varying target difficulty while testing choices in their own methods, such as key assumptions or analytical implementation [@brockhaus2023; @funk2020], data latency or temporal granularity, or whether forecast performance improves over time [@bay2026].
+<!-- suggest that analysis of variance could be a powerful tool to decompose different types of uncertainty in model output, referencing howerton 2023 and yip 2011 (climate) -->

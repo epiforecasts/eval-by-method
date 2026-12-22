@@ -452,7 +452,7 @@ For each outcome separately, semi-mechanistic models were worse than average for
 #|   Unadjusted: mean LWIS.
 #|   Pairwise relative skill: as Forecast Hubs report it, averaged over the models in each structure and then equally over cases and deaths.
 #|   Target difficulty: the mean LWIS expected if an average model had made the same forecasts, estimated from the adjusted model and all 47 models (above 1, harder than average).
-#|   Adjusted: from the adjusted model (a generalised additive mixed model).
+#|   Adjusted: from the adjusted model (a multilevel generalised additive mixed model).
 #|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
 #|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; country; forecast week by outcome; forecast horizon; a horizon curve for each individual model; each individual model by outcome; and participant.
 #|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
@@ -516,7 +516,7 @@ stopifnot(
 ```
 
 Statistical models forecast the hardest targets: an average model making the same forecasts would be expected to score `r round(100 * (target_ratio[["Statistical"]] - 1))`% worse than the average of the five structures (target difficulty, @tbl-structure).
-Agent-based and judgement models forecast the easiest targets, so their low unadjusted ratios partly reflected which targets they forecast.
+Agent-based and judgement models forecast the easiest targets, so their low unadjusted ratios partly reflected their target mix.
 Pairwise relative skill, which compares models with each other as well as with the baseline, gave ratios within 0.07 of the adjusted ratio for every structure.
 Weighting also differs between the columns: two of the `r n_models_in("Statistical")` statistical models made `r p_stat_top_two`% of statistical forecasts.
 
@@ -670,7 +670,7 @@ Variation between individual models (`r spread_txt("Model")`) was greater than v
 
 We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation B).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average across models).
-The wider range before adjustment partly reflected differences in the targets each model forecast.
+The wider range before adjustment partly reflected differences in target mix.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
 Before adjustment, `r deaths_only["Unadjusted", "n_better"]` of the `r deaths_only["Unadjusted", "n"]` models that forecast only deaths performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average (@fig-model-variation B).
 Semi-mechanistic models were mostly worse than average after adjustment (8 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
