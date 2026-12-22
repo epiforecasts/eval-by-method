@@ -597,7 +597,7 @@ plot_model_variation <- function(results, pcv, target_terms) {
               vjust = -0.3, lineheight = 0.9) +
     expand_limits(y = 0) +
     labs(x = NULL, y = "SD between models (log scale)",
-         title = "Variance between models explained") +
+         title = "Change in variance between models") +
     theme_classic(base_size = 11) +
     panel_theme
 
