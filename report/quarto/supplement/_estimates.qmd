@@ -37,11 +37,18 @@ spread_sd <- \(term, outcome = NA) {
   stopifnot(length(x) == 1)
   sprintf("%.2f", x)
 }
-structure_share <- structure_model_share(results)
+# Change in variance between models from adding model structure
+# (R/model-variance-pcv.R); replaces the earlier share from the five fixed
+# structure effects, which their estimation noise inflated
+pcv <- readRDS(here("output", "log", "model-variance-pcv.rds"))
+stopifnot(pcv$n_models == 47)
+pcv_structure <- with(pcv$pcv[pcv$pcv$pcv == "structure", ],
+                      sprintf("%.0f%% (95%% interval %.0f to %.0f)",
+                              100 * median, 100 * lower, 100 * upper))
 ```
 
 Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
-Model structure accounted for `r sprintf("%.0f", structure_share$share * 100)`% of the variance between individual models.
+<!-- Kath to write: share of the variance between individual models explained by adding model structure to the target-adjusted fit (main text @fig-model-variation B). Inline value: PCV `r pcv_structure`. -->
 
 ```{r}
 #| label: supplement-within-team
