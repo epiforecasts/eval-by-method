@@ -43,6 +43,7 @@ We compared the incidence, growth and variant phase of the targets each model st
 However, no set of measured covariates identifies a causal effect of structure.
 We hypothesise that residual confounding may arise from unmeasured participant characteristics, such as capacity or experience, which could affect both model structure and performance.
 We therefore consider the effect of model structure on LWIS conditional on the measured covariates.
+Throughout, we refer to these adjusted associations as effects, without implying that they are causal.
 
 ```{r}
 #| label: fig-dag
