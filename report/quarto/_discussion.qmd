@@ -67,6 +67,7 @@ Models with diverse structures share systematic errors during epidemic growth an
 Most variation lay between individual models rather than between model structures.
 Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
+Models that raters disagreed on had as much description of methods as those they agreed on (median `r meta_words[["disagree"]]` and `r meta_words[["agree"]]` words), suggesting disagreement arose at the boundaries between categories rather than from missing information.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
 <!-- Kath to write: every structure held both better- and worse-than-average models. Models from the same participant performed alike, pointing to shared choices beyond structure, such as data pipelines or team experience, that Hub metadata does not record. -->
 Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
@@ -75,6 +76,7 @@ Unpicking the variation between models is only possible if their methods are bet
 
 With few models of each structure and little record of their methods, current Hub data are not sufficient to learn which methodological choices change predictive accuracy.
 Structured metadata on methods, such as data sources or assumptions about epidemic dynamics, updated as models change, would allow future evaluations to compare choices other than model structure.
+The completeness of such records can be measured, by scoring adherence to each item of a reporting guideline such as EPIFORGE [@heus2019; @epiforge2021], and by tracking indicators such as code sharing, as done across the biomedical literature [@serghiou2021].
 Recording how participants choose targets, when they join or leave, and how they revise their methods [@pollett2020] would allow better accounting for selection, for example by inverse probability weighting for each model's chance of forecasting a target [@kahlert2017].
 Hubs already limit selective submission by design, for example through eligibility thresholds [@gozzi2026], or by inviting participants to submit forecasts for rounds they missed, using only data available at the time [@fiandrino2026].
 Such retrospective forecasts fill gaps in the target set but are not made under real-time conditions, so recording which forecasts were retrospective would let evaluations adjust for this.

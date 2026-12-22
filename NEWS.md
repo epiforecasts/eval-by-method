@@ -5,9 +5,10 @@ Newest first.
 
 ## Unreleased: discussion in standard order
 
-`report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`
+`report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/references.bib`
 
 - Discussion reordered without rewording: principal findings, strengths and limitations, confounding by target mix and current practice, model structure and between-model variation, implications for Hubs, conclusion. Placeholders mark sentences still to write (target mix by horizon and timing, strengths, agreement with pairwise relative skill, within-participant similarity).
+- Results: availability of classification metadata (longer methods description, data inputs, GitHub/GitLab link, any DOI), computed from `data/llm-classification/inputs.csv`. Discussion: rater disagreement did not track the amount of methods text; measuring metadata completeness against EPIFORGE items and transparency indicators as further work (cites Heus et al. 2019, Serghiou et al. 2021, added to `report/references.bib`).
 - Background: aims stated explicitly (adjust for target mix; estimate how much between-model variation structure explains), led into by why one score per model cannot separate shared features. Grammar fixes and two repeated sentences cut.
 - Methods: "effect" defined once as an adjusted association, not a causal claim, so it can stay in use elsewhere.
 

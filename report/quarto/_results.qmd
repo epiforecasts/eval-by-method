@@ -110,6 +110,30 @@ n_llm_agree <- nrow(llm_labels) - length(llm_differs)
 agent_countries <- sort(unique(as.character(
   scores$Location[scores$Structure == "Agent-based"])))
 stopifnot(identical(agent_countries, c("ES", "PL")))
+# Metadata available for classification: presence of each field in the
+# snapshot the language model used, and words of methods text the team wrote
+filled <- function(x) !is.na(x) & !trimws(x) %in% c("", "NA", "none")
+n_words <- function(x) ifelse(filled(x), lengths(strsplit(trimws(x), "\\s+")), 0)
+metadata <- read_csv(here("data", "llm-classification", "inputs.csv"),
+                     show_col_types = FALSE) |>
+  inner_join(mutate(structures, Model = as.character(Model)),
+             by = c("model_abbr" = "Model")) |>
+  mutate(
+    links = tolower(paste(website_url, repo_url, citation)),
+    long_methods = filled(methods_long),
+    data_inputs = filled(data_inputs),
+    code_link = grepl("github\\.com|gitlab", links),
+    doi = grepl("doi\\.org|10\\.[0-9]{4,9}/", links),
+    words = n_words(methods) + n_words(methods_long)
+  )
+stopifnot(nrow(metadata) == n_models, all(filled(metadata$methods)))
+meta_n <- summarise(metadata,
+                    across(c(long_methods, data_inputs, code_link, doi), sum))
+# Discussion: words of methods text by whether raters agreed
+meta_words <- metadata |>
+  group_by(agreement) |>
+  summarise(words = median(words)) |>
+  (\(x) setNames(x$words, ifelse(x$agreement, "agree", "disagree")))()
 ```
 
 We evaluated `r n_models` forecasting models from `r nrow(n_teams)` participants in the European COVID-19 Forecast Hub over 2021-2023.
@@ -119,6 +143,7 @@ Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often
 The language model independently agreed with the majority classification for `r n_llm_agree` of `r n_models` models.
 Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
 On review, we kept the majority classifications.
+All models gave a short description of methods; `r meta_n$long_methods` also gave a longer description, `r meta_n$data_inputs` named their data inputs, `r meta_n$code_link` linked to code on GitHub or GitLab, and `r meta_n$doi` cited a DOI.
 
 #### Selection into the forecast set
 
