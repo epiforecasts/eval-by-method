@@ -12,6 +12,8 @@ Newest first.
 - Methods: scaffold for the PCV and target-mix lines; Merlo et al. 2005 added to `report/references.bib`.
 - Supplement: the share of between-model variance from model structure now comes from the PCV. `structure_model_share()` removed: it used the spread of five noisy fixed effects and overstated the share.
 - Results: "between models" in place of "across models" in the range sentence.
+- Background: the target-mix problem named as compositional confounding, citing Merlo et al. 2005 alongside Nicholl 2007 (citation key corrected from `nicholls2007`). Discussion: variation remaining after adjustment interpreted as methods affecting performance over and above the targets chosen, citing Merlo et al. 2005.
+- Panel B titled "Change in variance between models": a PCV can be negative, so not "explained".
 
 ## Unreleased: retitled to confounding, variation and multilevel analysis
 

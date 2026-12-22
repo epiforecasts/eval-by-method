@@ -40,7 +40,7 @@ This is the confounding by how models were built and validated that Hub evaluati
 The model-specific terms absorb stable differences between models, but not those correlated with structure.
 
 Most variation lay between individual models rather than between model structures.
-This variation remained after adjusting for measured differences between targets, so it may hold valuable insight into what makes a model perform well.
+Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
 Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
