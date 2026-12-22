@@ -313,7 +313,8 @@ model_wis <- function(
   saveRDS(results, here(output_dir, "results.rds"))
 
   # Stripped joint fit, for simulation from coef() and vcov() (e.g.
-  # R/term-spread-draws.R). Local only (gitignored); the manuscript never reads it
+  # R/analysis-variation.R). Local only (gitignored); the manuscript never
+  # reads it
   fit_small <- strip_fit(m.fits_joint)
   saveRDS(fit_small, here(output_dir, "fit.rds"))
   check_rows <- m.data[unique(round(seq(1, nrow(m.data), length.out = 500))), ]
@@ -621,7 +622,7 @@ term_sd_specs <- function(mf, term_names) {
 
 # SD of each term's values from term_sd_levels() cells: a list, named by term,
 # of tibbles with the term's `by` columns and `value`, one row per distinct
-# value. Also used per simulation draw (R/term-spread-draws.R).
+# value. Also used per simulation draw (term_spread_draws(), R/analysis-variation.R).
 term_sd_summarise <- function(cells) {
   spread <- \(d, term) {
     if ("Epi_target" %in% names(d)) {

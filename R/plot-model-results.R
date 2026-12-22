@@ -6,6 +6,7 @@ library("patchwork")
 library("gammit")
 source(here("R", "process-data.R"))
 source(here("R", "analysis-descriptive.R"))
+source(here("R", "analysis-variation.R"))
 
 # Note plot style, to use everywhere: lineranges showing CIs should always be bars (lwd=2) surrounding a point the same colour, with lower alpha; effects shown as forest plots should order in ascending order of the point estimate, except for method (model structure) and epi outcome, which should be shown in the specified order; epi outcome should be coloured as specified throughout
 
@@ -291,41 +292,12 @@ model_total_effects <- function(results) {
                            value + structure_value, value))
 }
 
-# Spread of each term of the adjusted model with each distinct value counted
-# once (term_sd_levels() in analysis-model.R): SD on the log scale, its
-# exponential as a ratio, and the number of distinct values. Terms that vary
-# by outcome have one row per outcome; structure and individual models also
-# have one row averaged over outcomes (and, for models, horizons).
-term_spread <- function(results) {
-  labels <- c(
-    "Structure" = "Model structure",
-    # the model's own effect plus its team's
-    "Model" = "Individual model",
-    "s(Epi_target,ForecastWeek)" = "Forecast week",
-    "s(Incidence)" = "Incidence",
-    "s(Growth)" = "Growth",
-    "s(Location)" = "Country",
-    "s(VariantPhase)" = "Variant phase",
-    "s(Horizon)" = "Forecast horizon"
-  )
-  spread <- results$checks$vcomp$term_sd_levels
-  stopifnot(!is.null(spread), setequal(spread$term, names(labels)))
-  spread |>
-    mutate(label = unname(labels[term]),
-           # per-outcome model rows count model-by-horizon cells
-           label = if_else(term == "Model" & !is.na(outcome),
-                           "Individual model by horizon", label),
-           label = if_else(is.na(outcome), label,
-                           paste0(label, ", ", tolower(outcome))),
-           ratio = exp(sd))
-}
-
 # ANOVA graph (Gelman 2005): one row per term of term_spread(), the
 # finite-population SD of its values with 50% (thick) and 95% (thin) intervals
-# from simulation (R/term-spread-draws.R; `spread_draws`). Features of the
-# forecast target above, individual model terms below (in purple, a colour
-# not used by the structure, outcome or ranking palettes), each sorted by the
-# median.
+# from simulation (term_spread_draws() in R/analysis-variation.R;
+# `spread_draws`). Features of the forecast target above, individual model
+# terms below (in purple, a colour not used by the structure, outcome or
+# ranking palettes), each sorted by the median.
 # Structure is left out: a fixed effect with five levels, its contrasts are
 # reported directly, and the SD of five noisy estimates overstates their spread.
 plot_term_spread <- function(results, spread_draws) {
@@ -546,10 +518,10 @@ rank_lines <- function(variation) {
 # (`total` from model_total_effects()), shaped by the outcomes it forecast.
 # B: the SD between models at three steps, unadjusted, adjusted for the
 # forecast target, and adjusted for target and structure, each segment
-# labelled with its proportional change in variance (`pcv`, from
-# R/model-variance-pcv.R). C: which features of the target separated models:
+# labelled with its proportional change in variance (`pcv`, from run_pcv() in
+# R/analysis-variation.R). C: which features of the target separated models:
 # the SD between models of each target term's average contribution
-# (`target_terms`, from R/target-difficulty-terms.R).
+# (`target_terms`, from run_target_terms() in R/analysis-variation.R).
 plot_model_variation <- function(results, pcv, target_terms) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
                        legend.position = "bottom",

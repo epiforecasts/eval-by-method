@@ -38,7 +38,7 @@ spread_sd <- \(term, outcome = NA) {
   sprintf("%.2f", x)
 }
 # Change in variance between models from adding model structure
-# (R/model-variance-pcv.R); replaces the earlier share from the five fixed
+# (R/analysis-variation.R); replaces the earlier share from the five fixed
 # structure effects, which their estimation noise inflated
 pcv <- readRDS(here("output", "log", "model-variance-pcv.rds"))
 stopifnot(pcv$n_models == 47)
