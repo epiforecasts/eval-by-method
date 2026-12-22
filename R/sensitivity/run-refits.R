@@ -6,8 +6,8 @@
 # around Hub data anomalies or with fewer than 10 counts in the covariate week,
 # and the two viable alternatives to the structure term (check-covariates.R).
 # Also the outputs read from the primary log fit: term spread, the change in
-# between-model variance (PCV), the target mix between models, and the
-# horizon specifications.
+# between-model variance (PCV), the target mix between models (all three from
+# R/analysis-variation.R), and the horizon specifications.
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.
@@ -30,13 +30,6 @@ steps <- c("primary-log", "primary-natural", "term-spread", "pcv",
            "covariates", "horizon-spec")
 only <- strsplit(Sys.getenv("REFITS_ONLY"), ",", fixed = TRUE)[[1]]
 stopifnot(all(only %in% steps))
-
-# Run a script that only acts when it is the top-level script, in its own
-# process; stop if it fails
-run_script <- function(...) {
-  status <- system2(file.path(R.home("bin"), "Rscript"), shQuote(here(...)))
-  if (status != 0) stop("failed: ", file.path(...))
-}
 
 step <- function(name, expr) {
   stopifnot(name %in% steps)
@@ -65,9 +58,13 @@ step("primary-natural", model_wis(scoring_scale = "natural",
                                   spec_label = "primary"))
 
 # These read output/log/fit.rds and results.rds from primary-log
-step("term-spread", run_script("R", "term-spread-draws.R"))
-step("pcv", run_script("R", "model-variance-pcv.R"))
-step("target-terms", run_script("R", "target-difficulty-terms.R"))
+source(here("R", "analysis-variation.R"))
+step("term-spread", run_term_spread())
+step("pcv", {
+  source(here("R", "plot-model-results.R"))  # model_total_effects()
+  run_pcv()
+})
+step("target-terms", run_target_terms())
 
 step("family", {
   source(here("R", "sensitivity", "check-family.R"))

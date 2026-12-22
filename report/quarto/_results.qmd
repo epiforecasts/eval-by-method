@@ -370,7 +370,7 @@ Performance varied more between forecast horizons and between forecast weeks tha
 #| fig-width: 6
 
 # Spread of each term, each distinct value counted once: median and 95%
-# interval over draws of the coefficients (R/term-spread-draws.R)
+# interval over draws of the coefficients (R/analysis-variation.R)
 spread_draws <- readRDS(here("output", "log", "term-spread-draws.rds"))
 spread_row <- \(term, outcome = NA) {
   x <- spread_draws[spread_draws$term == term &
@@ -620,8 +620,8 @@ fmt_kendall <- function(x) {
 #| fig-height: 5
 #| fig-width: 12
 
-# Change in variance between models (R/model-variance-pcv.R) and target
-# features that separated models (R/target-difficulty-terms.R)
+# Change in variance between models and target features that separated models
+# (R/analysis-variation.R)
 pcv <- readRDS(here("output", "log", "model-variance-pcv.rds"))
 target_terms <- readRDS(here("output", "log", "target-difficulty-terms.rds"))
 stopifnot(pcv$n_models == 47, unique(target_terms$summary$n_models) == 47)

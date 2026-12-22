@@ -49,7 +49,7 @@ By better accounting for epidemic conditions, evaluation can give a clearer acco
   - Isolates the impact of model structure as a fixed effect, `Structure * Epi_target`, sum-to-zero coded in `fit_wis()`: each structure is a contrast to the unweighted average of the five, the pooled effect is the equal average of its two outcomes, and intervals come from `vcov()` (`structure_target_effects()`, `structure_pooled_effects()` in `R/utils-effects.R`). The random-effect version is the `structure-random` sensitivity row. The unadjusted structure effect is the univariate fixed effect `wis ~ Structure`, coded the same way (`structure_unadjusted_effects()`). Single or multi-country (`CountryTargets`) is descriptive only, not adjusted for
   - Uses `mgcv`, `gammit`, and `gratia` packages
   - Outputs (per scale, under scale-named subdirs of `output/` — `log/`, `natural/`): `results.rds` (includes fitted `data`; `checks` holds `k`, `concurvity` and `vcomp`, the variance components for intraclass correlations from `variance_components()`), `fit_obs.rds` (observed, fitted, deviance and randomised quantile residuals via `quantile_residuals()`, P(zero), and target-week/origin keys), and diagnostic plots (`plots/check_joint.png`)
-  - Defines `model_wis(scoring_scale, family_link = "log", output_dir, spec_label, covariate_date = "forecast", covariate_lag_weeks = 1)`; sourcing alone fits nothing. Covariates are measured in the week ending 8 days before the forecast date (see `process_data()`); `covariate_date = "target"` gives the earlier target-week version. Call it once per scale (`log`, `natural`) to write outputs. Must be run separately before rendering — it is **not** sourced by `report/quarto/_results.qmd`, which only reads `output/log/results.rds`
+  - Defines `model_wis(scoring_scale, family_link = "log", output_dir, spec_label, covariate_date = "forecast", covariate_lag_weeks = 1)`; sourcing alone fits nothing. Covariates are measured in the week ending 8 days before the forecast date (see `process_data()`); `covariate_date = "target"` gives the earlier target-week version. Call it once per scale (`log`, `natural`) to write outputs. Must be run separately before rendering: the report loads its functions (through `plot-model-results.R` and `analysis-variation.R`) but never fits, and only reads `output/log/results.rds`
   - `spec_label` archives that fit's `appraise()` panel and residual/fit statistics under `output/diagnostics/`, upserting a row in `fit-summary.csv` keyed on (`spec_label`, `scale`) so successive model specifications stay comparable. Pass a new label whenever the specification changes.
   - `fit_wis(formula, data, family_link)` holds the shared `bam()` settings (Tweedie, fREML, discrete, sum-to-zero contrasts for factors in fixed terms); used by `model_wis()` and the sensitivity notebooks
 
@@ -58,15 +58,17 @@ By better accounting for epidemic conditions, evaluation can give a clearer acco
   - Score distributions by model characteristics
   - `print_table_progression()`: main table of structures, from crude score to adjusted effect
 
+- **analysis-variation.R**: Variation in performance between and within the terms of the primary fit; sourcing alone writes nothing. Reads `output/log/fit.rds` (local only) and `results.rds`; run the drivers after `model_wis("log")`, as the `term-spread`, `pcv` and `target-terms` steps of `run-refits.R`
+  - `term_spread_draws()` / `run_term_spread()`: SD of each term of the adjusted model with each distinct value counted once, intervals over 1000 draws of the coefficients → `output/log/term-spread-draws.rds`. `term_spread()` labels the saved `term_sd_levels()` for tables and `plot_term_spread()`. `term_sd_levels()` and its helpers stay in `analysis-model.R`, as `model_wis()` calls them
+  - `target_difficulty_terms()` / `run_target_terms()`: target mix between models: per model, the average contribution of each target term over its own forecasts, from the primary fit with coefficients fixed (no refits); SD between models over 1000 draws → `output/log/target-difficulty-terms.rds`. Panel C of `fig-model-variation`
+  - `run_pcv(n_draws, subsample, out_dir)`: variance between the 47 models' effects in three fits (unadjusted, adjusted for target without structure, adjusted model) and the proportional change in variance (PCV) between steps → `output/log/model-variance-pcv.rds`. Caches the two extra fits under `output/log/`. Needs `model_total_effects()`, so source `plot-model-results.R` first; takes ~10 min, run detached
+
 - **plot-model-results.R**: Visualization of GAMM model effects
   - Adjusted vs unadjusted effects by model
   - Supports anonymized output for peer review
   - `structure_progression()`: crude score, pairwise relative skill (`relative_lwis()`, one comparison per outcome), target difficulty (`target_difficulty()`, the LWIS expected from an average model on the same forecasts, from the saved GAMM fit) and adjusted effect, each relative to the geometric mean of the five structures
 
 - **plot-model-flow.R**: STROBE-style model-inclusion flowchart (`create_model_flow()` → `output/flowchart.png`)
-
-- **model-variance-pcv.R**: Variance between the 47 models' effects in three fits (unadjusted, adjusted for target without structure, adjusted model) and the proportional change in variance (PCV) between steps → `output/log/model-variance-pcv.rds`. Reads `output/log/fit.rds`; run after `model_wis("log")`
-- **target-difficulty-terms.R**: Target mix between models: per model, the average contribution of each target term over its own forecasts, from the primary fit with coefficients fixed (no refits); SD between models over 1000 draws → `output/log/target-difficulty-terms.rds`. Panel C of `fig-model-variation`
 
 - **dag-check.R**: Defines and visualises the DAG used to reason about confounding (`ggdag`)
 
@@ -151,6 +153,14 @@ model_wis(scoring_scale = "log",     output_dir = here("output", "log"),
 model_wis(scoring_scale = "natural", output_dir = here("output", "natural"),
           spec_label = "primary")
 
+# 3b. Variation outputs read by the manuscript, from the saved log fit
+#     (run-refits.R runs these as steps; PCV takes ~10 min, run detached).
+source(here("R", "analysis-variation.R"))
+source(here("R", "plot-model-results.R"))   # model_total_effects(), for run_pcv()
+run_term_spread()
+run_target_terms()
+run_pcv()
+
 # 4. Render the manuscript alone (supplement is a separate page)
 #    Render index.qmd, NOT report/manuscript.qmd — the latter's includes are
 #    project-root-relative and fail when it is the top-level document.
@@ -165,7 +175,7 @@ model_wis(scoring_scale = "natural", output_dir = here("output", "natural"),
 | Task | Where to edit |
 |---|---|
 | Change manuscript prose (wording, framing, conclusions) | Relevant `report/quarto/_*.qmd` section file |
-| Change analysis, model, or figures | Relevant `R/` script. `_results.qmd` sources `process-data.R`, `analysis-descriptive.R`, `plot-model-results.R` at render. But `analysis-model.R` and `plot-model-flow.R` are **not** sourced — re-run `model_wis()` per scale (and regenerate the flowchart) to refresh `output/` before rendering |
+| Change analysis, model, or figures | Relevant `R/` script. `_results.qmd` sources `process-data.R`, `analysis-descriptive.R`, `plot-model-results.R` at render (which loads the functions of `analysis-variation.R` and `analysis-model.R`). But `model_wis()`, the `run_*()` variation drivers and `plot-model-flow.R` are **not** run — re-run them (and regenerate the flowchart) to refresh `output/` before rendering |
 | Respond to a reviewer comment | Check `submission/Revision_reviews-response.md`, update `R/` script if needed, then update the relevant `report/quarto/_*.qmd`, mark as completed in `submission/Revision_reviews-response.md`, and close the relevant Github Issue with a note |
 | Add or change a supplementary figure | Relevant `R/` script + the relevant `report/quarto/supplement/_*.qmd` fragment |
 | All changes | Update `NEWS.md` (change log; newest first) |

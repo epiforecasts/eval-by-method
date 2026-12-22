@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: variation analyses in one script
+
+`R/analysis-variation.R`, `R/plot-model-results.R`, `R/sensitivity/run-refits.R`, `R/analysis-model.R`, `R/README.md`, `CLAUDE.md`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
+
+- New `R/analysis-variation.R` replaces `R/term-spread-draws.R`, `R/target-difficulty-terms.R` and `R/model-variance-pcv.R`. Like `analysis-model.R`, sourcing it only defines functions; `run_term_spread()`, `run_target_terms()` and `run_pcv()` write the same three `output/log/*.rds` files, which the manuscript reads unchanged.
+- `run-refits.R` calls the drivers in-process, in place of `run_script()`, which is removed. Step names and markers are unchanged.
+- `term_spread()` moved from `plot-model-results.R`, which now sources `analysis-variation.R`.
+- `target_terms()` renamed `target_term_labels()`: `_results.qmd` holds a data object of the same name. The `PCV_DRAWS`, `PCV_SUBSAMPLE` and `PCV_OUT` environment variables are now the `n_draws`, `subsample` and `out_dir` arguments of `run_pcv()`.
+
 ## Unreleased: between-model variation figure with PCV and target mix
 
 `R/plot-model-results.R`, `R/target-difficulty-terms.R`, `R/sensitivity/run-refits.R`, `output/log/target-difficulty-terms.rds`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `CLAUDE.md`
