@@ -359,19 +359,6 @@ plot_term_spread <- function(results, spread_draws) {
           panel.spacing.y = unit(0.6, "lines"))
 }
 
-# How much of the spread between individual models their structure explains:
-# variance of the five adjusted structure effects over that plus the variance
-# of the adjusted individual model effects, which have structure removed. 0 if
-# structure explains none of the differences between models, 1 if all. Each
-# model and structure counts once (unweighted by number of forecasts).
-structure_model_share <- function(results) {
-  adjusted <- filter(results$effects, model == "Adjusted")
-  sd_structure <- sd(adjusted$value[adjusted$group_var == "Structure"])
-  sd_model <- sd(adjusted$value[adjusted$group_var == "Model"])
-  list(sd_structure = sd_structure, sd_model = sd_model,
-       share = sd_structure^2 / (sd_structure^2 + sd_model^2))
-}
-
 # Performance by structure in three steps: raw scores (A), the adjusted effect
 # of each structure (B), and what remains for each model once its structure is
 # removed (C). A draws one-sided densities of log LWIS above each structure's
@@ -553,22 +540,23 @@ rank_lines <- function(variation) {
     mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
 }
 
-# Variation between individual models before and after adjustment, in two
-# panels. A: each model's ratio to the average model unadjusted (x) against
-# adjusted (y), including its structure's effect (`total` from
-# model_total_effects()), shaped by the outcomes it forecast. B: each model's
-# rank unadjusted, by pairwise relative skill on LWIS, and adjusted
-# (rank_models()), coloured by whether it is in the top `top_n` of the
-# adjusted ranking, the pairwise ranking, or both. With `spread_draws`
-# (R/term-spread-draws.R), the spread of each term (plot_term_spread()) is
-# added as panel A beside the ratios (B), with the ranks (C) below.
-plot_model_variation <- function(results, ranks = rank_models(results),
-                                 top_n = 10, spread_draws = NULL) {
+# Variation between individual models before and after adjustment, in three
+# panels that build on each other. A: each model's ratio to the average model
+# unadjusted (x) against adjusted (y), including its structure's effect
+# (`total` from model_total_effects()), shaped by the outcomes it forecast.
+# B: the SD between models at three steps, unadjusted, adjusted for the
+# forecast target, and adjusted for target and structure, each segment
+# labelled with its proportional change in variance (`pcv`, from
+# R/model-variance-pcv.R). C: which features of the target separated models:
+# the SD between models of each target term's average contribution
+# (`target_terms`, from R/target-difficulty-terms.R).
+plot_model_variation <- function(results, pcv, target_terms) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
                        legend.position = "bottom",
                        legend.margin = margin(0, 0, 0, 0),
                        legend.text = element_text(size = 8))
-  variation <- model_variation_data(results, ranks, top_n)
+  model_colour <- "#762a83"
+  variation <- model_variation_data(results)
 
   ratio_lim <- exp(range(variation$Unadjusted, variation$Adjusted))
   ratio_breaks <- c(0.25, 0.5, 1, 2, 4)
@@ -583,48 +571,55 @@ plot_model_variation <- function(results, ranks = rank_models(results),
     scale_shape_manual(values = c(21, 24, 22)) +
     scale_structure("fill") +
     coord_equal() +
-    guides(fill = guide_legend(nrow = 3, override.aes = list(shape = 21)),
-           shape = guide_legend(nrow = 3, override.aes = list(fill = "grey50"))) +
+    guides(fill = guide_legend(nrow = 1, override.aes = list(shape = 21)),
+           shape = guide_legend(nrow = 1, override.aes = list(fill = "grey50"))) +
     labs(x = "Unadjusted ratio", y = "Adjusted ratio", fill = NULL,
          shape = NULL, title = "Each model's ratio to the average model") +
+    theme_classic(base_size = 11) +
     panel_theme
 
-  n_models <- nrow(variation)
-  top_scale <- top_group_scale(top_n)
-  lines <- rank_lines(variation)
-  rest <- filter(lines, top_group == "Neither")
-  top <- filter(lines, top_group != "Neither")
-  p_rank <- ggplot(lines, aes(x = fit, y = rank, group = group,
-                              colour = top_group)) +
-    # quartiles of rank
-    geom_hline(yintercept = n_models / 4 * 1:3 + 0.5, colour = "grey88") +
-    geom_line(data = rest, linewidth = 0.35) +
-    geom_point(data = rest, size = 0.8) +
-    geom_line(data = top, linewidth = 0.8) +
-    geom_point(data = top, aes(fill = top_group), shape = 21,
-               colour = "white", stroke = 0.3, size = 2) +
-    scale_y_reverse(breaks = c(1, seq(10, n_models, by = 10)),
-                    expand = expansion(add = 1)) +
-    scale_x_discrete(expand = expansion(add = 0.15)) +
-    scale_colour_manual(values = top_scale$colours, labels = top_scale$labels,
-                        aesthetics = c("colour", "fill"), drop = FALSE) +
-    guides(colour = guide_legend(nrow = 2), fill = "none") +
-    labs(x = NULL, y = NULL, colour = NULL,
-         title = "Rank of each model (1 = best)") +
-    panel_theme +
-    theme(axis.line.x = element_blank(), axis.ticks.x = element_blank())
+  steps <- c("Unadjusted", "Adjusted\nfor target", "+ model\nstructure")
+  sd <- pcv$sd |>
+    mutate(step = factor(steps, levels = steps))
+  stopifnot(identical(pcv$sd$fit, c("V0", "V1", "V2")),
+            identical(pcv$pcv$pcv[1:2], c("target", "structure")))
+  seg <- pcv$pcv[1:2, ] |>
+    mutate(x = c(1.5, 2.5),
+           y = (sd$median[1:2] + sd$median[2:3]) / 2,
+           lab = sprintf("%.0f%%\n(%.0f to %.0f)", 100 * median,
+                         100 * lower, 100 * upper))
+  p_pcv <- ggplot(sd, aes(x = step, y = median)) +
+    geom_line(aes(group = 1), colour = model_colour, alpha = 0.5) +
+    geom_linerange(aes(ymin = lower, ymax = upper), colour = model_colour,
+                   linewidth = 2, alpha = 0.4) +
+    geom_point(colour = model_colour, size = 2) +
+    geom_text(data = seg, aes(x = x, y = y, label = lab), size = 2.8,
+              vjust = -0.3, lineheight = 0.9) +
+    expand_limits(y = 0) +
+    labs(x = NULL, y = "SD between models (log scale)",
+         title = "Variance between models explained") +
+    theme_classic(base_size = 11) +
+    panel_theme
 
-  p <- (p_ratio | p_rank) + patchwork::plot_layout(widths = c(1, 1.1))
-  # With `spread_draws`, the spread of each term (plot_term_spread()) beside
-  # the ratios, and the ranks below at full width
-  if (!is.null(spread_draws)) {
-    p_spread <- plot_term_spread(results, spread_draws) +
-      labs(title = "Variation in expected LWIS by term") +
-      panel_theme
-    p <- (patchwork::wrap_elements(p_spread) | p_ratio) / p_rank +
-      patchwork::plot_layout(heights = c(1, 1))
-  }
-  p + patchwork::plot_annotation(tag_levels = "A")
+  terms <- target_terms$summary |>
+    filter(term != "All target terms") |>
+    mutate(term = factor(term, term[order(q50)]))
+  p_terms <- ggplot(terms, aes(y = term)) +
+    geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
+                   alpha = 0.5, colour = "grey30") +
+    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5,
+                   colour = "grey30") +
+    geom_point(aes(x = q50), size = 2, colour = "grey30") +
+    expand_limits(x = 0) +
+    labs(x = "SD between models (log scale)", y = NULL,
+         title = "Variation in target mix between models") +
+    theme_classic(base_size = 11) +
+    panel_theme
+
+  (p_ratio | p_pcv | p_terms) +
+    patchwork::plot_layout(widths = c(1.2, 0.8, 1), guides = "collect") +
+    patchwork::plot_annotation(tag_levels = "A") &
+    theme(legend.position = "bottom", legend.box = "horizontal")
 }
 
 # Interactive version of plot_model_variation() for the web supplement, with
