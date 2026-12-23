@@ -412,6 +412,23 @@ stopifnot(n_distinct(results$data$Model) == 47,
 
 #### Epidemic context of forecast performance
 
+```{r}
+#| label: score-components
+# Share of all forecasts' mean LWIS from the two penalties (observation
+# outside the prediction intervals) and from dispersion (interval width);
+# panel A of the Supplement score components figure
+component_share <- results$data |>
+  summarise(penalty = sum(underprediction + overprediction) / sum(wis),
+            dispersion = sum(dispersion) / sum(wis),
+            p_forecasts = mean(underprediction + overprediction > dispersion))
+component_pct <- round(100 * unlist(component_share))
+stopifnot(component_share$penalty > 0.5)
+```
+
+Most of the loss in performance came from overconfidence rather than uncertainty.
+Over- or under-prediction contributed `r component_pct[["penalty"]]`% of all forecasts' mean LWIS, with `r component_pct[["dispersion"]]`% from dispersion.
+<!-- Suggest (LLM): point to the Supplement score components figure (panel A). -->
+
 Performance varied more between forecast horizons and between forecast weeks than between model structures (@fig-term-spread).
 
 ```{r}
@@ -613,28 +630,6 @@ relative_wis_tau <- with(relative_wis_tau, setNames(
   sprintf("%.2f (95%% CI %.2f-%.2f)", kendall, kendall_lo, kendall_hi),
   gamm))
 ```
-
-```{r}
-#| label: structure-components
-# Interval coverage and WIS components by structure (Supplement). The text
-# says every structure's case intervals were too narrow, mechanistic most,
-# and semi-mechanistic case scores came mostly from underprediction
-structure_cov90 <- results$data |>
-  filter(Epi_target == "Cases") |>
-  group_by(Structure) |>
-  summarise(cov90 = mean(interval_coverage_90),
-            under_share = sum(underprediction) / sum(wis))
-cov90_case <- setNames(round(100 * structure_cov90$cov90),
-                       as.character(structure_cov90$Structure))
-semi_under_pct <- round(100 * structure_cov90$under_share[
-  structure_cov90$Structure == "Semi-mechanistic"])
-stopifnot(all(structure_cov90$cov90 < 0.9),
-          names(which.min(cov90_case)) == "Mechanistic",
-          semi_under_pct > 50)
-```
-
-Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
-<!-- Suggest (LLM): these numbers pool all forecasts (Supplement panel A), so prolific models dominate a structure. Recommend the average of models (panel C): each model is one realisation of a method, as in fig-model-structure and pairwise relative skill (geometric mean over models in a structure). Caveat: agent-based and judgement have 3 models each. Switching needs the inline values recomputed from model means. -->
 
 #### Remaining between-model variation
 

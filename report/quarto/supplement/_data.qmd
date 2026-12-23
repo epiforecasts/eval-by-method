@@ -135,7 +135,7 @@ plot_ensemble_curves(baseline_curves, "Cases") + baseline_fill
 plot_ensemble_curves(baseline_curves, "Deaths") + baseline_fill
 ```
 
-## Score components and calibration by model structure
+## Score components by model structure
 
 ```{r}
 #| label: supplement-structure-scores
@@ -145,45 +145,50 @@ structure_scores <- results$data |>
   filter(Structure %in% plot_config$structure_levels) |>
   mutate(Structure = factor(Structure, levels = plot_config$structure_levels))
 
-# Each score averaged in three steps, from forecast to model to structure: (A) over all
-# forecasts of a structure, (B) over each model's forecasts, and (C) the
+# Each score averaged in three steps, from forecast to model to structure:
+# over all forecasts of a structure, over each model's forecasts, and the
 # unweighted mean of the model means in a structure, so each model counts once
-stage_labels <- c(A = "A. Average of all forecasts", B = "B. Each model",
-                  C = "C. Average of models")
 average_steps <- function(data, by, cols) {
   model_means <- data |>
     group_by(across(all_of(c("Structure", "Model", by)))) |>
     summarise(across(all_of(cols), mean), .groups = "drop")
   list(
-    A = data |>
+    forecasts = data |>
       group_by(across(all_of(c("Structure", by)))) |>
       summarise(across(all_of(cols), mean), .groups = "drop"),
-    B = model_means,
-    C = model_means |>
+    models = model_means,
+    structures = model_means |>
       group_by(across(all_of(c("Structure", by)))) |>
       summarise(across(all_of(cols), mean), .groups = "drop")
   )
 }
 
-component_levels <- c("Underprediction", "Overprediction", "Dispersion")
-wis_components <- structure_scores |>
+# Dispersion in the middle of each bar, between the two penalties, on a
+# diverging scale: underprediction (forecast too low) blue, overprediction
+# (too high) red, dispersion neutral grey
+component_levels <- c("Underprediction", "Dispersion", "Overprediction")
+component_colours <- c(Underprediction = "#4393C3", Dispersion = "#BABABA",
+                       Overprediction = "#D6604D")
+component_scores <- structure_scores |>
   rename(Dispersion = dispersion, Overprediction = overprediction,
-         Underprediction = underprediction) |>
+         Underprediction = underprediction)
+to_long <- \(x) x |>
+  pivot_longer(all_of(component_levels),
+               names_to = "component", values_to = "lwis") |>
+  mutate(component = factor(component, levels = component_levels))
+wis_components <- component_scores |>
   average_steps(by = "Epi_target", cols = component_levels) |>
-  lapply(\(x) x |>
-           pivot_longer(all_of(component_levels),
-                        names_to = "component", values_to = "lwis") |>
-           mutate(component = factor(component, levels = component_levels)))
+  lapply(to_long)
 
-coverage <- structure_scores |>
-  rename(`50%` = interval_coverage_50, `90%` = interval_coverage_90) |>
-  average_steps(by = c("Epi_target", "Horizon"), cols = c("50%", "90%")) |>
-  imap(\(x, step) x |>
-         pivot_longer(c(`50%`, `90%`), names_to = "interval",
-                      values_to = "coverage") |>
-         mutate(stage = factor(stage_labels[[step]], levels = stage_labels),
-                nominal = as.numeric(sub("%", "", interval)) / 100,
-                panel = paste0(Epi_target, ", ", interval, " interval")))
+# Share of mean LWIS from each component, pooled over all forecasts of each
+# outcome: sum of the component over sum of LWIS
+component_share <- component_scores |>
+  group_by(Epi_target) |>
+  summarise(across(all_of(component_levels), sum), .groups = "drop") |>
+  to_long() |>
+  group_by(Epi_target) |>
+  mutate(share = lwis / sum(lwis)) |>
+  ungroup()
 ```
 
 ```{r}
@@ -192,26 +197,28 @@ coverage <- structure_scores |>
 #|   Mean LWIS by model structure and outcome, split into its three
 #|   components: the width of the forecast distribution (dispersion), and
 #|   penalties for observations falling above (underprediction) or below
-#|   (overprediction) its prediction intervals. (A) Mean over all forecasts
-#|   of each structure, so models that forecast more targets carry more
-#|   weight. (B) Mean over each model's forecasts. (C) Unweighted mean of the
-#|   model means in (B), so each model counts once. Not adjusted for the
-#|   targets each structure forecast.
-#| fig-height: 10
+#|   (overprediction) its prediction intervals. (A) Share of mean LWIS from
+#|   each component over all forecasts. (B) Mean over all forecasts of each
+#|   structure, so models that forecast more targets carry more weight. (C)
+#|   Mean over each model's forecasts. (D) Unweighted mean of the model means
+#|   in (C), so each model counts once. Not adjusted for the targets each
+#|   structure forecast.
+#| fig-height: 11
 #| fig-width: 8
 
 component_bars <- function(data, y) {
   ggplot(data, aes(x = lwis, y = {{ y }}, fill = component)) +
-    geom_col(width = 0.7) +
-    scale_fill_grey(start = 0.2, end = 0.8) +
+    geom_col(width = 0.7, position = position_stack(reverse = TRUE)) +
+    scale_fill_manual(values = component_colours) +
     scale_x_continuous(expand = expansion(mult = c(0, 0.05))) +
     labs(x = "Mean LWIS", y = NULL, fill = NULL) +
     theme(strip.background = element_blank(),
           panel.spacing.x = unit(1.5, "lines"),
           legend.position = "bottom")
 }
-# (A) and (C) on one scale, to compare the two averages
-structure_x <- bind_rows(wis_components[c("A", "C")], .id = "step") |>
+# (B) and (D) on one scale, to compare the two averages
+structure_x <- bind_rows(wis_components[c("forecasts", "structures")],
+                         .id = "step") |>
   group_by(step, Structure, Epi_target) |>
   summarise(lwis = sum(lwis), .groups = "drop") |>
   pull(lwis) |>
@@ -220,7 +227,7 @@ structure_x <- scale_x_continuous(limits = c(0, structure_x),
                                   expand = expansion(mult = c(0, 0.05)))
 structure_y <- \(x) mutate(x, Structure = fct_rev(Structure))
 # models ordered within structure by their mean LWIS over both outcomes
-model_order <- wis_components$B |>
+model_order <- wis_components$models |>
   group_by(Model, Epi_target) |>
   summarise(lwis = sum(lwis), .groups = "drop_last") |>
   summarise(lwis = mean(lwis)) |>
@@ -228,55 +235,38 @@ model_order <- wis_components$B |>
   pull(Model) |>
   as.character()
 
-p_forecasts <- component_bars(structure_y(wis_components$A), Structure) +
+p_share <- component_share |>
+  mutate(Epi_target = fct_rev(factor(Epi_target))) |>
+  ggplot(aes(x = share, y = Epi_target, fill = component)) +
+  geom_col(width = 0.7, position = position_stack(reverse = TRUE)) +
+  geom_text(aes(label = scales::percent(share, accuracy = 1)),
+            position = position_stack(vjust = 0.5, reverse = TRUE),
+            size = 3) +
+  scale_fill_manual(values = component_colours) +
+  scale_x_continuous(labels = scales::percent,
+                     expand = expansion(mult = c(0, 0.02))) +
+  labs(x = NULL, y = NULL, fill = NULL,
+       title = "A. Share of mean LWIS, all forecasts")
+p_forecasts <- component_bars(structure_y(wis_components$forecasts),
+                              Structure) +
   facet_wrap(~Epi_target) +
   structure_x +
-  labs(x = NULL, title = stage_labels[["A"]])
-p_models <- wis_components$B |>
+  labs(x = NULL, title = "B. Average of all forecasts, by structure")
+p_models <- wis_components$models |>
   mutate(Model = factor(Model, levels = rev(model_order))) |>
   component_bars(Model) +
   facet_grid(Structure ~ Epi_target, scales = "free_y", space = "free_y") +
-  labs(x = NULL, title = stage_labels[["B"]]) +
+  labs(x = NULL, title = "C. Each model") +
   theme(axis.text.y = element_text(size = 6),
         strip.text.y = element_text(angle = 0, hjust = 0, size = 7))
-p_structures <- component_bars(structure_y(wis_components$C), Structure) +
+p_structures <- component_bars(structure_y(wis_components$structures),
+                               Structure) +
   facet_wrap(~Epi_target) +
   structure_x +
-  labs(title = stage_labels[["C"]])
+  labs(title = "D. Average of models, by structure")
 
-(p_forecasts / p_models / p_structures) +
-  plot_layout(heights = c(1, 7, 1), guides = "collect") &
+(p_share / p_forecasts / p_models / p_structures) +
+  plot_layout(heights = c(0.5, 1, 7, 1), guides = "collect") &
   theme(legend.position = "bottom",
         plot.title = element_text(size = 10))
-```
-
-```{r}
-#| label: fig-supp-coverage
-#| fig-cap: >-
-#|   Empirical coverage of the central 50% and 90% prediction intervals by
-#|   model structure, outcome and forecast horizon: the share of forecasts
-#|   whose interval contained the observed value. (A) Share of all forecasts
-#|   of each structure, so models that forecast more targets carry more
-#|   weight. (B) Share of each model's forecasts (one line per model). (C)
-#|   Unweighted mean of the model shares in (B), so each model counts once.
-#|   The dashed line marks nominal coverage; points below it indicate
-#|   intervals that were too narrow. Not adjusted for the targets each
-#|   structure forecast.
-#| fig-height: 8
-#| fig-width: 8
-
-ggplot(mapping = aes(x = Horizon, y = coverage, colour = Structure)) +
-  # nominal coverage, repeated in every column
-  geom_hline(data = distinct(coverage$A, panel, nominal),
-             aes(yintercept = nominal),
-             linetype = "dashed", colour = "grey50") +
-  geom_line(data = coverage$B, aes(group = Model),
-            linewidth = 0.3, alpha = 0.5) +
-  geom_line(data = bind_rows(coverage$A, coverage$C)) +
-  geom_point(data = bind_rows(coverage$A, coverage$C)) +
-  facet_grid(panel ~ stage) +
-  scale_structure() +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Horizon (weeks)", y = "Empirical coverage", colour = NULL) +
-  theme(legend.position = "bottom", strip.background = element_blank())
 ```
