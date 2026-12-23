@@ -295,39 +295,61 @@ model_total_effects <- function(results) {
 # ANOVA graph (Gelman 2005): one row per term of term_spread(), the
 # finite-population SD of its values with 50% (thick) and 95% (thin) intervals
 # from simulation (term_spread_draws() in R/analysis-variation.R;
-# `spread_draws`). Features of the forecast target above, individual model
-# terms below (in purple, a colour not used by the structure, outcome or
-# ranking palettes), each sorted by the median.
-# Structure is left out: a fixed effect with five levels, its contrasts are
-# reported directly, and the SD of five noisy estimates overstates their spread.
+# `spread_draws`), grouped by DAG node (`node` from term_spread()): forecast
+# target and observed epidemic conditions, each sorted by the median; then the
+# model terms from the top level down (structure, individual model, individual
+# model by horizon); then one approximate row for the individual forecast,
+# the Tweedie variance converted to the log scale at the mean expected LWIS
+# (`var_dist` from variance_components() in R/analysis-model.R; Nakagawa et
+# al. 2017), drawn as an open point with no interval. Structure is shown
+# pooled over outcomes only: the SD of its five noisy estimates overstates
+# their spread, which its interval and the caption flag.
 plot_term_spread <- function(results, spread_draws) {
+  model_order <- c("Model structure", "Individual model",
+                   "Individual model by horizon, cases",
+                   "Individual model by horizon, deaths")
+  error_label <- "Individual forecast (approximate)"
   spread <- term_spread(results) |>
-    filter(term != "Structure") |>
+    filter(!(term == "Structure" & !is.na(outcome))) |>
     left_join(select(spread_draws, term, outcome, starts_with("q")),
               by = c("term", "outcome"))
-  stopifnot(!anyNA(spread$q50))
+  stopifnot(!anyNA(spread$q50), all(model_order %in% spread$label))
+  spread <- bind_rows(
+    spread,
+    tibble(label = error_label, node = "Error",
+           q50 = sqrt(results$checks$vcomp$var_dist)))
+  # free-y facets draw levels bottom up: within the model facet, structure on
+  # top; elsewhere, the largest median on top
+  other <- filter(spread, node %in% c("Forecast target",
+                                      "Observed epidemic conditions"))
+  levels <- c(error_label, rev(model_order), other$label[order(other$q50)])
   spread <- spread |>
-    mutate(group = factor(if_else(term == "Model", "Model", "Forecast target"),
-                          levels = c("Forecast target", "Model")),
-           label = factor(label, label[order(q50)]))
+    mutate(node = factor(node, levels = c("Forecast target",
+                                          "Observed epidemic conditions",
+                                          "Model", "Error")),
+           label = factor(label, levels = levels),
+           error = node == "Error")
+  stopifnot(!anyNA(spread$label), !anyNA(spread$node))
 
-  ggplot(spread, aes(y = label, colour = group)) +
+  ggplot(spread, aes(y = label)) +
     geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
-                   alpha = 0.5) +
-    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5) +
-    geom_point(aes(x = q50), size = 2) +
-    facet_grid(rows = vars(group), scales = "free_y", space = "free_y") +
-    scale_colour_manual(values = c("Model" = "#762a83",
-                                   "Forecast target" = "grey30"),
-                        guide = "none") +
+                   alpha = 0.5, colour = "grey30", na.rm = TRUE) +
+    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5,
+                   colour = "grey30", na.rm = TRUE) +
+    geom_point(aes(x = q50, shape = error), size = 2, stroke = 0.8,
+               colour = "grey30") +
+    facet_grid(rows = vars(node), scales = "free_y", space = "free_y",
+               labeller = labeller(node = label_wrap_gen(14))) +
+    scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 1), guide = "none") +
     scale_x_continuous(
       sec.axis = sec_axis(~ exp(.), name = "As a ratio",
-                          breaks = c(1, 1.1, 1.25, 1.5))
+                          breaks = c(1, 1.1, 1.25, 1.5, 2))
     ) +
     expand_limits(x = 0) +
     labs(x = "Standard deviation (log scale)", y = NULL) +
     theme_classic(base_size = 11) +
     theme(strip.background = element_blank(),
+          strip.text.y = element_text(angle = 0, hjust = 0),
           panel.spacing.y = unit(0.6, "lines"))
 }
 

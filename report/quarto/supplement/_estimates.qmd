@@ -94,6 +94,23 @@ It rests on the `r within_team$n_models` models from the five participants that 
 
 ## Partial effects across covariates
 
+```{r}
+#| label: fig-supp-covariate-smooths
+#| fig-cap: >-
+#|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
+#|   Incidence: log(count + 1) of weekly incidence in the week ending eight days before the forecast date.
+#|   Growth: average weekly change in log incidence over the two weeks to that week.
+#|   Ratio of expected LWIS to each outcome's average (95% CI) from the adjusted model, over the central 98% of each covariate's values across forecasts.
+#| fig-height: 6
+#| fig-width: 6
+
+(plot_covariate_smooth(results$smooths, results$data, "Incidence") +
+   labs(x = "Log incidence, log(count + 1)")) /
+  (plot_covariate_smooth(results$smooths, results$data, "Growth") +
+     labs(x = "Weekly growth in log incidence")) +
+  plot_annotation(tag_levels = "A")
+```
+
 Partial effects of country, forecast week and variant phase from the adjusted model; those of model structure and individual models are in the main text.
 
 ```{r}

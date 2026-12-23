@@ -418,9 +418,11 @@ Performance varied more between forecast horizons and between forecast weeks tha
 #| label: fig-term-spread
 #| fig-cap: >-
 #|   Variation in expected LWIS across the values of each term of the adjusted model: the standard deviation of the term's contribution to log expected LWIS, with each distinct value counted once, as the median over 1000 draws of the model coefficients, with 50% (thick) and 95% (thin) intervals; upper axis as a ratio.
-#|   Features of the forecast target above; individual models below (purple), including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
-#| fig-height: 4
-#| fig-width: 6
+#|   Terms are grouped by node of the causal diagram (@fig-dag): features of the forecast target, observed epidemic conditions, and the model, from model structure (averaged over the two outcomes) to individual models, including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
+#|   With five structures, noise in their estimates inflates the standard deviation.
+#|   Individual forecast (open point): the scatter of single forecasts around their expected LWIS, the Tweedie variance converted to the log scale at the mean expected LWIS [@nakagawa2017]; approximate, with no interval.
+#| fig-height: 5
+#| fig-width: 7
 
 # Spread of each term, each distinct value counted once: median and 95%
 # interval over draws of the coefficients (R/analysis-variation.R)
@@ -452,20 +454,10 @@ plot_term_spread(results, spread_draws)
 ```
 
 ```{r}
-#| label: fig-covariate-smooths
-#| fig-cap: >-
-#|   Adjusted performance by incidence (A) and epidemic growth (B) before the forecast date, for cases and deaths.
-#|   Incidence: log(count + 1) of weekly incidence in the week ending eight days before the forecast date.
-#|   Growth: average weekly change in log incidence over the two weeks to that week.
-#|   Ratio of expected LWIS to each outcome's average (95% CI) from the adjusted model (@tbl-structure), over the central 98% of each covariate's values across forecasts.
-#| fig-height: 6
-#| fig-width: 6
+#| label: results-covariate-smooths
+#| include: false
 
-(plot_covariate_smooth(results$smooths, results$data, "Incidence") +
-   labs(x = "Log incidence, log(count + 1)")) /
-  (plot_covariate_smooth(results$smooths, results$data, "Growth") +
-     labs(x = "Weekly growth in log incidence")) +
-  plot_annotation(tag_levels = "A")
+# Covariate smooths, plotted in the Supplement (fig-supp-covariate-smooths)
 # Ratios at each outcome's own growth quartiles, e.g.
 # growth_ratios["Cases_q25", "ratio_ci"]; growth value in column `at`
 growth_ratios <- smooth_ratio_quantiles(results$smooths, results$data,
@@ -513,10 +505,10 @@ country_range <- filter(results$effects, model == "Adjusted",
 week_pct <- round(100 * (exp(sd(results$forecast_week$value)) - 1))
 ```
 
-Epidemic growth before the forecast date had a small association with performance (@fig-covariate-smooths B).
+Epidemic growth before the forecast date had a small association with performance (Supplement).
 Forecasts performed worse when incidence had been falling and better when it had been rising, for both cases (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth) and deaths (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
 We measured incidence as the weekly count, which reflects population size as well as epidemic intensity.
-Death forecasts performed worse at the lower quartile of incidence than at the upper (`r incidence_ratios["Deaths_q25", "ratio_ci"]` and `r incidence_ratios["Deaths_q75", "ratio_ci"]`), but better than average at counts near zero (@fig-covariate-smooths A).
+Death forecasts performed worse at the lower quartile of incidence than at the upper (`r incidence_ratios["Deaths_q25", "ratio_ci"]` and `r incidence_ratios["Deaths_q75", "ratio_ci"]`), but better than average at counts near zero (Supplement).
 Case forecasts performed worst at the lowest counts, and differed little between the lower and upper quartiles of incidence (`r incidence_ratios["Cases_q25", "ratio_ci"]` and `r incidence_ratios["Cases_q75", "ratio_ci"]`).
 These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model diagnostics and sensitivity).
 

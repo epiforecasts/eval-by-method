@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: ANOVA graph by DAG node
+
+`R/plot-model-results.R`, `R/analysis-variation.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `CLAUDE.md`
+
+- `fig-term-spread` grouped by DAG node: forecast target, observed epidemic conditions, model (structure, individual model, individual model by horizon), and one approximate row for the individual forecast, the Tweedie variance on the log scale at the mean expected LWIS (`var_dist`; Nakagawa, Johnson and Schielzeth 2017, added to `report/references.bib`). Model structure added back, pooled over outcomes, with a caption note that noise inflates the SD of five estimates. All rows in grey.
+- `term_spread()` gains a `node` column.
+- `fig-covariate-smooths` moves to the Supplement as `fig-supp-covariate-smooths`; its ratios stay in a Results chunk, and the two Results references now point to the Supplement.
+- Methods placeholder for the individual forecast row.
+
 ## Unreleased: each model's performance and its parts in the variation figure
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_estimates.qmd`, `CLAUDE.md`

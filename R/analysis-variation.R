@@ -118,8 +118,18 @@ term_spread_draws <- function(fit, mf, saved_sd, n_draws = 1000, seed = 1,
 # once (term_sd_levels() in analysis-model.R): SD on the log scale, its
 # exponential as a ratio, and the number of distinct values. Terms that vary
 # by outcome have one row per outcome; structure and individual models also
-# have one row averaged over outcomes (and, for models, horizons).
+# have one row averaged over outcomes (and, for models, horizons). `node` is
+# the term's node in the DAG (R/dag-check.R): forecast target, observed
+# epidemic conditions, or model.
 term_spread <- function(results) {
+  nodes <- c(
+    "Structure" = "Model", "Model" = "Model",
+    "s(Epi_target,ForecastWeek)" = "Forecast target",
+    "s(Location)" = "Forecast target", "s(Horizon)" = "Forecast target",
+    "s(Incidence)" = "Observed epidemic conditions",
+    "s(Growth)" = "Observed epidemic conditions",
+    "s(VariantPhase)" = "Observed epidemic conditions"
+  )
   labels <- c(
     "Structure" = "Model structure",
     # the model's own effect plus its team's
@@ -135,6 +145,7 @@ term_spread <- function(results) {
   stopifnot(!is.null(spread), setequal(spread$term, names(labels)))
   spread |>
     mutate(label = unname(labels[term]),
+           node = unname(nodes[term]),
            # per-outcome model rows count model-by-horizon cells
            label = if_else(term == "Model" & !is.na(outcome),
                            "Individual model by horizon", label),
