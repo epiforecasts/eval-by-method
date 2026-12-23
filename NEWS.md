@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: expected difficulty by forecast week in the participation figure
+
+`R/analysis-variation.R`, `R/sensitivity/run-refits.R`, `output/log/weekly-difficulty.rds`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `CLAUDE.md`
+
+- `fig-participation-time` reordered as incidence (A), weeks each model forecast (B), and a new panel C: expected difficulty of each forecast week, the primary fit's target terms averaged over every country and horizon whichever models took part, as a ratio to the outcome's average week with 95% intervals, against the raw weekly mean LWIS of the models that forecast. Vertical lines mark when each variant phase first appeared (median across countries). The count of active models per week is dropped from the figure; the text still reports it.
+- New `weekly_difficulty()` / `run_weekly_difficulty()` (with `standard_target_grid()`) in `analysis-variation.R` write `output/log/weekly-difficulty.rds` from the saved fit, no refit; added as the `weekly-difficulty` step of `run-refits.R`.
+- Placeholders in Methods and Results for the sentences describing the new panel.
+
 ## Unreleased: discussion in standard order
 
 `report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/references.bib`

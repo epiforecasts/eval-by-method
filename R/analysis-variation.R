@@ -8,16 +8,19 @@
 #   3. Variance between models: how much of the variation between individual
 #      models is explained by the targets they forecast, then by their
 #      structure (proportional change in variance, PCV).
+#   4. Expected difficulty by forecast week: how hard each week was for an
+#      average model forecasting every country and horizon.
 #
 # Sourcing only DEFINES functions; call a driver to write an output (all under
 # output/log/, committed):
-#   run_term_spread()   -> term-spread-draws.rds
-#   run_target_terms()  -> target-difficulty-terms.rds
-#   run_pcv()           -> model-variance-pcv.rds
-# All three read output/log/fit.rds (local only, written by model_wis()) and
+#   run_term_spread()       -> term-spread-draws.rds
+#   run_target_terms()      -> target-difficulty-terms.rds
+#   run_pcv()               -> model-variance-pcv.rds
+#   run_weekly_difficulty() -> weekly-difficulty.rds
+# All read output/log/fit.rds (local only, written by model_wis()) and
 # output/log/results.rds, so run model_wis("log") first. run_pcv() also needs
 # model_total_effects(), so source R/plot-model-results.R before calling it.
-# R/sensitivity/run-refits.R runs the three as steps.
+# R/sensitivity/run-refits.R runs them as steps.
 #
 # The SD of a set of effects has no closed-form interval, so each is computed
 # once per draw of the coefficients from their posterior (mgcv::rmvn() with
@@ -221,6 +224,110 @@ target_difficulty_terms <- function(fit, mf, n_draws = 1000, seed = 1) {
   per_model_point <- as_tibble(map(contrib, \(m) m[, 1])) |>
     mutate(Model = rownames(Xbar), .before = 1)
   list(summary = summary, per_model = per_model_point)
+}
+
+# --- Expected difficulty by forecast week ---
+# How hard each forecast week was, whoever took part: for each outcome and
+# forecast week, the target terms of the primary fit averaged over a standard
+# set of targets, every country and horizon (1-4), with covariates joined as
+# process_data() does for the model (the week ending 8 days before the forecast
+# date). Model terms are left out. Centred within outcome, so exp() is a ratio
+# to that outcome's average week. Intervals from draws of the coefficients, as
+# target_difficulty_terms(). Also, for comparison, the raw mean LWIS of the
+# models that forecast each week, on the same scale, and the median date across
+# countries at which each variant phase first appeared among the forecasts.
+# Writes output/log/weekly-difficulty.rds.
+
+# Every country x outcome x horizon x forecast week of the model data, with
+# covariates as in process_data(covariate_date = "forecast") and model_data()
+standard_target_grid <- function(mf, covariate_lag_weeks = 1) {
+  # target_end_date is the Saturday ending each horizon's week
+  stopifnot(all(mf$target_end_date == mf$forecast_date + 7 * mf$Horizon - 1))
+  covariates <- observed_covariates() |>
+    mutate(Incidence = log(Incidence + 1)) # as model_data(), log scale
+  grid <- expand_grid(forecast_date = as.Date(levels(mf$ForecastWeek)),
+                      Location = levels(mf$Location),
+                      Epi_target = levels(mf$Epi_target),
+                      Horizon = 1:4) |>
+    mutate(target_end_date = forecast_date + 7 * Horizon - 1,
+           covariate_end_date = target_end_date -
+             lubridate::weeks(Horizon + covariate_lag_weeks)) |>
+    left_join(covariates, by = c("Epi_target" = "epi_target",
+                                 "Location" = "location",
+                                 "covariate_end_date" = "target_end_date")) |>
+    filter(!is.na(Incidence), !is.na(Growth),
+           VariantPhase %in% levels(mf$VariantPhase)) |>
+    mutate(ForecastWeek = factor(as.character(forecast_date),
+                                 levels = levels(mf$ForecastWeek)),
+           Location = factor(Location, levels = levels(mf$Location)),
+           Epi_target = factor(Epi_target, levels = levels(mf$Epi_target)),
+           VariantPhase = factor(VariantPhase, levels = levels(mf$VariantPhase)),
+           # placeholders for predict(); model terms are not used
+           Model = mf$Model[1], Team = mf$Team[1], Structure = mf$Structure[1])
+  grid
+}
+
+weekly_difficulty <- function(fit, mf, n_draws = 1000, seed = 1) {
+  grid <- standard_target_grid(mf)
+  j <- unlist(term_columns(fit)[unlist(target_term_labels(fit))])
+  key <- paste(grid$Epi_target, grid$forecast_date, sep = "|")
+  blocks <- split(seq_len(nrow(grid)), ceiling(seq_len(nrow(grid)) / 5000))
+  sums <- reduce(blocks, \(acc, rows) {
+    X <- predict(fit, newdata = grid[rows, ], type = "lpmatrix")[, j]
+    part <- rowsum(X, key[rows])
+    acc[rownames(part), ] <- acc[rownames(part), ] + part
+    acc
+  }, .init = matrix(0, length(unique(key)), length(j),
+                    dimnames = list(sort(unique(key)), NULL)))
+  Xbar <- sums / as.vector(table(key)[rownames(sums)])
+
+  set.seed(seed)
+  beta <- rbind(coef(fit), rmvn(n_draws, coef(fit), vcov(fit)))[, j]
+  v <- Xbar %*% t(beta) # week x draw; column 1: point estimate
+  weeks <- tibble(key = rownames(Xbar)) |>
+    separate(key, c("Epi_target", "forecast_date"), sep = "\\|") |>
+    mutate(forecast_date = as.Date(forecast_date))
+  for (o in unique(weeks$Epi_target)) {
+    i <- weeks$Epi_target == o
+    v[i, ] <- sweep(v[i, , drop = FALSE], 2, colMeans(v[i, , drop = FALSE]))
+  }
+  difficulty <- weeks |>
+    mutate(n_targets = as.vector(table(key)[rownames(Xbar)]),
+           log_ratio = v[, 1],
+           lower = apply(v[, -1], 1, quantile, 0.025),
+           upper = apply(v[, -1], 1, quantile, 0.975))
+
+  raw <- mf |>
+    group_by(Epi_target = as.character(Epi_target), forecast_date) |>
+    summarise(mean_wis = mean(wis), n_forecasts = n(), .groups = "drop_last") |>
+    mutate(log_ratio = log(mean_wis / mean(mean_wis))) |>
+    ungroup()
+  phase_start <- mf |>
+    group_by(VariantPhase, Location) |>
+    summarise(first = min(forecast_date), .groups = "drop_last") |>
+    summarise(start = median(first)) |>
+    filter(start > min(mf$forecast_date))
+
+  list(difficulty = difficulty, raw = raw, phase_start = phase_start,
+       n_grid = nrow(grid), n_draws = n_draws, seed = seed)
+}
+
+run_weekly_difficulty <- function(out_dir = here("output", "log")) {
+  out <- weekly_difficulty(
+    fit = readRDS(here("output", "log", "fit.rds")),
+    mf = readRDS(here("output", "log", "results.rds"))$data
+  )
+  saveRDS(out, file.path(out_dir, "weekly-difficulty.rds"))
+  cmp <- inner_join(out$difficulty, out$raw,
+                    by = c("Epi_target", "forecast_date"),
+                    suffix = c("", "_raw"))
+  message("Standard grid: ", out$n_grid, " targets; correlation with raw ",
+          "weekly mean LWIS: ",
+          paste(sprintf("%s %.2f", unique(cmp$Epi_target),
+                        sapply(split(cmp, cmp$Epi_target),
+                               \(d) cor(d$log_ratio, d$log_ratio_raw))),
+                collapse = ", "))
+  invisible(out)
 }
 
 # --- Variance between models (PCV) ---

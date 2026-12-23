@@ -196,6 +196,7 @@ We then took the mean over each structure's forecasts.
 Every forecast of the same target has the same difficulty, so a structure's average depends on its target mix and not on how well it performed.
 Target difficulty comes from the same model as the adjusted effects, so it illustrates the adjustment rather than testing it.
 We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
+<!-- Kath to write: expected difficulty by forecast week (@fig-participation-time C): the same target terms, averaged each week over every country and horizon whichever models took part, so it shows how hard each week was in itself; compared with the raw mean LWIS of the models that forecast that week. -->
 
 #### Sensitivity analysis
 

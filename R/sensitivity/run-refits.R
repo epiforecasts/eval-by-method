@@ -6,8 +6,9 @@
 # around Hub data anomalies or with fewer than 10 counts in the covariate week,
 # and the two viable alternatives to the structure term (check-covariates.R).
 # Also the outputs read from the primary log fit: term spread, the change in
-# between-model variance (PCV), the target mix between models (all three from
-# R/analysis-variation.R), and the horizon specifications.
+# between-model variance (PCV), the target mix between models, expected
+# difficulty by forecast week (all four from R/analysis-variation.R), and the
+# horizon specifications.
 #
 # Each step leaves a marker in output/sensitivity/refits-done/ when it
 # finishes, and is skipped on a rerun, so a crash costs one fit.
@@ -26,8 +27,8 @@ done_dir <- here("output", "sensitivity", "refits-done")
 dir.create(done_dir, recursive = TRUE, showWarnings = FALSE)
 
 steps <- c("primary-log", "primary-natural", "term-spread", "pcv",
-           "target-terms", "family", "covariate-date", "anomalies", "low-count",
-           "covariates", "horizon-spec")
+           "target-terms", "weekly-difficulty", "family", "covariate-date",
+           "anomalies", "low-count", "covariates", "horizon-spec")
 only <- strsplit(Sys.getenv("REFITS_ONLY"), ",", fixed = TRUE)[[1]]
 stopifnot(all(only %in% steps))
 
@@ -65,6 +66,7 @@ step("pcv", {
   run_pcv()
 })
 step("target-terms", run_target_terms())
+step("weekly-difficulty", run_weekly_difficulty())
 
 step("family", {
   source(here("R", "sensitivity", "check-family.R"))

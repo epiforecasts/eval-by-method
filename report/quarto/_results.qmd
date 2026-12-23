@@ -195,6 +195,7 @@ p_gap_one_week <- round(mean(model_gaps$gap == 2) * 100)
 Participation changed over time (@fig-participation-time).
 The number of models forecasting each week rose to a peak of `r active$peak[active$epi_target == "Cases"]` for cases and `r active$peak[active$epi_target == "Deaths"]` for deaths in mid-2021, then declined to `r active$last[active$epi_target == "Cases"]` and `r active$last[active$epi_target == "Deaths"]` by the last forecast date in `r format(last_forecast_date, "%B %Y")`.
 Of `r n_models` models, `r n_paused` paused submission and missed at least one week before resuming forecasting, with most (`r p_gap_one_week`%) gaps only lasting a single week.
+<!-- Kath to write: how hard each week was (@fig-participation-time C). Easiest in early 2021; hardest for cases around the Delta peak, the emergence of Omicron BA.1, and the turn of 2022-23. All three judgement models stopped before BA.1. The raw weekly mean of participating models tracked expected difficulty closely, except in 2023, when few models remained. -->
 
 ```{r}
 #| label: results-covariate-balance
@@ -232,12 +233,19 @@ Within each country, incidence and growth were similar for statistical, semi-mec
 ```{r}
 #| label: fig-participation-time
 #| fig-cap: >-
-#|   Participation of 47 models in the European COVID-19 Forecast Hub over time.
+#|   Participation of 47 models in the European COVID-19 Forecast Hub over time, and how hard each week was to forecast.
 #|   (A) Weekly incidence summed across 32 countries, scaled to the timeseries peak, for cases and deaths.
-#|   (B) Number of models submitting any forecast for cases or deaths each week.
-#|   (C) Weeks in which each model submitted any forecast, coloured by model structure.
+#|   (B) Weeks in which each model submitted any forecast, coloured by model structure.
+#|   (C) Expected difficulty of each forecast week: the LWIS expected for an average model forecasting every country and horizon that week, whichever models took part.
+#|   The sum of the adjusted model's target terms (outcome, forecast week, horizon, country, variant phase, incidence and growth), as a ratio to that outcome's average week, with 95% intervals over 1000 draws of the coefficients.
+#|   Dotted lines show the mean LWIS of the models that forecast each week, on the same scale.
+#|   Vertical lines mark the median date, across countries, at which each variant phase first appeared among the forecasts.
 #| fig-width: 9
-#| fig-height: 8
+#| fig-height: 9
+
+# Expected difficulty by forecast week (run_weekly_difficulty() in
+# R/analysis-variation.R)
+weekly <- readRDS(here("output", "log", "weekly-difficulty.rds"))
 
 obs_europe <- bind_rows(
   Cases = read_csv(here("data", "observed-case.csv"), show_col_types = FALSE),
@@ -251,10 +259,6 @@ obs_europe <- bind_rows(
   mutate(scaled = observed / max(observed)) |>
   ungroup()
 
-active_models <- scores |>
-  distinct(epi_target, forecast_date, Model) |>
-  count(epi_target, forecast_date, name = "models")
-
 model_weeks <- scores |>
   distinct(Model, Structure, forecast_date) |>
   group_by(Model) |>
@@ -263,32 +267,56 @@ model_weeks <- scores |>
   arrange(Structure, first) |>
   mutate(Model = factor(Model, levels = rev(unique(Model))))
 
-date_axis <- scale_x_date(limits = range(c(obs_europe$target_end_date,
-                                           model_weeks$forecast_date)),
-                          date_labels = "%b %Y")
+# coord_cartesian() rather than limits, so tiles at the edges are kept
+date_axis <- list(
+  scale_x_date(date_labels = "%b %Y"),
+  coord_cartesian(xlim = range(c(obs_europe$target_end_date,
+                                 model_weeks$forecast_date)))
+)
+phase_lines <- geom_vline(data = weekly$phase_start,
+                          aes(xintercept = start), colour = "grey85")
 
 p_epi <- obs_europe |>
-  ggplot(aes(x = target_end_date, y = scaled, linetype = epi_target)) +
+  ggplot(aes(x = target_end_date, y = scaled, colour = epi_target)) +
+  phase_lines +
   geom_line() +
   date_axis +
-  labs(x = NULL, y = "Incidence\n(scaled to peak)", linetype = NULL)
-
-p_active <- active_models |>
-  ggplot(aes(x = forecast_date, y = models, linetype = epi_target)) +
-  geom_line() +
-  date_axis +
-  labs(x = NULL, y = "Active\nmodels", linetype = NULL)
+  # outcome legend shown once, with panel C
+  scale_colour_manual(values = plot_config$epi_colours, guide = "none") +
+  labs(x = NULL, y = "Incidence\n(scaled to peak)")
 
 p_swim <- model_weeks |>
   ggplot(aes(x = forecast_date, y = Model, fill = Structure)) +
+  phase_lines +
   geom_tile(width = 7, height = 0.8) +
   date_axis +
   scale_structure("fill") +
-  labs(x = "Forecast date", y = NULL, fill = "Model structure") +
+  labs(x = NULL, y = NULL, fill = "Model structure") +
   theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
 
-(p_epi / p_active / p_swim) +
-  plot_layout(heights = c(1, 1, 4), guides = "collect") +
+p_difficulty <- weekly$difficulty |>
+  ggplot(aes(x = forecast_date)) +
+  geom_hline(yintercept = 1, lty = 2, colour = "grey50") +
+  phase_lines +
+  geom_text(data = weekly$phase_start,
+            aes(x = start, y = Inf, label = VariantPhase),
+            angle = 90, hjust = 1.05, vjust = -0.4, size = 2.4,
+            colour = "grey45") +
+  geom_ribbon(aes(ymin = exp(lower), ymax = exp(upper), fill = Epi_target),
+              alpha = 0.3) +
+  geom_line(aes(y = exp(log_ratio), colour = Epi_target)) +
+  geom_line(data = weekly$raw,
+            aes(y = exp(log_ratio), colour = Epi_target),
+            linetype = "dotted", linewidth = 0.4) +
+  scale_y_log10() +
+  date_axis +
+  scale_colour_manual(values = plot_config$epi_colours) +
+  scale_fill_manual(values = plot_config$epi_colours) +
+  labs(x = "Forecast date", y = "Expected difficulty\n(ratio to average week)",
+       colour = "Outcome", fill = "Outcome")
+
+(p_epi / p_swim / p_difficulty) +
+  plot_layout(heights = c(1, 3, 1.6), guides = "collect") +
   plot_annotation(tag_levels = "A") &
   guides(fill = guide_legend(nrow = 2)) &
   theme(legend.position = "bottom")
