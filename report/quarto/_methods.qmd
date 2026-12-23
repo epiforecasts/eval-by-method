@@ -81,6 +81,7 @@ We chose covariates a priori from assumed causes of target difficulty (@fig-dag)
     {#tbl-covariates}
 
 We measured epidemic conditions (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
+<!-- Suggest (LLM): the two-week growth window now has no justification (the Supplement comparison of 1 to 4 week windows is dropped). Your reason from the docx review: chosen a priori as a balance between cases and deaths; choosing the window by its correlation with growth over the horizon would condition on the future (forecaster's dilemma). -->
 This accounted for information available to participants as they produced forecasts, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
 
 #### Model-based analysis
@@ -193,6 +194,7 @@ To show how far adjustment changed the estimates, we also fitted unadjusted mode
 For model structure, this was a fixed effect for structure alone, coded as in the adjusted model, with intervals that treat forecasts as independent.
 We calculated pairwise relative skill as Forecast Hubs usually report it [@cramer2022; @sherratt2023; @mathis2024; @lopez2024; @hines2026]: for each pair of models, the ratio of their mean LWIS on the targets both forecast, then each model's geometric mean of those ratios, divided by that of the baseline model.
 We did this separately for cases and deaths, pooled over countries and horizons as in the US COVID-19 Forecast Hub [@cramer2022], and took the geometric mean over the models in each structure, then over the two outcomes.
+<!-- Suggest (LLM): this describes relative skill per structure only. Results reports Kendall's tau of each model's relative skill against the adjusted ranking, so Methods needs: (a) each model's relative skill on LWIS is the geometric mean over the outcomes it forecast; (b) compared with its effect before and after adjustment (including its structure's effect) by Kendall's tau, as for the ranking. These two points were cut from the Supplement as duplicates, but are not stated here. -->
 The baseline model predicts that weekly counts stay at their latest observed value over all horizons, with uncertainty that widens with horizon, based on past weekly changes [@cramer2022; @sherratt2023].
 To show what the adjustment accounts for, we estimated target difficulty: the LWIS expected if an average model had made the same forecasts as each structure.
 For each forecast, we kept the adjusted model's terms for the target (outcome, incidence, growth, variant phase, country, forecast week, and the shared horizon curve), and set its terms for the model (structure, individual model and participant) to their average across all models, weighting the five structures equally.

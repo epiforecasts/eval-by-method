@@ -163,9 +163,11 @@ print_table1(scores)
 Participants could forecast any of 26,624 available targets (104 weeks, 32 countries, 4 horizons, 2 epidemiological outcomes).
 Together, models covered `r p_cells`% of available targets, with a median of `r models_per_cell[["Median"]]` models forecasting each covered target (IQR `r models_per_cell[["1st Qu."]]`-`r models_per_cell[["3rd Qu."]]`, maximum `r models_per_cell[["Max."]]`).
 Coverage was uneven across countries, weeks and model structures (Supplement).
+<!-- Suggest (LLM): the Supplement participation map is dropped. Point to @fig-participation-time instead, or to the % participation column of the Supplement metadata table, or cut. Same sentence in Supplement _data.qmd. -->
 The median model forecast `r model_forecasts[["Median"]]`% of available targets (IQR `r model_forecasts[["1st Qu."]]`-`r model_forecasts[["3rd Qu."]]`%, range `r model_forecasts[["Min."]]` to `r model_forecasts[["Max."]]`).
 8 of 47 models did not forecast all four horizons.
 Of the `r n_models` models, `r n_single` forecast for a single country on every forecast date and `r n_multi` for multiple countries, of which `r n_multi_consistent` kept the same number of countries throughout (Supplement).
+<!-- Suggest (LLM): the Supplement no longer shows single/multi-country or whether models kept the same number of countries (target-count figure and Country Targets column dropped). Either keep the counts here without '(Supplement)', or cut the consistency clause. -->
 
 Statistical, semi-mechanistic and mechanistic models contributed `r p_by_method[["Statistical"]]`%, `r p_by_method[["Semi-mechanistic"]]`% and `r p_by_method[["Mechanistic"]]`% of forecasts, and agent-based and judgement models under 2% each.
 Agent-based models forecast only for Spain and Poland.
@@ -632,6 +634,7 @@ stopifnot(all(structure_cov90$cov90 < 0.9),
 ```
 
 Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
+<!-- Suggest (LLM): these numbers pool all forecasts (Supplement panel A), so prolific models dominate a structure. Recommend the average of models (panel C): each model is one realisation of a method, as in fig-model-structure and pairwise relative skill (geometric mean over models in a structure). Caveat: agent-based and judgement have 3 models each. Switching needs the inline values recomputed from model means. -->
 
 #### Remaining between-model variation
 

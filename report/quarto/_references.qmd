@@ -9,6 +9,7 @@ We thank contributors to the European COVID-19 Forecast Hub and collaborators at
 
 **S1 Text.** Supplementary methods, results and sensitivity analyses.
 Contains: sources of forecast and observed data, and study participation, with the eligibility flow diagram and the characteristics of contributing models; derivation of the epidemic growth and variant phase covariates; the causal diagram and covariate selection, the specification of the structure-by-outcome term, and model fitting with the comparison of error families; partial effects for every covariate, the raw partial effects on the log scale, structure-by-outcome estimates, and the models whose rank changes most under adjustment; model checks of the residuals; and sensitivity analyses covering population normalisation, the natural-scale score, Hub data anomalies, covariate selection and timing, the error family, and low-count forecasts.
+<!-- Suggest (LLM): update after the docx review: growth covariate derivation dropped (variant phase only); error-family comparison now under sensitivity, not model fitting; 'covariate selection and timing' in the sensitivity list is now 'model specifications and covariate timing'; one flowchart; per-country curves use the Hub baseline; raw partial effects now a forest plot with a CSV. -->
 
 ### Data availability
 
