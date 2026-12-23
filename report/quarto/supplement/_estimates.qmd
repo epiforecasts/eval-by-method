@@ -124,22 +124,6 @@ plot_effects(results$effects, variables = "Location", models = "Adjusted",
 ```
 
 ```{r}
-#| label: fig-supp-plot-temporal-effects
-#| fig-cap: >-
-#|   Variant phase shifted performance, with the Omicron BA.2 phase hardest to
-#|   predict. Partial effects
-#|   (95% CI) as a ratio of the expected LWIS relative to the average level.
-
-# The caption names the hardest phase
-variant_effects <- filter(results$effects, model == "Adjusted",
-                          group_var == "VariantPhase")
-stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
-plot_effects(results$effects, variables = "VariantPhase", models = "Adjusted",
-             order = variant_phase_order(results$data),
-             y_label = "Adjusted ratio")
-```
-
-```{r}
 #| label: supplement-forecast-week-caption
 #| include: false
 
@@ -152,12 +136,20 @@ forecast_week_rho <- results$forecast_week |>
 ```
 
 ```{r}
-#| label: fig-supp-forecast-week
-#| fig-cap: !expr paste0("Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the adjusted model. The estimated effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
+#| label: fig-supp-plot-temporal-effects
+#| fig-cap: !expr paste0("Variant phase and forecast week effects. (A) Variant phase shifted performance, with the Omicron BA.2 phase hardest to predict. Partial effects (95% CI) as a ratio of the expected LWIS relative to the average level. (B) Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the adjusted model. The estimated forecast week effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
 #| fig-height: 5
-#| fig-width: 8
+#| fig-width: 10
 
-results$forecast_week |>
+# The caption names the hardest phase
+variant_effects <- filter(results$effects, model == "Adjusted",
+                          group_var == "VariantPhase")
+stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
+plot_variant <- plot_effects(results$effects, variables = "VariantPhase",
+                             models = "Adjusted",
+                             order = variant_phase_order(results$data),
+                             y_label = "Adjusted ratio")
+plot_forecast_week <- results$forecast_week |>
   ggplot(aes(x = ForecastWeek, y = exp(value),
              ymin = exp(lower_2.5), ymax = exp(upper_97.5))) +
   geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
@@ -166,48 +158,43 @@ results$forecast_week |>
   facet_wrap(~Epi_target, ncol = 1) +
   scale_y_log10() +
   labs(x = "Forecast week", y = "Ratio of expected LWIS to the average week")
+plot_variant + plot_forecast_week +
+  plot_layout(widths = c(1, 2)) +
+  plot_annotation(tag_levels = "A")
 ```
 
 ## Partial effects on the raw scale
 
 Raw partial effects from the adjusted model are below, including one effect for each combination of model structure and outcome.
+The estimates, with their exponentiated ratios, are in [`raw-partial-effects.csv`](https://github.com/epiforecasts/eval-by-method/blob/main/output/log/raw-partial-effects.csv) on GitHub.
 
 ```{r}
-#| label: tbl-supp-raw-coefficients
-#| tbl-cap: >-
-#|   Raw partial effects on the log scale of the linear predictor, from
-#|   the adjusted generalised additive mixed model. Negative values indicate
-#|   better-than-average performance. 95% CI = 95% confidence interval.
+#| label: supplement-raw-effects-data
+#| include: false
 
-results$effects |>
-  filter(model == "Adjusted") |>
-  transmute(
-    Variable = group_var,
-    Group = group,
-    `Partial effect (95% CI), log scale` = paste0(
-      round(value, 3),
-      " (", round(lower_2.5, 3), ", ", round(upper_97.5, 3), ")"
-    )
-  ) |>
-  arrange(Variable, match(Group, structure_levels), Group) |>
-  kable(
-    align = c("l", "l", "r")
-  ) |>
-  style_kable(collapse = 1)
+# Models anonymised as in the ranking table below, which reuses `ranks`
+ranks <- rank_models(results, label_index = "letter")
+raw_effects <- raw_effects_table(
+  results$effects,
+  variant_order = variant_phase_order(results$data),
+  model_labels = setNames(ranks$label, ranks$group)
+)
+# Written on render, so the CSV stays in step with results.rds
+write_csv(raw_effects, here("output", "log", "raw-partial-effects.csv"))
 ```
 
 ```{r}
 #| label: fig-supp-raw-coefficients
 #| fig-cap: >-
 #|   Raw partial effects (95% CI) on the log scale of the linear predictor,
-#|   from the adjusted generalised additive mixed model, as in the table above.
+#|   from the adjusted generalised additive mixed model.
 #|   Negative values indicate better-than-average performance.
 #|   Countries and models are ordered by their estimate, variant phases by time.
+#|   Models are anonymised and lettered within model structure, as in the ranking table.
 #| fig-height: 10
 #| fig-width: 8
 
-plot_raw_effects(results$effects,
-                 variant_order = variant_phase_order(results$data))
+plot_raw_effects(raw_effects)
 ```
 
 ```{r}
@@ -253,7 +240,7 @@ The table below gives the models that move furthest between the two.
 #| label: supplement-ranks-data
 #| include: false
 
-ranks <- rank_models(results, label_index = "letter")
+# `ranks` from supplement-raw-effects-data
 rank_summary <- summarise_ranks(ranks)
 rank_caption <- paste0(
   "The ten models whose rank changes most under adjustment, of ",

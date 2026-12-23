@@ -192,33 +192,58 @@ plot_effects <- function(random_effects,
     coord_flip()
 }
 
-# Forest plot of the adjusted model's raw partial effects (log scale of the
-# linear predictor, 95% CI), one facet per term: target terms on the left,
-# forecaster terms on the right. Countries and models run from lowest
-# (best) estimate at the top; structures in the set order; variant phases in
-# `variant_order` (variant_phase_order()). The supplement table of the same
-# estimates is tbl-supp-raw-coefficients.
-plot_raw_effects <- function(random_effects, variant_order) {
+# The adjusted model's raw partial effects (log scale of the linear predictor,
+# 95% CI) as one row per level, with each as a ratio: for
+# plot_raw_effects() and the supplement CSV. Terms run outcome, variant phase,
+# country, model structure, model; within a term, countries and models from
+# lowest (best) estimate, structures in the set order, variant phases in
+# `variant_order` (variant_phase_order()). `model_labels`, a vector of labels
+# named by model (e.g. `setNames(ranks$label, ranks$group)` from
+# rank_models()), replaces model names, to anonymise them.
+raw_effects_table <- function(random_effects, variant_order,
+                              model_labels = NULL) {
   effects <- filter(random_effects, model == "Adjusted")
   terms <- c(Epi_target = "Outcome", VariantPhase = "Variant phase",
              Location = "Country", Structure = "Model structure",
              Model = "Model")
   stopifnot(setequal(unique(effects$group_var), names(terms)))
+  if (!is.null(model_labels)) {
+    is_model <- effects$group_var == "Model"
+    stopifnot(all(effects$group[is_model] %in% names(model_labels)),
+              !anyDuplicated(model_labels[effects$group[is_model]]))
+    effects$group[is_model] <- unname(model_labels[effects$group[is_model]])
+  }
   orders <- list(Epi_target = NULL, VariantPhase = variant_order,
                  Location = "value", Structure = plot_config$structure_levels,
                  Model = "value")
-  panel <- function(vars) {
-    effects <- filter(effects, group_var %in% vars)
-    levels_top <- unlist(map(vars, \(v) {
-      effect_order(filter(effects, group_var == v), orders[[v]])
-    }))
-    stopifnot(!anyDuplicated(levels_top))
+  map(names(terms), \(v) {
+    x <- filter(effects, group_var == v)
+    x[match(effect_order(x, orders[[v]]), x$group), ]
+  }) |>
+    list_rbind() |>
+    transmute(term = unname(terms[group_var]),
+              level = group,
+              estimate = value,
+              lower = lower_2.5,
+              upper = upper_97.5,
+              ratio = round(exp(value), 3),
+              ratio_lower = round(exp(lower_2.5), 3),
+              ratio_upper = round(exp(upper_97.5), 3))
+}
+
+# Forest plot of raw partial effects from raw_effects_table(), one facet per
+# term in the table's order: target terms on the left, forecaster terms on
+# the right
+plot_raw_effects <- function(effects_table) {
+  panel <- function(terms) {
+    effects <- filter(effects_table, term %in% terms)
+    stopifnot(!anyDuplicated(effects$level))
     effects |>
-      mutate(group = factor(group, levels = rev(levels_top)),
-             term = factor(terms[group_var], levels = terms[vars])) |>
-      ggplot(aes(x = value, y = group)) +
+      mutate(level = factor(level, levels = rev(level)),
+             term = factor(term, levels = terms)) |>
+      ggplot(aes(x = estimate, y = level)) +
       geom_vline(xintercept = 0, lty = 2, alpha = 0.4) +
-      geom_linerange(aes(xmin = lower_2.5, xmax = upper_97.5),
+      geom_linerange(aes(xmin = lower, xmax = upper),
                      linewidth = 2, alpha = 0.4, colour = "grey30") +
       geom_point(colour = "grey30", size = 1.2) +
       facet_grid(term ~ ., scales = "free_y", space = "free_y",
@@ -229,8 +254,8 @@ plot_raw_effects <- function(random_effects, variant_order) {
             strip.text.y.left = element_text(angle = 0, hjust = 1),
             axis.text.y = element_text(size = 7))
   }
-  panel(c("Epi_target", "VariantPhase", "Location")) |
-    panel(c("Structure", "Model"))
+  panel(c("Outcome", "Variant phase", "Country")) |
+    panel(c("Model structure", "Model"))
 }
 
 # Individual models before and after adjustment ---------------------------
