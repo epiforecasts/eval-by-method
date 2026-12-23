@@ -1,22 +1,18 @@
-We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with epidemic conditions measured in the target week rather than before the forecast date.
-We refitted the model with one effect per model structure in place of one per structure and outcome, and with model structure as a random effect in place of a fixed effect.
-We did not refit other specifications from earlier versions of this analysis, because they cannot be estimated from these data or leave out a term the primary model needs (@tbl-supp-covariate-choices).
-
 <!-- Suggest (LLM): overview table of the sensitivity analyses, from the Methods list it replaces; edit freely. -->
 
-| Analysis | Change from the primary | Section |
-|---|---|---|
-| Natural-scale WIS | WIS on incidence per 100,000 population, not log-transformed | Natural scale WIS |
-| Population normalisation | Log scale on incidence per 100,000 population plus 1 or plus 0.01, in place of weekly counts plus 1 | Population normalisation |
-| Data anomalies | Excluding forecasts around data anomalies flagged by the Hub | Data anomalies |
-| Low counts | Excluding forecasts made when weekly counts were below 10 | Low-count forecasts |
-| Error family | Gamma in place of the Tweedie | Error family |
-| Covariate timing | Epidemic conditions measured in the target week rather than before the forecast date | Covariate timing |
-| One effect per structure | One effect per model structure in place of one per structure and outcome | Covariate and horizon choices |
-| Structure as a random effect | Model structure as a random effect in place of a fixed effect | Covariate and horizon choices |
-| Other earlier specifications | Not refitted | Covariate and horizon choices |
+| Analysis | Change from the primary |
+|---|---|
+| Natural-scale WIS | WIS on incidence per 100,000 population, not log-transformed |
+| Population normalisation | Log scale on incidence per 100,000 population plus 1 or plus 0.01, in place of weekly counts plus 1 |
+| Data anomalies | Excluding forecasts around data anomalies flagged by the Hub |
+| Low counts | Excluding forecasts made when weekly counts were below 10 |
+| Error family | Gamma in place of the Tweedie |
+| Covariate timing | Epidemic conditions measured in the target week rather than before the forecast date |
+| One effect per structure | One effect per model structure in place of one per structure and outcome |
+| Structure as a random effect | Model structure as a random effect in place of a fixed effect |
+| Other earlier specifications | Not refitted |
 
-: Sensitivity analyses and the change each makes to the primary analysis. {#tbl-supp-sensitivity}
+: Sensitivity analyses compared to the primary analysis. {#tbl-supp-sensitivity}
 
 ## Data processing
 
@@ -193,7 +189,7 @@ scores_flagged |>
 We refitted the model excluding forecasts as the Hub did, leaving `r format(n_anom, big.mark = ",")` of `r format(n_primary, big.mark = ",")` forecasts.
 Effects of model structure were essentially unchanged (@tbl-supp-anomalies-effects).
 The Spearman correlation of individual model effects with the primary fit was `r round(model_rho, 2)`.
-Residual skew was `r sprintf("%.2f", stat_of("exclude-anomalies", "log", "resid_skew", 2))` (primary `r sprintf("%.2f", stat_of("primary", "log", "resid_skew", 2))`) and kurtosis `r stat_of("exclude-anomalies", "log", "resid_kurtosis")` (primary `r stat_of("primary", "log", "resid_kurtosis")`) (@fig-supp-anomalies-diagnostics).
+Residual skew was `r sprintf("%.2f", stat_of("exclude-anomalies", "log", "resid_skew", 2))` (primary `r sprintf("%.2f", stat_of("primary", "log", "resid_skew", 2))`) and kurtosis `r stat_of("exclude-anomalies", "log", "resid_kurtosis")` (primary `r stat_of("primary", "log", "resid_kurtosis")`).
 
 ```{r}
 #| label: tbl-supp-anomalies-effects
@@ -219,26 +215,53 @@ fmt_ratio(results$effects) |>
   style_kable()
 ```
 
-```{r}
-#| label: fig-supp-anomalies-diagnostics
-#| fig-cap: >-
-#|   Residual diagnostics for the fit excluding forecasts around Hub data
-#|   anomalies (as for the primary fit).
+### Low-count forecasts
 
-knitr::include_graphics(here("output", "sensitivity", "anomalies", "log",
-                             "plots", "check_joint.png"))
+```{r}
+#| label: supplement-low-count-setup
+#| include: false
+
+results_low <- readRDS(here("output", "sensitivity", "low-count", "log",
+                            "results.rds"))
+# Count in the fitted data is the raw weekly count in the covariate week
+low_count <- results$data$Count < 10
+zero_score <- results$data$wis == 0
+low_rho <- inner_join(
+  results$effects |> filter(model == "Adjusted", group_var == "Model"),
+  results_low$effects |> filter(model == "Adjusted", group_var == "Model"),
+  by = "group"
+) |>
+  with(cor(value.x, value.y, method = "spearman"))
+```
+
+The Tweedie fitted worst where counts were low.
+Forecasts whose covariate week had fewer than 10 counts made up `r round(100 * mean(low_count))`% of forecasts but `r round(100 * sum(low_count & zero_score) / sum(zero_score))`% of the scores of exactly zero, which the fit predicted poorly.
+We refitted the model without them, leaving `r format(nrow(results_low$data), big.mark = ",")` of `r format(nrow(results$data), big.mark = ",")` forecasts.
+Effects of model structure were essentially unchanged (@tbl-supp-low-count-effects), and the Spearman correlation of individual model effects with the primary fit was `r sprintf("%.2f", low_rho)`.
+
+```{r}
+#| label: tbl-supp-low-count-effects
+#| tbl-cap: >-
+#|   Adjusted performance ratio by model structure, with 95% intervals, in
+#|   the primary fit and excluding forecasts with fewer than 10 counts in the
+#|   covariate week.
+
+fmt_ratio(results$effects) |>
+  rename(Primary = ratio) |>
+  left_join(fmt_ratio(results_low$effects) |>
+              rename(`Excluding low counts` = ratio), by = "group") |>
+  mutate(group = if_else(group == "Deaths", "Deaths vs cases", group)) |>
+  rename(` ` = group) |>
+  kable(align = c("l", "r", "r")) |>
+  style_kable()
 ```
 
 ## Model specification
 
-### Covariate and horizon choices
-
 Earlier versions of the model adjusted for different covariates, specified model structure as a random effect, and specified the horizon term differently.
-Each choice reflects a different assumption about what links model structure to the difficulty of the targets forecast, or about how models differ across horizons (@tbl-supp-covariate-choices).
-We refitted the primary model with two of these choices reversed in turn, holding everything else fixed (@tbl-supp-covariate-effects).
-We did not refit the others, because they cannot be estimated from these data or leave out a term the primary model needs.
+Each choice reflected our updated assumptions about what links model structure to the difficulty of the targets forecast, or about how models differ across horizons (@tbl-supp-covariate-choices).
 
-| Change from the primary | Assumption behind it | Primary model | Refitted |
+| Change from the primary | Previous assumption | Primary model assumption | Refitted to check for sensitivity |
 |---|---|---|---|
 | Add single or multi-country | Forecasting several countries is a strategy that affects performance | Not adjusted for: it is defined by which targets a model submitted, so it is part of selection, and it is constant within each model, so the individual-model term absorbs it | No: cannot be estimated separately from the individual-model term |
 | Categorical trend in place of growth | Difficulty depends on whether incidence was rising, stable or falling (±5%), not on how fast | Continuous growth, one curve per outcome: keeps the rate of change and avoids a fixed cut-off | No: a coarser coding of growth, which loses information and leaves residual confounding |
@@ -246,9 +269,13 @@ We did not refit the others, because they cannot be estimated from these data or
 | One effect per model structure | A structure performs the same relative to others for cases and deaths | One effect per structure and outcome, since a single effect would average opposite differences towards zero | Yes |
 | Random effect of structure by outcome | The five structures are a sample from a population of structures, partially pooled towards a common distribution | Fixed effect for each structure and outcome: the five structures were defined before models were allocated to them, and the variance between five structures is poorly estimated (Methods) | Yes |
 | Remove model by outcome | An individual model performs the same relative to others for cases and deaths | One effect per model and outcome, so a model's own difference between cases and deaths is not attributed to its structure | No: treats forecasts from one model as independent within its structure and outcome, so intervals are too narrow |
-| Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons | No: a model forecasting one horizon has no information on its slope, which absorbs the model's level; the earlier term also requested `bs = "sz"`, which `mgcv` ignores with `by =` |
+| Separate horizon curve for each model | Models differ in how performance changes with horizon, with no shape in common | A shared horizon curve with penalised deviations for each model, since performance worsens with horizon for every model and some models forecast only one or two horizons | No: a model forecasting one horizon has no information on its slope, which absorbs the model's level |
+| Incidence, growth and variant phase measured in the target week | Covariates in the target week adjust for the difficulty a target turned out to have | Measured in the week ending eight days before the forecast date: adjusts for the difficulty that could be anticipated when the forecast was made | Yes |
+| Gamma in place of the Tweedie | First a Gaussian, then a Gamma to model the right skew of LWIS | Tweedie, which admits scores of exactly zero without adding a constant | Yes |
 
-: Covariate and horizon choices that differed between earlier versions of this analysis or were considered, the assumption each reflects, the choice in the primary model, and whether we refitted the model with that choice reversed. {#tbl-supp-covariate-choices}
+: Model specifications that differed between earlier versions of this analysis or were considered, the assumption of each, the choice in the primary model, and whether we refitted the primary model with that choice reversed to check sensitivity. {#tbl-supp-covariate-choices}
+
+### Sensitivity refits
 
 ```{r}
 #| label: supplement-covariate-specs
@@ -367,9 +394,9 @@ semi_target <- results_target$effects |>
   filter(model == "Adjusted", group_var == "Structure", group == "Semi-mechanistic")
 ```
 
-We refitted the model with incidence, growth and variant phase measured in the target week, as in the first submission, in place of the week ending eight days before the forecast date.
-Covariates in the target week adjust for the difficulty a target turned out to have, while the primary model adjusts for the difficulty that could be anticipated when the forecast was made (main text, Discussion).
-The two measures of incidence were closely correlated (Spearman correlation `r timing_range(timing_agree$incidence)` across horizons), and variant phase agreed for `r timing_range(timing_agree$variant, "%.0f")`% of forecasts, falling with horizon.
+We refitted the model with incidence, growth and variant phase measured in the target week, in place of the week ending eight days before the forecast date.
+Covariates in the target week adjust for the difficulty a target turned out to have, while the primary model adjusts for the difficulty that could be anticipated when the forecast was made.
+The two time-points for measured incidence were closely correlated (Spearman correlation `r timing_range(timing_agree$incidence)` across horizons), and variant phase agreed for `r timing_range(timing_agree$variant, "%.0f")`% of forecasts, falling with horizon.
 Growth differed most: growth before the forecast date was only weakly correlated with growth to the target week, from `r sprintf("%.2f", timing_agree$growth[1])` at one week ahead to `r sprintf("%.2f", timing_agree$growth[4])` at four weeks.
 Effects of model structure were essentially unchanged (@fig-supp-covariate-timing).
 Semi-mechanistic models remained the only structure whose interval excluded 1 (ratio `r format_ratio(semi_target$value, semi_target$lower_2.5, semi_target$upper_97.5)`).
@@ -388,46 +415,58 @@ knitr::include_graphics(here("output", "sensitivity", "covariate-date",
 ### Error family
 
 We first fitted a Gaussian family, then changed to a Gamma to model the right skew of LWIS, and to a Tweedie, which admits scores of exactly zero without adding a constant.
-We avoid using additional data transformations (e.g. an additional log transform) on the response (LWIS) as this would violate propriety of the score.
-The Gamma and Tweedie fits are compared under [[Model fitting](#model-fitting)]{.content-visible when-format="pdf"}[[Model fitting](model.html#model-fitting)]{.content-visible unless-format="pdf"} above.
-
-### Low-count forecasts
-
-```{r}
-#| label: supplement-low-count-setup
-#| include: false
-
-results_low <- readRDS(here("output", "sensitivity", "low-count", "log",
-                            "results.rds"))
-# Count in the fitted data is the raw weekly count in the covariate week
-low_count <- results$data$Count < 10
-zero_score <- results$data$wis == 0
-low_rho <- inner_join(
-  results$effects |> filter(model == "Adjusted", group_var == "Model"),
-  results_low$effects |> filter(model == "Adjusted", group_var == "Model"),
-  by = "group"
-) |>
-  with(cor(value.x, value.y, method = "spearman"))
-```
-
-The Tweedie fitted worst where counts were low.
-Forecasts whose covariate week had fewer than 10 counts made up `r round(100 * mean(low_count))`% of forecasts but `r round(100 * sum(low_count & zero_score) / sum(zero_score))`% of the scores of exactly zero, which the fit predicted poorly.
-We refitted the model without them, leaving `r format(nrow(results_low$data), big.mark = ",")` of `r format(nrow(results$data), big.mark = ",")` forecasts.
-Effects of model structure were essentially unchanged (@tbl-supp-low-count-effects), and the Spearman correlation of individual model effects with the primary fit was `r sprintf("%.2f", low_rho)`.
+We compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
+Both allow the spread of scores to grow with the expected score.
+We report the Tweedie fit because a Gamma has no support at zero.
+Fitting to a Gamma requires adding a constant to every score, which displaces the forecasts that score exactly zero.
 
 ```{r}
-#| label: tbl-supp-low-count-effects
+#| label: tbl-supp-family-comparison
 #| tbl-cap: >-
-#|   Adjusted performance ratio by model structure, with 95% intervals, in
-#|   the primary fit and excluding forecasts with fewer than 10 counts in the
-#|   covariate week.
+#|   Comparison of error families for the adjusted model on the log scale.
+#|   Skew and kurtosis are of the deviance residuals for comparison between family.
+#|   Lower absolute skew and kurtosis indicate a distributional assumption better matched to the scores.
+#|   Tweedie is the family used in the primary model, fitted without the 1e-7 constant used here (see below).
 
-fmt_ratio(results$effects) |>
-  rename(Primary = ratio) |>
-  left_join(fmt_ratio(results_low$effects) |>
-              rename(`Excluding low counts` = ratio), by = "group") |>
-  mutate(group = if_else(group == "Deaths", "Deaths vs cases", group)) |>
-  rename(` ` = group) |>
-  kable(align = c("l", "r", "r")) |>
+read_csv(here("output", "diagnostics", "fit-summary.csv"),
+         show_col_types = FALSE) |>
+  filter(grepl("^family-", spec_label), scale == "log") |>
+  # Gamma has no support at zero, so every arm in this table adds the 1e-7
+  # constant and both are fitted to the same response vector. The primary
+  # fit drops the constant; it is compared separately below. The Gaussian
+  # arm is misspecified for a skewed outcome and is not reported.
+  filter(spec_label != "family-gaussian-log") |>
+  transmute(
+    Family = family,
+    `Residual skew` = round(as.numeric(resid_skew), 2),
+    `Residual kurtosis` = round(as.numeric(resid_kurtosis), 1)
+  ) |>
+  kable(
+    align = c("l", "r", "r")
+  ) |>
   style_kable()
 ```
+
+```{r}
+#| label: supplement-offset-comparison
+
+family_fits <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
+                        show_col_types = FALSE) |>
+  filter(spec_label %in% c("family-tweedie-offset", "primary"), scale == "log")
+offset_arms <- split(family_fits, family_fits$spec_label)
+fmt_arm <- function(arm, col, digits) {
+  sprintf(paste0("%.", digits, "f"),
+          as.numeric(offset_arms[[arm]][[col]]))
+}
+# The Tweedie arm with the constant against the primary fit without it
+
+# Skew of the primary's deviance residuals leaving out scores of exactly zero,
+# which the text says offset the right skew of the rest
+skew_nonzero <- readRDS(here("output", "log", "fit_obs.rds")) |>
+  filter(observed > 0) |>
+  with(mean((resid_dev - mean(resid_dev))^3) /
+         mean((resid_dev - mean(resid_dev))^2)^(3 / 2))
+stopifnot(skew_nonzero > as.numeric(offset_arms[["primary"]]$resid_skew))
+```
+
+Adding a constant of 1e-7 back to every score lowered residual skew (`r fmt_arm("family-tweedie-offset", "resid_skew", 2)` against `r fmt_arm("primary", "resid_skew", 2)`) without a better fit: scores of exactly zero have large negative residuals, which offset the right skew of the other scores (`r sprintf("%.2f", skew_nonzero)` in the primary fit without them), and the constant moves them further out.
