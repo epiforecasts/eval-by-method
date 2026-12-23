@@ -44,6 +44,7 @@ Residuals were also correlated across the horizons of each forecast trajectory, 
 Future work could treat each forecast trajectory as a longitudinal series, with errors correlated between successive horizons, as for repeated measurements of one patient.
 Regression can account for this correlation, but does not assess whether forecasts captured the epidemic's trajectory over several weeks.
 Multivariate scores, such as the energy score [@gneiting2007], assess all horizons of a forecast trajectory together, giving one score per trajectory and so no correlation between horizons to account for, and could be used as the response in our approach.
+<!-- Suggest (LLM): one sentence for Kath to write. Points: the score's components could also be the response, fitting the same adjusted model to dispersion and to the over- and under-prediction penalties separately; this would show whether model structures differ in the width of their intervals (sharpness) or in how often and in which direction they miss (calibration). Most of the loss in performance came from penalties (Results), and descriptively their direction followed recent growth (under-prediction after declines, over-prediction after rises, for cases), so a model for the penalties would adjust for the epidemic phase in the same way. -->
 They need forecasts submitted as sampled trajectories, rather than as separate quantiles for each horizon as here, and compared over the same horizons.
 
 We developed the model specification over several iterations.
