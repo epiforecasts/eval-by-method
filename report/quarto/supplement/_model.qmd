@@ -5,15 +5,12 @@ The second substantially revised the aim and scope:
 - Limited aim to developing the use of a modelling approach to evaluate forecast performance
 - Specified a single exposure (model structure), treating other covariates as confounders
 - Improved range of confounding factors (epidemiological outcomes covering both cases and deaths; adding a covariate for dominant variant phase)
+- Introduced more detailed analysis of variation between and within models
 - More extensive model checking and diagnostics to address highly skewed residuals
 
 ## Covariate selection
 
 We estimated the association between model structure and LWIS under the assumptions in the causal diagram in the main text (Figure 1).
-The adjusted model accounts for:
-
-- Target features: `EpiTarget`, `ForecastWeek`, `Growth`, `Horizon`, `Incidence`, `Location`, `VariantPhase`
-- Individual model and participant, as clustering terms: `Model`, `Team`
 
 ### Interactions
 
@@ -26,43 +23,6 @@ The adjusted model accounts for:
 
 Here $\beta_{\text{outcome}}$ is the deaths-versus-cases difference on the log scale for the average structure.
 Because each outcome has its own incidence and growth smooths, it does not compare the outcomes at an equal incidence; we report the deaths-versus-cases ratio averaged over each outcome's own forecasts, alongside each outcome's incidence and growth smooths (Supplement).
-
-### Smooths
-
-For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
-We used 10 basis functions in smooths for incidence and growth.
-$f_{\text{Horizon}}$ was a smooth of horizon shared by all models and both outcomes.
-Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
-Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
-
-### Participant
-
-Models from one participant share code, data and people, so we include a random effect for participant, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` participants.
-`Team` identifies the participant, as the part of a model's name before the hyphen, with MUNI and MUNI_DMS as one participant.
-Participant and model effects can be told apart only within the five participants that submitted several models (16 models).
-Elsewhere the data hold only their sum, so we report each model's effect as the sum of the two.
-We fitted one effect per participant rather than one per participant and outcome, because five participants are too few to estimate how participants differ between outcomes.
-Structure is constant within most participants, so this term accounts for clustering and not for confounding by participant characteristics.
-
-### Model structure as a fixed effect
-
-Model structure enters as a fixed effect for each combination of structure and epidemiological outcome, `Structure * Epi_target`.
-Both factors use sum-to-zero coding, so each structure's coefficient is its difference from the unweighted average of the five structures, and the outcome coefficient is the overall difference between deaths and cases.
-The pooled effect of a structure is the equal average of its two outcome effects, which equals its main-effect coefficient.
-We read both from the model's design matrix, so the results do not depend on the coding, and take intervals from the covariance matrix of the fitted model.
-The unadjusted effect is the same fixed effect fitted alone (`wis ~ Structure`), coded in the same way, so the unadjusted and adjusted ratios share one reference; its intervals treat forecasts as independent.
-The random-effect version is a sensitivity analysis ([[Sensitivity analyses, covariate and horizon choices](#covariate-and-horizon-choices)]{.content-visible when-format="pdf"}[[Sensitivity analyses, covariate and horizon choices](sensitivity.html#covariate-and-horizon-choices)]{.content-visible unless-format="pdf"}).
-
-We initially specified model structure as a random effect, before introducing a fixed effect on the following grounds.
-First, a fixed effect, estimated separately for each structure without pooling, reflects our study design where we pre-defined the set of five model structures before allocating each model to one structure; this makes the set of model structures a complete representation of the population of model structures in this study [@gelmanhill2006].
-This contrasts with a random-effect representation, which partially pools each structure towards a common distribution and assumes that each model structure is a realisation of that distribution (which, while very defensible, was not the definition used for this study).
-
-Second, a random-effect specification is typically the more conservative choice [@gelman2012].
-However, with only five levels of model structure, the between-structure variance is poorly identified with so few groups [@gelman2006].
-This results in overconfident intervals on random-effect estimates, as they are conditional on this variance [@veroniki2016].
-When the variance is estimated at or near zero, a fixed-effect term is recommended [@oberpriller2022; @mcneish2016].
-Alternatively, we could have used a Bayesian approach with an informative prior on the variance [@gelman2006], which was limited by our choice of model implementation [`mgcv`; @wood2011].
-We therefore present a fixed-effects term as the primary analysis, and report the random-effect version among the sensitivity analyses.
 
 ### Forecast week
 
@@ -78,12 +38,43 @@ forecast_week_rho <- with(forecast_week_wide,
 ```
 
 The model has a random effect for each forecast week and outcome, `s(ForecastWeek, Epi_target, bs = "re")`: one effect for each of `r nrow(results$forecast_week)` weeks and outcomes, shared by all countries.
-Participants chose when to forecast and structures forecast at different times (covariate balance table), so this compares forecasts made in the same week.
 We used a random effect rather than a smooth over time because weeks are treated as unrelated, so there is no basis size to choose, and fitted it separately by outcome so that cases and deaths could each vary from week to week (the fitted weekly effects correlated at `r sprintf("%.2f", forecast_week_rho)` between outcomes).
-The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimates](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
+The weekly effects have a standard deviation of `r sprintf("%.2f", sd(results$forecast_week$value))` on the log scale and are shown under [[Estimated performance](#partial-effects-across-covariates)]{.content-visible when-format="pdf"}[[Estimated performance](estimates.html#partial-effects-across-covariates)]{.content-visible unless-format="pdf"}.
 
-We report a model's effect as its deviation averaged over the horizons it forecast, plus its effect for each outcome averaged over the outcomes it forecast, plus its participant's effect (so no model is judged on horizons or outcomes it did not forecast).
-The same effect at one week ahead, which every model forecast, is given under [[Estimates](#model-h1)]{.content-visible when-format="pdf"}[[Estimates](estimates.html#model-h1)]{.content-visible unless-format="pdf"}.
+### Smooths
+
+For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
+We used 10 basis functions in smooths for incidence and growth.
+$f_{\text{Horizon}}$ was a smooth of horizon shared by all models and both outcomes.
+Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
+Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
+
+### Model structure as a fixed effect
+
+Model structure enters as a fixed effect for each combination of structure and epidemiological outcome, `Structure * Epi_target`.
+Both factors use sum-to-zero coding, so each structure's coefficient is its difference from the unweighted average of the five structures, and the outcome coefficient is the overall difference between deaths and cases.
+The pooled effect of a structure is the equal average of its two outcome effects, which equals its main-effect coefficient.
+We read both from the model's design matrix, so the results do not depend on the coding, and take intervals from the covariance matrix of the fitted model.
+The random-effect version is a sensitivity analysis ([[Sensitivity analyses, sensitivity refits](#sensitivity-refits)]{.content-visible when-format="pdf"}[[Sensitivity analyses, sensitivity refits](sensitivity.html#sensitivity-refits)]{.content-visible unless-format="pdf"}).
+
+We initially specified model structure as a random effect, before introducing a fixed effect on the following grounds.
+First, a fixed effect, estimated separately for each structure without pooling, reflects our study design where we pre-defined the set of five model structures before allocating each model to one structure; this makes the set of model structures a complete representation of the population of model structures in this study [@gelmanhill2006].
+This contrasts with a random-effect representation, which partially pools each structure towards a common distribution and assumes that each model structure is a realisation of that distribution (which, while very defensible, was not the definition used for this study).
+
+Second, a random-effect specification is typically the more conservative choice [@gelman2012].
+However, with only five levels of model structure, the between-structure variance is poorly identified with so few groups [@gelman2006].
+This results in overconfident intervals on random-effect estimates, as they are conditional on this variance [@veroniki2016].
+When the variance is estimated at or near zero, a fixed-effect term is recommended [@oberpriller2022; @mcneish2016].
+Alternatively, we could have used a Bayesian approach with an informative prior on the variance [@gelman2006], which was limited by our choice of model implementation [`mgcv`; @wood2011].
+We therefore present a fixed-effects term as the primary analysis, and report the random-effect version among the sensitivity analyses.
+
+### Participant
+
+Models from one participant share code, data and people, so we include a random effect for participant, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` participants.
+`Team` identifies the participant, as the part of a model's name before the hyphen, with MUNI and MUNI_DMS as one participant.
+Participant and model effects can be told apart only within the five participants that submitted several models (16 models).
+We fitted one effect per participant rather than one per participant and outcome, because five participants are too few to estimate how participants differ between outcomes.
+Structure is constant within most participants, so this term accounts for clustering and not for confounding by participant characteristics.
 
 See the [[sensitivity analyses](#sensitivity-analyses)]{.content-visible when-format="pdf"}[[sensitivity analyses](sensitivity.html)]{.content-visible unless-format="pdf"} below for alternative model specifications.
 
@@ -108,62 +99,6 @@ tweedie_p <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
   (\(x) as.numeric(sub(".*p=([0-9.]+).*", "\\1", x)))()
 ```
 
-We compared the Gamma and Tweedie families on this specification, holding the formula and data fixed and varying only the family.
-Both allow the spread of scores to grow with the expected score.
-We report the Tweedie fit because a Gamma has no support at zero.
-Fitting to a Gamma requires adding a constant to every score, which displaces the forecasts that score exactly zero.
-
-```{r}
-#| label: tbl-supp-family-comparison
-#| tbl-cap: >-
-#|   Comparison of error families for the adjusted model on the log scale.
-#|   Skew and kurtosis are of the deviance residuals for comparison between family.
-#|   Lower absolute skew and kurtosis indicate a distributional assumption better matched to the scores.
-#|   Tweedie is the family used in the primary model, fitted without the 1e-7 constant used here (see below).
-
-read_csv(here("output", "diagnostics", "fit-summary.csv"),
-         show_col_types = FALSE) |>
-  filter(grepl("^family-", spec_label), scale == "log") |>
-  # Gamma has no support at zero, so every arm in this table adds the 1e-7
-  # constant and both are fitted to the same response vector. The primary
-  # fit drops the constant; it is compared separately below. The Gaussian
-  # arm is misspecified for a skewed outcome and is not reported.
-  filter(spec_label != "family-gaussian-log") |>
-  transmute(
-    Family = family,
-    `Residual skew` = round(as.numeric(resid_skew), 2),
-    `Residual kurtosis` = round(as.numeric(resid_kurtosis), 1)
-  ) |>
-  kable(
-    align = c("l", "r", "r")
-  ) |>
-  style_kable()
-```
-
-```{r}
-#| label: supplement-offset-comparison
-
-family_fits <- read_csv(here("output", "diagnostics", "fit-summary.csv"),
-                        show_col_types = FALSE) |>
-  filter(spec_label %in% c("family-tweedie-offset", "primary"), scale == "log")
-offset_arms <- split(family_fits, family_fits$spec_label)
-fmt_arm <- function(arm, col, digits) {
-  sprintf(paste0("%.", digits, "f"),
-          as.numeric(offset_arms[[arm]][[col]]))
-}
-# The Tweedie arm with the constant against the primary fit without it
-
-# Skew of the primary's deviance residuals leaving out scores of exactly zero,
-# which the text says offset the right skew of the rest
-skew_nonzero <- readRDS(here("output", "log", "fit_obs.rds")) |>
-  filter(observed > 0) |>
-  with(mean((resid_dev - mean(resid_dev))^3) /
-         mean((resid_dev - mean(resid_dev))^2)^(3 / 2))
-stopifnot(skew_nonzero > as.numeric(offset_arms[["primary"]]$resid_skew))
-```
-
-Adding a constant of 1e-7 back to every score lowered residual skew (`r fmt_arm("family-tweedie-offset", "resid_skew", 2)` against `r fmt_arm("primary", "resid_skew", 2)`) without a better fit: scores of exactly zero have large negative residuals, which offset the right skew of the other scores (`r sprintf("%.2f", skew_nonzero)` in the primary fit without them), and the constant moves them further out.
-
 ### Model checks
 
 We assessed model fit visually by plotting observed against fitted values and inspecting residuals in Q-Q and histogram plots.
@@ -174,16 +109,6 @@ We assessed model fit visually by plotting observed against fitted values and in
 #|   Residual diagnostics for the fitted model: quantile-quantile plot of deviance residuals, residuals against the linear predictor, histogram of residuals, and observed against fitted values.
 
 knitr::include_graphics(here("output", "log", "plots", "check_joint.png"))
-```
-
-```{r}
-#| label: fig-supp-fit-obs
-#| fig-cap: >-
-#|   Observed against fitted LWIS, by epidemiological outcome.
-#|   Dashed line: observed equals fitted.
-
-plot_fit_obs(readRDS(here("output", "log", "fit_obs.rds")),
-             scale_label = "LWIS")
 ```
 
 ```{r}
@@ -286,6 +211,26 @@ fit_obs |>
   style_kable()
 ```
 
+Our approach treats forecasts as independent given the covariates.
+However, forecasts of the same target week share a residual, as do forecasts made in the same week, and the horizons of each model's forecast trajectory (@tbl-supp-clustering).
+This gives an effective sample much smaller than the `r format(nrow(results$data), big.mark = ",")` forecasts, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
+
+```{r}
+#| label: tbl-supp-clustering
+#| tbl-cap: >-
+#|   Share of the variance of the quantile residuals lying between groups of forecasts, against the share expected by chance with that many groups, (groups - 1) / (forecasts - 1).
+#|   Target week is outcome, country and target date; forecast week is outcome, country and forecast date; trajectory is one model's forecasts across horizons from one forecast week.
+
+purrr::imap(clustering_groups, \(cols, name) {
+  residual_clustering(fit_obs, cols) |>
+    transmute(Grouping = name, Groups = groups, Share = round(share, 2),
+              `By chance` = round(chance, 2))
+}) |>
+  purrr::list_rbind() |>
+  kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
+  style_kable()
+```
+
 ```{r}
 #| label: supplement-k-text
 #| include: false
@@ -340,50 +285,4 @@ tribble(
   select(Outcome, Term, With, Concurvity) |>
   kable(align = c("l", "l", "l", "r")) |>
   style_kable()
-```
-
-Our approach treats forecasts as independent given the covariates.
-However, forecasts of the same target week share a residual, as do forecasts made in the same week, and the horizons of each model's forecast trajectory (@tbl-supp-clustering).
-This gives an effective sample much smaller than the `r format(nrow(results$data), big.mark = ",")` forecasts, with likely too-narrow intervals for target-level effects (growth, incidence, variant phase, outcome).
-
-```{r}
-#| label: tbl-supp-clustering
-#| tbl-cap: >-
-#|   Share of the variance of the quantile residuals lying between groups of forecasts, against the share expected by chance with that many groups, (groups - 1) / (forecasts - 1).
-#|   Target week is outcome, country and target date; forecast week is outcome, country and forecast date; trajectory is one model's forecasts across horizons from one forecast week.
-
-purrr::imap(clustering_groups, \(cols, name) {
-  residual_clustering(fit_obs, cols) |>
-    transmute(Grouping = name, Groups = groups, Share = round(share, 2),
-              `By chance` = round(chance, 2))
-}) |>
-  purrr::list_rbind() |>
-  kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
-  style_kable()
-```
-
-```{r}
-#| label: fig-supp-resid-target
-#| fig-cap: >-
-#|   Mean quantile residual of all forecasts for each target week, by epidemiological outcome.
-#|   Grey lines are countries; the coloured line is the mean across countries.
-#| fig-height: 6
-
-resid_target <- fit_obs |>
-  group_by(epi_target, Location, target_end_date) |>
-  summarise(resid = mean(resid_rq), .groups = "drop")
-
-resid_target |>
-  ggplot(aes(target_end_date, resid)) +
-  geom_line(aes(group = Location), colour = "grey60", alpha = 0.4,
-            linewidth = 0.3) +
-  geom_line(data = resid_target |>
-              group_by(epi_target, target_end_date) |>
-              summarise(resid = mean(resid), .groups = "drop"),
-            aes(colour = epi_target), linewidth = 0.8) +
-  geom_hline(yintercept = 0, lty = 2, colour = "grey40") +
-  scale_colour_manual(values = plot_config$epi_colours, guide = "none") +
-  facet_wrap(~epi_target, ncol = 1) +
-  labs(x = NULL, y = "Mean quantile residual per target week") +
-  theme(strip.background = element_blank())
 ```
