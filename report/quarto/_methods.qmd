@@ -64,20 +64,21 @@ We chose covariates a priori from assumed causes of target difficulty (@fig-dag)
 
 <!-- Suggest (LLM): table drafted from the covariate paragraphs it replaces (horizon, outcome, country, forecast week, epidemic conditions, structure, model, participant); wording in the cells is from those sentences, edit freely. -->
 
-| Term | Reason | Specification |
-|---|---|---|
-| Forecast horizon | Forecast target: increasing uncertainty of forecasting further ahead | Smooth shared by all models, plus each model's penalised deviation from it, including the overall level of each model; this per-model term also separates the contribution of model structure from variation between individual models |
-| Epidemiological outcome | Forecast target: incident cases or deaths | Fixed effect |
-| Country | Forecast target: residual population-level epidemic variation | Random effect |
-| Forecast week | Forecast target: participants also chose when to forecast | Random effect for each forecast week and outcome, shared by all countries, so that comparisons between model structures are not driven by when each structure forecast |
-| Incidence | Observed epidemic conditions: weekly count, on the same log scale as the scores | Smooth for each outcome |
-| Growth | Observed epidemic conditions: the average weekly change in log incidence over the past two weeks | Smooth for each outcome |
-| Variant phase | Observed epidemic conditions: the dominant pathogen variant in the target country, classified from public viral sequencing data into discrete variant phases [@variant-data] | Random effect |
-| Model structure | Exposure | Fixed effect for each combination of structure and outcome |
-| Individual model | Model: variation between individual models | Random effect for each model and outcome |
-| Participant | Model: models from one participant share code, data and people | Random effect |
+  | Term                    | Reason                                                                                                                                                                       | Specification                                                                                                                                                                                                                          |
+  | ---                     | ---                                                                                                                                                                          | ---                                                                                                                                                                                                                                    |
+  | Forecast horizon        | Forecast target: increasing uncertainty of forecasting further ahead                                                                                                         | Smooth shared by all models, plus each model's penalised deviation from it, including the overall level of each model; this per-model term also separates the contribution of model structure from variation between individual models |
+  | Epidemiological outcome | Forecast target: incident cases or deaths                                                                                                                                    | Fixed effect                                                                                                                                                                                                                           |
+  | Country                 | Forecast target: residual population-level epidemic variation                                                                                                                | Random effect                                                                                                                                                                                                                          |
+  | Forecast week           | Forecast target: participants also chose when to forecast                                                                                                                    | Random effect for each forecast week and outcome, shared by all countries, so that comparisons between model structures are not driven by when each structure forecast                                                                 |
+  | Incidence               | Observed epidemic conditions: weekly count, on the same log scale as the scores                                                                                              | Smooth for each outcome                                                                                                                                                                                                                |
+  | Growth                  | Observed epidemic conditions: the average weekly change in log incidence over the past two weeks                                                                             | Smooth for each outcome                                                                                                                                                                                                                |
+  | Variant phase           | Observed epidemic conditions: the dominant pathogen variant in the target country, classified from public viral sequencing data into discrete variant phases [@variant-data] | Random effect                                                                                                                                                                                                                          |
+  | Model structure         | Exposure                                                                                                                                                                     | Fixed effect for each combination of structure and outcome                                                                                                                                                                             |
+  | Individual model        | Model: variation between individual models                                                                                                                                   | Random effect for each model and outcome                                                                                                                                                                                               |
+  | Participant             | Model: models from one participant share code, data and people                                                                                                               | Random effect                                                                                                                                                                                                                          |
 
-: Terms in the adjusted model, the reason for each, and how it enters the model. {#tbl-covariates}
+  : Terms in the adjusted model, the reason for each, and how it enters the model.
+    {#tbl-covariates}
 
 We measured epidemic conditions (incidence, growth, and variant phase) in the week ending eight days before the forecast date, using finalised counts.
 This accounted for information available to participants as they produced forecasts, avoiding bias from conditioning on retrospectively observed values (the "forecaster's dilemma") [@lerch2017].
@@ -155,14 +156,15 @@ We fitted all models with the `mgcv` package in R using fast restricted maximum 
 
 <!-- Suggest (LLM): table drafted from the four paragraphs below; edit freely. -->
 
-| Quantity | Question | Fit | Shown in |
-|---|---|---|---|
-| Spread of each term | How much does expected performance vary across the values of each term? | Adjusted model | @fig-term-spread |
-| Proportional change in variance | How much of the variance between models does adjusting for the forecast target, then for model structure, remove? | Individual model alone; adjusted model without structure; adjusted model | @fig-model-variation B |
-| Target mix | How much did models differ in the difficulty of the targets they chose? | Adjusted model | @fig-model-variation C |
-| Ranking | How far does adjustment reorder individual models? | Individual model alone; adjusted model | Supplement |
+  | Quantity                        | Question                                                                                                          | Fit                                                                      | Shown in               |
+  | ---                             | ---                                                                                                               | ---                                                                      | ---                    |
+  | Spread of each term             | How much does expected performance vary across the values of each term?                                           | Adjusted model                                                           | @fig-term-spread       |
+  | Proportional change in variance | How much of the variance between models does adjusting for the forecast target, then for model structure, remove? | Individual model alone; adjusted model without structure; adjusted model | @fig-model-variation B |
+  | Target mix                      | How much did models differ in the difficulty of the targets they chose?                                           | Adjusted model                                                           | @fig-model-variation C |
+  | Ranking                         | How far does adjustment reorder individual models?                                                                | Individual model alone; adjusted model                                   | Supplement             |
 
-: Summaries of variation in performance between and within models, the question each answers, and the fits it uses. {#tbl-variation-methods}
+  : Summaries of variation in performance between and within models, the question each answers, and the fits it uses.
+    {#tbl-variation-methods}
 
 We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
@@ -177,8 +179,7 @@ A negative PCV means the variance between models increased.
 
 We described the target mix between models from the adjusted model alone (@fig-model-variation C).
 For each term describing the forecast target, we took each model's average contribution to the log expected LWIS over its own forecasts, and the standard deviation of these averages between models, with 95% intervals over 1000 draws of the coefficients.
-<!-- Suggest: @fig-model-variation C now groups these contributions by DAG node (forecast target: country, horizon, outcome, week; observed epidemic conditions: incidence, growth, variant phase), shown per model alongside its structure and individual effects; the per-term standard deviations moved to the Supplement. -->
-<!-- Kath to write: each model's parts in panel C are centred on the average model; forecast target and epidemic conditions together account for the gap between unadjusted and adjusted ratios. -->
+<!-- Suggest: @fig-model-variation C now groups these contributions by DAG node (forecast target: country, horizon, outcome, week; observed epidemic conditions: incidence, growth, variant phase), shown per model alongside its structure and individual effects; the per-term standard deviations moved to the Supplement. --> <!-- Kath to write: each model's parts in panel C are centred on the average model; forecast target and epidemic conditions together account for the gap between unadjusted and adjusted ratios. -->
 
 We ranked individual models by their performance before and after adjustment.
 The unadjusted rank came from a regression containing individual model alone, and the adjusted rank from each model's effect plus that of its structure in the adjusted model, averaged over the horizons and outcomes it forecast.
@@ -203,6 +204,7 @@ We express each of these relative to the geometric mean of the five structures, 
 
 #### Sensitivity analysis
 
+We repeated the full analysis to check sensitivity to choices in data processing (scoring WIS on the natural scale; excluding forecasts around pre-specified anomalous data; excluding forecasts made when weekly counts were below 10; including covariates as measured in the target week, rather than before the forecast date); and model specification (using a Gamma in place of the Tweedie; including one effect per model structure in place of one per structure and outcome; and with model structure as a random effect in place of a fixed effect).
 We report all sensitivity analyses in the Supplement.
 
 All data and code are publicly available online [@sherratt2025].
