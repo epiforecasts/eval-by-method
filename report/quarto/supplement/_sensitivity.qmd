@@ -1,3 +1,23 @@
+We repeated the full analysis on natural-scale WIS; when excluding forecasts around data anomalies flagged by the Hub, and forecasts made when weekly counts were below 10; with a Gamma in place of the Tweedie; and with epidemic conditions measured in the target week rather than before the forecast date.
+We refitted the model with one effect per model structure in place of one per structure and outcome, and with model structure as a random effect in place of a fixed effect.
+We did not refit other specifications from earlier versions of this analysis, because they cannot be estimated from these data or leave out a term the primary model needs (@tbl-supp-covariate-choices).
+
+<!-- Suggest (LLM): overview table of the sensitivity analyses, from the Methods list it replaces; edit freely. -->
+
+| Analysis | Change from the primary | Section |
+|---|---|---|
+| Natural-scale WIS | WIS on incidence per 100,000 population, not log-transformed | Natural scale WIS |
+| Population normalisation | Log scale on incidence per 100,000 population plus 1 or plus 0.01, in place of weekly counts plus 1 | Population normalisation |
+| Data anomalies | Excluding forecasts around data anomalies flagged by the Hub | Data anomalies |
+| Low counts | Excluding forecasts made when weekly counts were below 10 | Low-count forecasts |
+| Error family | Gamma in place of the Tweedie | Error family |
+| Covariate timing | Epidemic conditions measured in the target week rather than before the forecast date | Covariate timing |
+| One effect per structure | One effect per model structure in place of one per structure and outcome | Covariate and horizon choices |
+| Structure as a random effect | Model structure as a random effect in place of a fixed effect | Covariate and horizon choices |
+| Other earlier specifications | Not refitted | Covariate and horizon choices |
+
+: Sensitivity analyses and the change each makes to the primary analysis. {#tbl-supp-sensitivity}
+
 ## Data processing
 
 ### Population normalisation

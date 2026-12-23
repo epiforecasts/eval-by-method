@@ -49,6 +49,9 @@ pcv_structure <- with(pcv$pcv[pcv$pcv$pcv == "structure", ],
 
 Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
 Adding model structure to the fit adjusted for the forecast target reduced the variance between individual models by `r pcv_structure` (main text).
+We used the variance of the fitted effects of the 47 models in our sample, rather than the variance parameter of the random effect, so that all three fits compared the same models over the outcomes and horizons each forecast.
+We obtained 95% intervals from 1000 draws of each fit's coefficients, pairing draws by index; because the fits' draws are independent, these intervals are approximate.
+We specified these fits in advance, and did not add or remove terms from the adjusted model on the basis of them.
 
 ```{r}
 #| label: fig-supp-target-mix

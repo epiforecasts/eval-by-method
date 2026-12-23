@@ -20,6 +20,9 @@ Prose to write (Kath). Points to cover, in order:
   republished; a SHA-256 hash of each input is in handoff/manifest.csv.
 -->
 
+It classified each model three times from the same metadata and linked sources, from a clean environment and without access to project context or the human votes.
+We compared its most frequent label and stated rationale with the majority classification.
+
 ```{r}
 #| label: llm-classification-data
 #| include: false

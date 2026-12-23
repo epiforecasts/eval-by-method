@@ -22,6 +22,19 @@ The adjusted model accounts for:
 - Outcome: We give a random effect for each model and outcome, `s(Model, Epi_target, bs = "re")`.
   This lets a model perform differently for cases and deaths.
 
+### Outcome
+
+Here $\beta_{\text{outcome}}$ is the deaths-versus-cases difference on the log scale for the average structure.
+Because each outcome has its own incidence and growth smooths, it does not compare the outcomes at an equal incidence; we report the deaths-versus-cases ratio averaged over each outcome's own forecasts, alongside each outcome's incidence and growth smooths (Supplement).
+
+### Smooths
+
+For each outcome $o$, $f^{\text{Inc}}_o$ and $f^{\text{Growth}}_o$ were penalised thin-plate regression splines over log-transformed incidence and over growth.
+We used 10 basis functions in smooths for incidence and growth.
+$f_{\text{Horizon}}$ was a smooth of horizon shared by all models and both outcomes.
+Each model $k$ had its own deviation from this curve, $f^{\text{Horizon}}_k$, with its level and slope shrunk towards zero, so a model's curve departs from the shared one only as far as its own forecasts support.
+Both smooths on horizon used 4 basis functions to reflect the maximum number of weeks' horizon forecast.
+
 ### Participant
 
 Models from one participant share code, data and people, so we include a random effect for participant, `s(Team, bs = "re")`, with one effect for each of `r nrow(results$team)` participants.
