@@ -93,58 +93,13 @@ table_metadata(scores) |>
   kable()
 ```
 
-Coverage of available targets was uneven across countries, weeks and model structures (@fig-supp-participation).
-
-```{r}
-#| label: fig-supp-participation
-#| fig-cap: >-
-#|   Participation varied by country and over time, and by model structure.
-#|   Number of models forecasting one week ahead for each country and week, by
-#|   model structure and epidemiological outcome.
-#| fig-width: 9
-#| fig-height: 10
-
-scores |>
-  filter(Horizon == 1) |>
-  count(epi_target, Location, target_end_date, Structure) |>
-  ggplot(aes(x = target_end_date, y = Location, fill = n)) +
-  geom_tile() +
-  scale_fill_binned(breaks = 0:10, palette = "Viridis") +
-  scale_x_date(date_labels = "%b %Y") +
-  labs(x = NULL, y = "Country", fill = "Number of models") +
-  facet_grid(rows = vars(Structure), cols = vars(epi_target)) +
-  theme(legend.position = "bottom")
-```
-
-Participants both added and removed countries from the set they forecast each week (@fig-supp-target-count), with the same variation at two to four weeks ahead as at one week.
-
-```{r}
-#| label: fig-supp-target-count
-#| fig-cap: >-
-#|   The number of countries targeted by each model forecasting for 1-week ahead incidence of Covid-19 cases or deaths, shown by classification of model structure.
-#|   Each participant selected any number of targets from a set of 32 countries.
-
-target_time <- scores|>
-group_by(epi_target, Structure, Horizon, forecast_date, Model) |>
-summarise(targets = n_distinct(Location),
-ae_median = median(ae_median))
-
-target_time |>
-filter(Horizon==1) |>
-ggplot(aes(x = forecast_date, y = targets,
-col = Model)) +
-geom_line(alpha = 0.3) +
-geom_point(alpha = 0.3, position = "jitter") +
-facet_grid(cols = vars(epi_target), rows = vars(Structure)) +
-labs(x = "Forecast week", y = "Number of target countries") +
-theme(legend.position = "none")
-```
+Coverage of available targets was uneven across countries, weeks and model structures.
 
 ```{r}
 #| label: fig-supp-error-density
 #| fig-cap: >-
 #|   Density of individual forecasts by observed incidence per 100,000 population and
-#|   weighted interval score (WIS, log scale), for COVID-19 cases and deaths across 32
+#|   log-scale weighted interval score (LWIS), for COVID-19 cases and deaths across 32
 #|   European countries, faceted by forecast horizon (columns, weeks ahead). Hexagonal
 #|   bins are coloured by the number of forecasts they contain (log scale).
 #| fig-height: 5
@@ -153,7 +108,7 @@ theme(legend.position = "none")
 plot_error_vs_obs_hex(scores)
 ```
 
-## Observed incidence and ensemble performance
+## Observed epidemic conditions and baseline performance per country
 
 The Hub ensemble is not part of the analysis, but it forecast almost every target, so its score shows which weeks were hard to forecast in the same way across countries.
 
