@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: prose review, slimming pass
+
+`report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_classification-llm.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `CLAUDE.md`
+
+- Abstract: Kath's edits to the opening, data and implications paragraphs; copy in `CLAUDE.md` resynced.
+- Methods: covariate paragraphs replaced by `tbl-covariates` (term, reason, specification); the four post-fit summaries grouped under "Variation between models" with `tbl-variation-methods`; DAG caption kept to the graph; repeats cut (covariate week, structures forecasting at different times, model-count intervals, natural scale, causal caveat). Moved to the Supplement: LLM rater procedure, outcome-ratio reading, smooth specification, PCV mechanics, sensitivity list (new `tbl-supp-sensitivity`). Unadjusted fits moved to Comparison with current practice; baseline description beside relative skill.
+- Results: LLM agreement moved to the Supplement; term-spread SDs beside `fig-term-spread`; relative-skill ranking beside the adjusted ranking; before/after ratio list, restated table values, repeated residual caveat and three sensitivity sentences cut; `tbl-structure` caption points to `tbl-covariates` for the adjustment set; `fig-term-spread` caption sentence split.
+
 ## Unreleased: structure figure in one row
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`
