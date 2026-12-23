@@ -3,6 +3,13 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: structure figure in one row
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`
+
+- `fig-model-structure` panels A, B and C in one row on one shared structure axis (B and C use A's ridge baselines). Titles describe content ("Variation in forecast performance, averaged per model or structure"; "Between-structure variation"; "Between-model variation within structures"); axes carry adjustment ("Observed LWIS (unadjusted)"; "Adjusted ratio").
+- `fig-model-variation` caption notes that its adjusted ratio includes the structure's effect, unlike `fig-model-structure` C.
+
 ## Unreleased: ANOVA graph by DAG node
 
 `R/plot-model-results.R`, `R/analysis-variation.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `CLAUDE.md`

@@ -353,9 +353,9 @@ plot_term_spread <- function(results, spread_draws) {
           panel.spacing.y = unit(0.6, "lines"))
 }
 
-# Performance by structure in three steps: raw scores (A), the adjusted effect
-# of each structure (B), and what remains for each model once its structure is
-# removed (C). A draws one-sided densities of log LWIS above each structure's
+# Performance by structure in three steps, in one row sharing the structure
+# axis: raw scores (A), the adjusted effect of each structure (B), and what
+# remains for each model once its structure is removed (C). A draws one-sided densities of log LWIS above each structure's
 # baseline, with height scaled by the square root of the number of forecasts,
 # then each model's mean LWIS (point, sized by forecasts) and each structure's
 # mean (diamond) on that baseline: a structure's mean weights its models by how
@@ -411,6 +411,11 @@ plot_model_structure <- function(results) {
                            breaks = c(100, 1000, 5000, 15000),
                            labels = scales::comma, name = "Forecasts per model")
 
+  # one structure axis for all three panels, on A's ridge baselines
+  structure_y <- scale_y_continuous(
+    breaks = seq_along(levs), labels = levs,
+    limits = c(0.75, length(levs) + ridge_height + 0.05), expand = c(0, 0))
+
   p_raw <- ggplot() +
     geom_ribbon(data = densities,
                 aes(x = x, ymin = base, ymax = top, group = Structure),
@@ -420,17 +425,15 @@ plot_model_structure <- function(results) {
     size_scale +
     scale_x_log10(breaks = c(0.01, 0.1, 1), labels = c("0.01", "0.1", "1"),
                   expand = c(0, 0)) +
-    scale_y_continuous(breaks = seq_along(levs), labels = levs,
-                       limits = c(0.75, length(levs) + ridge_height + 0.05),
-                       expand = c(0, 0)) +
+    structure_y +
     # crop the long tails; forecasts outside are in the means
     coord_cartesian(xlim = x_lim) +
     scale_structure("fill") +
     guides(fill = "none",
            size = guide_legend(override.aes = list(fill = "grey50",
                                                    alpha = 0.6))) +
-    labs(x = "LWIS", y = NULL,
-         title = "Performance of forecasts (density), averaged per model (point), and per structure (diamond)") +
+    labs(x = "Observed LWIS (unadjusted)", y = NULL,
+         title = "Variation in forecast performance,\naveraged per model or structure") +
     structure_theme +
     theme(legend.position = "bottom", legend.direction = "horizontal",
           legend.title = element_text(size = 8),
@@ -455,33 +458,36 @@ plot_model_structure <- function(results) {
                                           model_effects$ratio),
                            breaks = c(0.5, 0.75, 1, 1.5, 2))
 
-  p_structure <- ggplot(structure_effects, aes(y = Structure)) +
+  p_structure <- ggplot(structure_effects, aes(y = baseline(Structure))) +
     ref_line +
     geom_linerange(aes(xmin = lower, xmax = upper, colour = Structure),
                    linewidth = 2, alpha = 0.4) +
     diamonds(structure_effects, aes(x = ratio, fill = Structure)) +
     ratio_x +
+    structure_y +
     scale_structure("fill") +
     scale_structure("colour") +
-    labs(x = "Ratio to the average structure", y = NULL,
-         title = "Adjusted effect of structure") +
-    structure_theme
+    labs(x = "Adjusted ratio", y = NULL,
+         title = "Between-structure variation") +
+    structure_theme +
+    theme(axis.text.y = element_blank())
 
-  p_model <- ggplot(model_effects, aes(x = ratio, y = Structure)) +
+  p_model <- ggplot(model_effects, aes(x = ratio, y = baseline(Structure))) +
     ref_line +
     model_points(NULL, aes(fill = Structure, size = n)) +
     size_scale +
     guides(size = "none") +
     ratio_x +
+    structure_y +
     scale_structure("fill") +
-    labs(x = "Ratio to the model's structure", y = NULL,
-         title = "Remaining variation per model") +
+    labs(x = "Adjusted ratio", y = NULL,
+         title = "Between-model variation within structures") +
     structure_theme +
     theme(axis.text.y = element_blank())
 
-  (p_raw / ((p_structure | p_model) +
-              patchwork::plot_layout(widths = c(1.25, 1)))) +
-    patchwork::plot_layout(heights = c(1.1, 1)) +
+  # one row: B and C share A's structure axis
+  (p_raw | p_structure | p_model) +
+    patchwork::plot_layout(widths = c(1.3, 1, 1)) +
     patchwork::plot_annotation(tag_levels = "A")
 }
 

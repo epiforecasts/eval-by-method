@@ -559,8 +559,8 @@ print_table_progression(progression)
 #|   A ratio below 1 indicates better-than-average performance.
 #|   (C) Adjusted effect of each of 47 individual models (including its participant's effect), as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
 #|   Point area as in (A).
-#| fig-height: 8
-#| fig-width: 10.5
+#| fig-height: 4.5
+#| fig-width: 12
 
 # the caption states these
 wis <- results$data$wis
@@ -660,6 +660,7 @@ fmt_kendall <- function(x) {
 #| fig-cap: >-
 #|   Variation between individual models.
 #|   (A) Each of 47 individual models' ratio of expected LWIS to the average model, before adjustment, from a univariate regression containing only model identity, and after, from its individual effect (including its participant's) multiplied by that of its structure, averaged over the horizons and outcomes it forecast.
+#|   Unlike @fig-model-structure C, which compares each model with its own structure, the adjusted ratio here includes the effect of the model's structure.
 #|   Shape shows the outcomes each model forecast; the dashed line marks no change.
 #|   (B) Standard deviation of the 47 models' effects on log expected LWIS, each model counted once, before adjustment, after adjustment for the forecast target without model structure, and after adjustment for target and structure: median and 95% interval over 1000 draws of each fit's coefficients.
 #|   Labels give the proportional change in variance between steps (median and 95% interval).
