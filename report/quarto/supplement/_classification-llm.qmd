@@ -1,5 +1,3 @@
-### Blinded review by a large language model
-
 <!--
 Prose to write (Kath). Points to cover, in order:
 - Why: no gold standard for model structure; an independent rater tests how
@@ -20,8 +18,9 @@ Prose to write (Kath). Points to cover, in order:
   republished; a SHA-256 hash of each input is in handoff/manifest.csv.
 -->
 
-It classified each model three times from the same metadata and linked sources, from a clean environment and without access to project context or the human votes.
+A large language model classified each model's structure three times from the same metadata and linked sources, from a clean environment and without access to project context or the human votes.
 We compared its most frequent label and stated rationale with the majority classification.
+We used claude-sonnet-5-5 (effort high, run on 30 November 2026) with a pre-specified [prompt](https://github.com/epiforecasts/eval-by-method/blob/main/R/sensitivity/llm-classify-prompt.md) and [output schema](https://github.com/epiforecasts/eval-by-method/blob/main/output/sensitivity/llm-classification/handoff/schema.json).
 
 ```{r}
 #| label: llm-classification-data
@@ -61,50 +60,9 @@ llm_compare <- llm_models |>
   left_join(majority, by = "model_abbr") |>
   mutate(
     n_votes = rowSums(!is.na(pick(all_of(raters)))),
-    unanimous = pmap_lgl(pick(all_of(raters)),
-                         \(...) n_distinct(na.omit(c(...))) == 1),
     agree = llm_label == majority)
 stopifnot(nrow(llm_compare) == nrow(llm_models),
           !anyNA(llm_compare$majority))
-
-# Agreement statistics in base R (no extra packages).
-# Cohen's kappa: observed agreement corrected for the agreement expected if
-# the two raters labelled independently at their own marginal rates.
-cohen_kappa <- function(a, b) {
-  lv <- union(a, b)
-  tab <- table(factor(a, lv), factor(b, lv))
-  po <- sum(diag(tab)) / sum(tab)
-  pe <- sum(rowSums(tab) * colSums(tab)) / sum(tab)^2
-  (po - pe) / (1 - pe)
-}
-# Krippendorff's alpha, nominal: 1 - observed / expected disagreement, from
-# the coincidence matrix; models rated by fewer than 2 raters drop out, so
-# raters may have missing votes.
-kripp_alpha <- function(m) {
-  m <- m[rowSums(!is.na(m)) >= 2, , drop = FALSE]
-  lv <- sort(unique(na.omit(as.vector(m))))
-  o <- matrix(0, length(lv), length(lv), dimnames = list(lv, lv))
-  for (i in seq_len(nrow(m))) {
-    v <- factor(na.omit(m[i, ]), lv)
-    tab <- table(v)
-    pairs <- outer(tab, tab)
-    diag(pairs) <- diag(pairs) - tab
-    o <- o + pairs / (length(v) - 1)
-  }
-  n_c <- rowSums(o)
-  n <- sum(n_c)
-  d_o <- (n - sum(diag(o))) / n
-  d_e <- (n^2 - sum(n_c^2)) / (n * (n - 1))
-  1 - d_o / d_e
-}
-# Percentile bootstrap over models
-boot_ci <- function(data, stat, reps = 1000) {
-  set.seed(20261130)
-  draws <- replicate(reps, stat(data[sample(nrow(data), replace = TRUE), ]))
-  quantile(draws, c(0.025, 0.975), na.rm = TRUE)
-}
-fmt_ci <- function(est, ci) sprintf("%.2f (%.2f to %.2f)", est, ci[1], ci[2])
-pct <- function(x, n) sprintf("%d of %d (%d%%)", x, n, round(100 * x / n))
 
 # Category colours and codes, fixed across figures
 cat_code <- set_names(c("St", "SM", "Me", "AB", "Ju", "En", "In", "ML", "Ot"),
@@ -118,43 +76,6 @@ cat_fill <- set_names(
 The language model independently agreed with the majority classification for `r sum(llm_compare$agree)` of `r nrow(llm_compare)` models.
 Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
 On review, we kept the majority classifications.
-
-```{r}
-#| label: tbl-supp-llm-agreement
-#| tbl-cap: >-
-#|   Agreement between the blinded LLM and the human raters, among the 47
-#|   models analysed. LLM label: the modal label across 3 runs. Intervals:
-#|   95% percentile bootstrap over models (1,000 resamples). Krippendorff's
-#|   alpha (nominal) uses each rater's votes and allows missing votes.
-
-alpha_m <- function(d, cols) as.matrix(d[, cols])
-llm_unan <- filter(llm_compare, unanimous)
-llm_split <- filter(llm_compare, !unanimous)
-kappa_stat <- \(d) cohen_kappa(d$majority, d$llm_label)
-alpha_h <- \(d) kripp_alpha(alpha_m(d, raters))
-alpha_hl <- \(d) kripp_alpha(alpha_m(d, c(raters, "llm_label")))
-
-tibble(
-  Measure = c(
-    "LLM label matches the human majority",
-    " where the human raters were unanimous",
-    " where the human raters split",
-    "Cohen's kappa, LLM against the human majority",
-    "Krippendorff's alpha, human raters",
-    "Krippendorff's alpha, human raters and LLM",
-    "LLM gave the same label in all 3 runs"),
-  Value = c(
-    pct(sum(llm_compare$agree), nrow(llm_compare)),
-    pct(sum(llm_unan$agree), nrow(llm_unan)),
-    pct(sum(llm_split$agree), nrow(llm_split)),
-    fmt_ci(kappa_stat(llm_compare), boot_ci(llm_compare, kappa_stat)),
-    fmt_ci(alpha_h(llm_compare), boot_ci(llm_compare, alpha_h)),
-    fmt_ci(alpha_hl(llm_compare), boot_ci(llm_compare, alpha_hl)),
-    pct(sum(llm_compare$runs_agreeing == llm_compare$runs_done),
-        nrow(llm_compare)))
-) |>
-  kable(col.names = c("", ""))
-```
 
 ```{r}
 #| label: fig-supp-llm-raters
@@ -247,32 +168,4 @@ feat_long |>
         axis.ticks = element_blank())
 ```
 
-```{r}
-#| label: tbl-supp-llm-disputed
-#| tbl-cap: >-
-#|   Models where the LLM's modal label differs from the human majority, or
-#|   the human raters split. Votes in rater order KS, FB, SF, JM (codes as in
-#|   the rater figure; dash, no vote). LLM: modal label and runs agreeing, out
-#|   of 3. Rationale: from the first run giving the modal label, verbatim.
-
-first_rationale <- llm_runs |>
-  inner_join(select(llm_compare, model_abbr, llm_label),
-             by = join_by(model_abbr, classification == llm_label)) |>
-  slice_min(run, n = 1, by = model_abbr) |>
-  select(model_abbr, rationale)
-llm_compare |>
-  filter(!agree | !unanimous) |>
-  left_join(first_rationale, by = "model_abbr") |>
-  arrange(agree, match(majority, llm_cats), tolower(model_abbr)) |>
-  mutate(
-    Votes = pmap_chr(pick(all_of(raters)), \(...) {
-      v <- c(...)
-      paste(if_else(is.na(v), "-", cat_code[v]), collapse = " ")
-    }),
-    LLM = paste0(llm_label, " (", runs_agreeing, "/", runs_done, ")")) |>
-  select(Model = model_abbr, Votes, Majority = majority, LLM,
-         Rationale = rationale) |>
-  kable() |>
-  (\(k) if (knitr::is_html_output() || knitr::is_latex_output())
-    kableExtra::column_spec(k, 5, width = "6cm") else k)()
-```
+The modal label, runs agreeing and confidence for every model are in [`llm-classification.csv`](https://github.com/epiforecasts/eval-by-method/blob/main/output/sensitivity/llm-classification/llm-classification.csv) on GitHub.
