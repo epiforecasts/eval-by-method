@@ -90,9 +90,8 @@ create_model_flow <- function() {
     fc_filter(inc_quantile,
               label = "Provided 23 quantiles",
               show_exc = TRUE, offset_exc = 0.12) |>
-    fc_filter(inc_horizon,
-              label = "Horizons up to 4 weeks",
-              show_exc = TRUE, offset_exc = 0.12) |>
+    # The horizon criterion (up to 4 weeks) excludes no model, so it has no
+    # box; its count stays in model-flow-counts.csv
     fc_filter(inc_xhub,
               label = "Not the Hub ensemble\nor baseline",
               show_exc = TRUE, offset_exc = 0.12)
