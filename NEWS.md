@@ -13,6 +13,7 @@ Newest first.
 - Cut where main Methods already says it: covariate selection, relative-skill method. LLM rater paragraph now names the model, prompt and schema.
 - "Estimates" section renamed "Estimated performance"; model specification table gains covariate timing and error family rows.
 - `render-docs.sh` stamps the source commit in output file names.
+- Figures and tables from the same review (`R/plot-model-flow.R`, `R/plot-model-results.R`): one model-inclusion flowchart for both outcomes (55 submitted, 47 included); metadata table gives N forecasts and % participation of the 26,149 targets any model forecast; per-country curves use the Hub baseline; score components and coverage shown over all forecasts, per model, and as the average of models; country and variant phase effects adjusted only, ordered by ratio and by time; forest plot of raw partial effects beside the table; ranking table letters models within structure; human majority first in the rater figure.
 
 ## Unreleased: prose review, slimming pass
 
