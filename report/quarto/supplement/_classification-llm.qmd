@@ -80,8 +80,8 @@ On review, we kept the majority classifications.
 ```{r}
 #| label: fig-supp-llm-raters
 #| fig-cap: >-
-#|   Labels for each of the 47 models analysed, from each human rater (KS, FB,
-#|   SF, JM), the human majority used in the analysis, and each of 3 LLM runs.
+#|   Labels for each of the 47 models analysed, from the human majority used in
+#|   the analysis, each human rater (KS, FB, SF, JM), and each of 3 LLM runs.
 #|   Rows are grouped by the human majority; within each group, models where
 #|   the LLM's modal label differs from the majority come first, marked with a
 #|   dot. Codes: St statistical, SM semi-mechanistic, Me mechanistic, AB
@@ -93,7 +93,7 @@ grid_rows <- llm_compare |>
   mutate(majority = factor(majority, llm_cats)) |>
   arrange(majority, agree, tolower(model_abbr)) |>
   mutate(row_label = paste0(if_else(agree, "", "● "), model_abbr))
-cols <- c(raters, "Majority", paste("LLM", 1:3))
+cols <- c("Majority", raters, paste("LLM", 1:3))
 grid <- bind_rows(
   llm_compare |>
     select(model_abbr, all_of(raters)) |>
@@ -118,7 +118,7 @@ ggplot(grid, aes(col, row_label)) +
   geom_text(aes(label = code,
                 colour = label %in% llm_cats[1:3]), # darkest fills
             size = 2.2) +
-  geom_vline(xintercept = c(4.5, 5.5), colour = "grey10") +
+  geom_vline(xintercept = c(1.5, length(raters) + 1.5), colour = "grey10") +
   geom_hline(yintercept = group_lines$lo, colour = "grey50") +
   scale_fill_manual(values = cat_fill, na.value = "white") +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "grey10")) +
