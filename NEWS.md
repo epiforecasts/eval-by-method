@@ -3,6 +3,17 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: supplement Word review integrated
+
+`report/quarto/supplement/_*.qmd`, `report/supplement.qmd`, `report/supplement/`, `_quarto.yml`, `report/quarto/_methods.qmd`, `R/process-data.R`, `render-docs.sh`
+
+- Kath's tracked changes and comments from the Word supplement (rendered at `f3ad8c4`) applied to the fragments. Prose and layout only; figure and code changes follow separately.
+- Dropped: participation map and target-count figure, rater-count table, epidemic growth window comparison (two weeks now justified a priori; comment in `process-data.R`), LLM agreement and disputed-model tables (now a link to `llm-classification.csv`), observed-against-fitted and target-week residual figures, one-week-ahead model effects, natural-scale relative skill rows, anomalies diagnostics, Section column of `tbl-supp-sensitivity`.
+- Moved: forecast week with the other target terms; clustering check after the residual checks; Gamma/Tweedie comparison to Error family only; low-count forecasts under data processing; sensitivity list to main Methods.
+- Cut where main Methods already says it: covariate selection, relative-skill method. LLM rater paragraph now names the model, prompt and schema.
+- "Estimates" section renamed "Estimated performance"; model specification table gains covariate timing and error family rows.
+- `render-docs.sh` stamps the source commit in output file names.
+
 ## Unreleased: prose review, slimming pass
 
 `report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_classification-llm.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `CLAUDE.md`
