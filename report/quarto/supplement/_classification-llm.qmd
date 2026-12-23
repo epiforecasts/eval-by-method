@@ -273,5 +273,6 @@ llm_compare |>
   select(Model = model_abbr, Votes, Majority = majority, LLM,
          Rationale = rationale) |>
   kable() |>
-  kableExtra::column_spec(5, width = "6cm")
+  (\(k) if (knitr::is_html_output() || knitr::is_latex_output())
+    kableExtra::column_spec(k, 5, width = "6cm") else k)()
 ```

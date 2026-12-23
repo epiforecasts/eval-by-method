@@ -155,9 +155,20 @@ print_table1 <- function(scores, caption = NULL) {
     1L
   ), "All models" = 1, " " = 1)
 
-  table1 |>
+  table1 <- table1 |>
     select(-group) |>
-    rename(" " = Variable) |>
+    rename(" " = Variable)
+  # Word gets a plain table, with the outcome in each column name, since
+  # kableExtra's spanning headers stop a docx render (see style_kable())
+  if (!(knitr::is_html_output() || knitr::is_latex_output())) {
+    return(kable(
+      table1,
+      col.names = c(" ", paste("Models (%),", c(epi_targets, "all models")),
+                    "Targets forecast (%)"),
+      align = c("l", rep("r", length(epi_targets) + 1), "r")
+    ))
+  }
+  table1 |>
     kable(
       col.names = c(" ", rep("Models (%)", length(epi_targets) + 1), "Targets forecast (%)"),
       align = c("l", rep("r", length(epi_targets) + 1), "r")

@@ -137,7 +137,7 @@ read_csv(here("output", "diagnostics", "fit-summary.csv"),
   kable(
     align = c("l", "r", "r")
   ) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}
@@ -283,7 +283,7 @@ fit_obs |>
             `Zero scores` = sum(observed == 0),
             `Expected` = round(sum(p_zero), 1)) |>
   kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}
@@ -311,7 +311,7 @@ results$checks$k |>
             `k-index` = round(`k-index`, 2),
             `p-value` = format.pval(`p-value`, digits = 2, eps = 0.001)) |>
   kable(align = c("l", "r", "r", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 We checked for concurvity (how far each smooth is reproduced by another term).
@@ -339,7 +339,7 @@ tribble(
          With = sub(":Epi_target.*", "", b)) |>
   select(Outcome, Term, With, Concurvity) |>
   kable(align = c("l", "l", "l", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 Our approach treats forecasts as independent given the covariates.
@@ -359,7 +359,7 @@ purrr::imap(clustering_groups, \(cols, name) {
 }) |>
   purrr::list_rbind() |>
   kable(align = c("l", "r", "r", "r"), format.args = list(big.mark = ",")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}

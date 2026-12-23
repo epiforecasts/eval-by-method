@@ -23,7 +23,7 @@ spread |>
             `SD (log scale)` = sprintf("%.2f", sd),
             `As a ratio` = sprintf("%.2f", ratio)) |>
   kable(align = c("l", "r", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}
@@ -193,8 +193,7 @@ results$effects |>
   kable(
     align = c("l", "l", "r")
   ) |>
-  collapse_rows(columns = 1, valign = "top") |>
-  kable_styling(full_width = FALSE)
+  style_kable(collapse = 1)
 ```
 
 ```{r}
@@ -228,8 +227,7 @@ results$structure_by_target |>
   kable(
     align = c("l", "l", "r")
   ) |>
-  collapse_rows(columns = 1, valign = "top") |>
-  kable_styling(full_width = FALSE)
+  style_kable(collapse = 1)
 ```
 
 ## Model ranking before and after adjustment
@@ -298,7 +296,7 @@ ranks |>
   kable(
     align = c("l", "r", "r", "r", "r")
   ) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ## Comparison with pairwise relative skill {#relative-wis}

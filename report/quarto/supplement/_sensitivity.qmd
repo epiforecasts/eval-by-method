@@ -88,7 +88,7 @@ bind_rows(
   mutate(across(all_of(unname(log_scale_cols)), \(x) sub(" \\*$", "", x))) |>
   select(` ` = group, all_of(log_scale_cols)) |>
   kable(align = c("l", "r", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ### Natural scale WIS
@@ -187,8 +187,7 @@ scores_flagged |>
   mutate(`%` = round(100 * Forecasts / sum(Forecasts), 1), .after = Forecasts) |>
   ungroup() |>
   kable(align = c("l", "l", "r", "r", "r")) |>
-  collapse_rows(columns = 1, valign = "top") |>
-  kable_styling(full_width = FALSE)
+  style_kable(collapse = 1)
 ```
 
 We refitted the model excluding forecasts as the Hub did, leaving `r format(n_anom, big.mark = ",")` of `r format(n_primary, big.mark = ",")` forecasts.
@@ -217,7 +216,7 @@ fmt_ratio(results$effects) |>
   mutate(group = if_else(group == "Deaths", "Deaths vs cases", group)) |>
   rename(` ` = group) |>
   kable(align = c("l", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}
@@ -329,7 +328,7 @@ c(list(Primary = list(structure = primary_structure, n = nrow(results$data))),
   select(Specification, Forecasts, any_of(structure_levels),
          `Model correlation`) |>
   kable(align = c("l", rep("r", 7))) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ### Covariate timing
@@ -430,5 +429,5 @@ fmt_ratio(results$effects) |>
   mutate(group = if_else(group == "Deaths", "Deaths vs cases", group)) |>
   rename(` ` = group) |>
   kable(align = c("l", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
