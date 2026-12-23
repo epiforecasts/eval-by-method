@@ -23,6 +23,7 @@ We estimated the association between model structure and LWIS under the assumpti
 
 Here $\beta_{\text{outcome}}$ is the deaths-versus-cases difference on the log scale for the average structure.
 Because each outcome has its own incidence and growth smooths, it does not compare the outcomes at an equal incidence; we report the deaths-versus-cases ratio averaged over each outcome's own forecasts, alongside each outcome's incidence and growth smooths (Supplement).
+<!-- Suggest (LLM): this paragraph ends '(Supplement)', which points to itself from inside the Supplement; replace with the section or figure meant, or drop. -->
 
 ### Forecast week
 
