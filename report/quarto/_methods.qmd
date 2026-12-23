@@ -43,6 +43,7 @@ We compared the incidence, growth and variant phase of the targets each model st
 However, no set of measured covariates identifies a causal effect of structure.
 We hypothesise that residual confounding may arise from unmeasured participant characteristics, such as capacity or experience, which could affect both model structure and performance.
 We therefore consider the effect of model structure on LWIS conditional on the measured covariates.
+Throughout, we refer to these adjusted associations as effects, without implying that they are causal.
 
 ```{r}
 #| label: fig-dag
@@ -162,6 +163,7 @@ We report each categorical effect as a ratio, giving the exponentiated effect, w
 We assessed the expected variation in performance within each covariate.
 We took the standard deviation of each term's contribution to the log expected LWIS across the distinct values of that term, each counted once [@gelman2005].
 We obtained 95% intervals by recalculating each standard deviation for 1000 draws of the model coefficients from their estimated distribution.
+<!-- Kath to write: for comparison, the scatter of individual forecasts around their expected LWIS, from the Tweedie variance converted to the log scale at the mean expected LWIS [@nakagawa2017]. -->
 We summarised each individual model by its effect averaged over the horizons and outcomes it forecast, and each structure by the average of its two outcome effects.
 
 We compared the variance between individual models across three fits (@fig-model-variation B): a regression containing individual model alone, the adjusted model without model structure, and the adjusted model.
@@ -174,6 +176,8 @@ We specified these fits in advance, and did not add or remove terms from the adj
 
 We described the target mix between models from the adjusted model alone (@fig-model-variation C).
 For each term describing the forecast target, we took each model's average contribution to the log expected LWIS over its own forecasts, and the standard deviation of these averages between models, with 95% intervals over 1000 draws of the coefficients.
+<!-- Suggest: @fig-model-variation C now groups these contributions by DAG node (forecast target: country, horizon, outcome, week; observed epidemic conditions: incidence, growth, variant phase), shown per model alongside its structure and individual effects; the per-term standard deviations moved to the Supplement. -->
+<!-- Kath to write: each model's parts in panel C are centred on the average model; forecast target and epidemic conditions together account for the gap between unadjusted and adjusted ratios. -->
 
 We checked fit with randomised quantile residuals [@dunn1996], the basis dimension of each smooth, concurvity between terms, and residual correlation among forecasts of the same target week (Supplement).
 We fitted all models with the `mgcv` package in R using fast restricted maximum likelihood [@wood2011].
@@ -195,6 +199,7 @@ We then took the mean over each structure's forecasts.
 Every forecast of the same target has the same difficulty, so a structure's average depends on its target mix and not on how well it performed.
 Target difficulty comes from the same model as the adjusted effects, so it illustrates the adjustment rather than testing it.
 We express each of these relative to the geometric mean of the five structures, the reference for the adjusted effects.
+<!-- Kath to write: expected difficulty by forecast week (@fig-participation-time C): the same target terms, averaged each week over every country and horizon whichever models took part, so it shows how hard each week was in itself; compared with the raw mean LWIS of the models that forecast that week. -->
 
 #### Sensitivity analysis
 

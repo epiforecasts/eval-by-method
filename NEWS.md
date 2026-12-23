@@ -3,6 +3,47 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: structure figure in one row
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`
+
+- `fig-model-structure` panels A, B and C in one row on one shared structure axis (B and C use A's ridge baselines). Titles describe content ("Variation in forecast performance, averaged per model or structure"; "Between-structure variation"; "Between-model variation within structures"); axes carry adjustment ("Observed LWIS (unadjusted)"; "Adjusted ratio").
+- `fig-model-variation` caption notes that its adjusted ratio includes the structure's effect, unlike `fig-model-structure` C.
+
+## Unreleased: ANOVA graph by DAG node
+
+`R/plot-model-results.R`, `R/analysis-variation.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/references.bib`, `CLAUDE.md`
+
+- `fig-term-spread` grouped by DAG node: forecast target, observed epidemic conditions, model (structure, individual model, individual model by horizon), and one approximate row for the individual forecast, the Tweedie variance on the log scale at the mean expected LWIS (`var_dist`; Nakagawa, Johnson and Schielzeth 2017, added to `report/references.bib`). Model structure added back, pooled over outcomes, with a caption note that noise inflates the SD of five estimates. All rows in grey.
+- `term_spread()` gains a `node` column.
+- `fig-covariate-smooths` moves to the Supplement as `fig-supp-covariate-smooths`; its ratios stay in a Results chunk, and the two Results references now point to the Supplement.
+- Methods placeholder for the individual forecast row.
+
+## Unreleased: each model's performance and its parts in the variation figure
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_estimates.qmd`, `CLAUDE.md`
+
+- `fig-model-variation` panel C replaced: in place of the SD of target mix by term, each model's ratio to the average model before adjustment (A's x-axis) and after (A's y-axis), with the parts in between as boxes over the 47 models: forecast target (country, horizon, outcome, week), observed epidemic conditions (incidence, growth, variant phase), model structure and individual model. New `model_decomposition()`. Panel B drawn in grey.
+- The per-term target mix moves to the Supplement as `fig-supp-target-mix` (new `plot_target_mix()`), boxes by term grouped by DAG node.
+- `Suggest` comments in Results, Methods and Discussion: the horizon term's spread between models comes from the 8 models that did not forecast all four horizons.
+
+## Unreleased: expected difficulty by forecast week in the participation figure
+
+`R/analysis-variation.R`, `R/sensitivity/run-refits.R`, `output/log/weekly-difficulty.rds`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `CLAUDE.md`
+
+- `fig-participation-time` reordered as incidence (A), weeks each model forecast (B), and a new panel C: expected difficulty of each forecast week, the primary fit's target terms averaged over every country and horizon whichever models took part, as a ratio to the outcome's average week with 95% intervals, against the raw weekly mean LWIS of the models that forecast. Vertical lines mark when each variant phase first appeared (median across countries). The count of active models per week is dropped from the figure; the text still reports it.
+- New `weekly_difficulty()` / `run_weekly_difficulty()` (with `standard_target_grid()`) in `analysis-variation.R` write `output/log/weekly-difficulty.rds` from the saved fit, no refit; added as the `weekly-difficulty` step of `run-refits.R`.
+- Placeholders in Methods and Results for the sentences describing the new panel.
+
+## Unreleased: discussion in standard order
+
+`report/quarto/_discussion.qmd`, `report/quarto/_background.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/references.bib`
+
+- Discussion reordered without rewording: principal findings, strengths and limitations, confounding by target mix and current practice, model structure and between-model variation, implications for Hubs, conclusion. Placeholders mark sentences still to write (target mix by horizon and timing, strengths, agreement with pairwise relative skill, within-participant similarity).
+- Results: availability of classification metadata (longer methods description, data inputs, GitHub/GitLab link, any DOI), computed from `data/llm-classification/inputs.csv`. Discussion: rater disagreement did not track the amount of methods text; measuring metadata completeness against EPIFORGE items and transparency indicators as further work (cites Heus et al. 2019, Serghiou et al. 2021, added to `report/references.bib`).
+- Background: aims stated explicitly (adjust for target mix; estimate how much between-model variation structure explains), led into by why one score per model cannot separate shared features. Grammar fixes and two repeated sentences cut.
+- Methods: "effect" defined once as an adjusted association, not a causal claim, so it can stay in use elsewhere.
+
 ## Unreleased: variation analyses in one script
 
 `R/analysis-variation.R`, `R/plot-model-results.R`, `R/sensitivity/run-refits.R`, `R/analysis-model.R`, `R/README.md`, `CLAUDE.md`, `report/quarto/_results.qmd`, `report/quarto/supplement/_estimates.qmd`
