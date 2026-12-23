@@ -1,4 +1,8 @@
 target_variable,step,n_models
+all,submitted,55
+all,quantiles,49
+all,horizon,49
+all,included,47
 case,submitted,49
 case,quantiles,44
 case,horizon,44
