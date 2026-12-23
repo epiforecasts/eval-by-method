@@ -83,6 +83,7 @@ results$data |>
 ```
 
 Coverage of available targets was uneven across countries, weeks and model structures.
+<!-- Suggest (LLM): no figure behind this now (participation map dropped); point to the % participation column above or cut. The error-density figure below has no sentence introducing it; it may sit better under the epidemic conditions section. -->
 
 ```{r}
 #| label: fig-supp-error-density
