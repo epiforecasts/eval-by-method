@@ -425,9 +425,9 @@ component_pct <- round(100 * unlist(component_share))
 stopifnot(component_share$penalty > 0.5)
 ```
 
-For most forecasts, performance was hampered by overconfidence rather than uncertainty.
+Most of the loss in performance came from overconfidence rather than uncertainty.
 Over- or under-prediction contributed `r component_pct[["penalty"]]`% of all forecasts' mean LWIS, with `r component_pct[["dispersion"]]`% from dispersion.
-<!-- Suggest (LLM): "most forecasts" holds narrowly by count: penalties exceed dispersion in 54% of individual forecasts (58% cases, 50% deaths), while they are 72% of the mean score (74% cases, 68% deaths). "Most of the score" is the stronger claim. Point to the Supplement score components figure. Placed at the start of this section as the first description of performance; move if it belongs in Selection. -->
+<!-- Suggest (LLM): point to the Supplement score components figure (panel A). -->
 
 Performance varied more between forecast horizons and between forecast weeks than between model structures (@fig-term-spread).
 
