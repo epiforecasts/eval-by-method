@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: each model's performance and its parts in the variation figure
+
+`R/plot-model-results.R`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_estimates.qmd`, `CLAUDE.md`
+
+- `fig-model-variation` panel C replaced: in place of the SD of target mix by term, each model's ratio to the average model before adjustment (A's x-axis) and after (A's y-axis), with the parts in between as boxes over the 47 models: forecast target (country, horizon, outcome, week), observed epidemic conditions (incidence, growth, variant phase), model structure and individual model. New `model_decomposition()`. Panel B drawn in grey.
+- The per-term target mix moves to the Supplement as `fig-supp-target-mix` (new `plot_target_mix()`), boxes by term grouped by DAG node.
+- `Suggest` comments in Results, Methods and Discussion: the horizon term's spread between models comes from the 8 models that did not forecast all four horizons.
+
 ## Unreleased: expected difficulty by forecast week in the participation figure
 
 `R/analysis-variation.R`, `R/sensitivity/run-refits.R`, `output/log/weekly-difficulty.rds`, `report/quarto/_results.qmd`, `report/quarto/_methods.qmd`, `CLAUDE.md`

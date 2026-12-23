@@ -51,6 +51,31 @@ Counting each value once, the SD between individual models was `r spread_sd("Mod
 Adding model structure to the fit adjusted for the forecast target reduced the variance between individual models by `r pcv_structure` (main text).
 
 ```{r}
+#| label: fig-supp-target-mix
+#| fig-cap: >-
+#|   Target mix between models, by term of the adjusted model.
+#|   For each of 47 models, the average contribution of each shared target term to log expected LWIS over the forecasts it made, as a ratio to the average model; one box per term, grouped by forecast target and observed epidemic conditions.
+#|   Labels give the standard deviation between models (log scale; median and 95% interval over 1000 draws of the coefficients).
+#|   Each model's own horizon curve is not included.
+#|   Terms are correlated between models, so their SDs do not add.
+#| fig-height: 4.5
+#| fig-width: 6.5
+
+target_terms <- readRDS(here("output", "log", "target-difficulty-terms.rds"))
+stopifnot(unique(target_terms$summary$n_models) == 47)
+# Models that did not forecast all four horizons, and those forecasting one
+horizons_per_model <- results$data |>
+  distinct(Model, Horizon) |>
+  count(Model, name = "n_horizons")
+n_partial_horizon <- sum(horizons_per_model$n_horizons < 4)
+n_one_horizon <- sum(horizons_per_model$n_horizons == 1)
+plot_target_mix(target_terms)
+```
+
+<!-- Kath to write: most models forecast all four horizons, so the spread between models in the horizon term comes from the few that did not (`n_partial_horizon`, `n_one_horizon` of which forecast one horizon only) (@fig-supp-target-mix). -->
+<!-- Kath to write: expected difficulty from other models' scores on the same targets agreed with that expected from the regression (correlation across models 0.94). Not yet computed in the repository: draft code in the figure handoff (draft-oe.R). -->
+
+```{r}
 #| label: supplement-within-team
 #| include: false
 

@@ -4,6 +4,7 @@ We therefore treated their scores as observational data: we set out how the fore
 Adjustment removed the disadvantage of statistical models and weakened the advantage of judgement and agent-based models, leaving only semi-mechanistic models distinguishable from the average (`r semi_pct`% higher LWIS).
 Substantial differences between individual models remained unexplained.
 <!-- Kath to write: models' target mix differed mostly in which horizons they forecast and when they took part, rather than in the epidemic conditions they faced; adjusting for the target narrowed differences between models, and structure added little beyond that. -->
+<!-- Suggest: the horizon part of this placeholder rests on 8 models that did not forecast all four horizons (5 forecast one week ahead only); for most models, target mix differed by forecast week and country. Target mix differed more in the forecast target (country, horizon, outcome, week) than in observed epidemic conditions (incidence, growth, variant phase) (@fig-model-variation C). -->
 
 <!-- Kath to write: strengths. Used all available forecasts rather than a subset with shared targets; a wide range of models, countries and epidemic phases; target features measured before the forecast date, so adjustment uses only what a forecaster could have known. -->
 

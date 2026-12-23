@@ -512,6 +512,52 @@ rank_lines <- function(variation) {
     mutate(fit = factor(fit, levels = c("Unadjusted", "Pairwise", "Adjusted")))
 }
 
+# Each model's performance before and after adjustment, and the parts between,
+# one row per model and part, as log ratios centred on the mean of the 47
+# models. `unadjusted` and `adjusted` are the two axes of panel A of
+# plot_model_variation() (`adjusted` = structure + own). The parts follow the
+# DAG nodes (R/dag-check.R): the forecast target (outcome, forecast week,
+# horizon, country) and observed epidemic conditions (variant phase,
+# incidence, growth), each the model's average contribution over its own
+# forecasts from the shared terms only (`target_terms$per_model`, from
+# run_target_terms() in R/analysis-variation.R), which together account for a
+# model's distance from the diagonal of panel A; model structure
+# (`structure_value` from model_total_effects(), relative to the average
+# structure, averaged over the outcomes the model forecast); and the
+# individual model (model + participant, relative to its structure, including
+# its own horizon curve). Parts are correlated between models, so their SDs do
+# not add. `role` separates the two axes from the parts.
+model_decomposition <- function(results, target_terms) {
+  parts <- c(unadjusted = "Unadjusted\n(panel A, x-axis)",
+             target = "Forecast target\n(country, horizon, outcome, week)",
+             conditions = "Observed epidemic conditions\n(incidence, growth, variant phase)",
+             structure = "Model structure",
+             own = "Individual model",
+             adjusted = "Adjusted: structure + individual\n(panel A, y-axis)")
+  totals <- model_total_effects(results)
+  wide <- filter(totals, model == "Unadjusted") |>
+    select(Model = group, unadjusted = value) |>
+    inner_join(filter(totals, model == "Adjusted") |>
+                 select(Model = group, Structure, own = value,
+                        structure = structure_value, adjusted = total),
+               by = "Model") |>
+    inner_join(transmute(target_terms$per_model, Model,
+                         target = Outcome + `Forecast week` +
+                           `Forecast horizon` + Country,
+                         conditions = `Variant phase` + Incidence + Growth),
+               by = "Model")
+  stopifnot(nrow(wide) == n_distinct(results$data$Model),
+            isTRUE(all.equal(wide$adjusted, wide$structure + wide$own)))
+  wide |>
+    tidyr::pivot_longer(all_of(names(parts)), names_to = "part") |>
+    mutate(value = value - mean(value), .by = part) |>
+    mutate(label = factor(parts[part], levels = rev(parts)),
+           role = if_else(part %in% c("unadjusted", "adjusted"), "axis",
+                          "part"),
+           Structure = factor(Structure,
+                              levels = plot_config$structure_levels))
+}
+
 # Variation between individual models before and after adjustment, in three
 # panels that build on each other. A: each model's ratio to the average model
 # unadjusted (x) against adjusted (y), including its structure's effect
@@ -519,15 +565,15 @@ rank_lines <- function(variation) {
 # B: the SD between models at three steps, unadjusted, adjusted for the
 # forecast target, and adjusted for target and structure, each segment
 # labelled with its proportional change in variance (`pcv`, from run_pcv() in
-# R/analysis-variation.R). C: which features of the target separated models:
-# the SD between models of each target term's average contribution
-# (`target_terms`, from run_target_terms() in R/analysis-variation.R).
+# R/analysis-variation.R). C: each model's ratio unadjusted (A's x-axis) and
+# adjusted (A's y-axis), with the parts between (model_decomposition()), a box
+# per row across the 47 models.
 plot_model_variation <- function(results, pcv, target_terms) {
   panel_theme <- theme(plot.title = element_text(size = 10, hjust = 0.5),
                        legend.position = "bottom",
                        legend.margin = margin(0, 0, 0, 0),
                        legend.text = element_text(size = 8))
-  model_colour <- "#762a83"
+  pcv_colour <- "grey30"
   variation <- model_variation_data(results)
 
   ratio_lim <- exp(range(variation$Unadjusted, variation$Adjusted))
@@ -561,10 +607,10 @@ plot_model_variation <- function(results, pcv, target_terms) {
            lab = sprintf("%.0f%%\n(%.0f to %.0f)", 100 * median,
                          100 * lower, 100 * upper))
   p_pcv <- ggplot(sd, aes(x = step, y = median)) +
-    geom_line(aes(group = 1), colour = model_colour, alpha = 0.5) +
-    geom_linerange(aes(ymin = lower, ymax = upper), colour = model_colour,
+    geom_line(aes(group = 1), colour = pcv_colour, alpha = 0.5) +
+    geom_linerange(aes(ymin = lower, ymax = upper), colour = pcv_colour,
                    linewidth = 2, alpha = 0.4) +
-    geom_point(colour = model_colour, size = 2) +
+    geom_point(colour = pcv_colour, size = 2) +
     geom_text(data = seg, aes(x = x, y = y, label = lab), size = 2.8,
               vjust = -0.3, lineheight = 0.9) +
     expand_limits(y = 0) +
@@ -573,25 +619,75 @@ plot_model_variation <- function(results, pcv, target_terms) {
     theme_classic(base_size = 11) +
     panel_theme
 
-  terms <- target_terms$summary |>
-    filter(term != "All target terms") |>
-    mutate(term = factor(term, term[order(q50)]))
-  p_terms <- ggplot(terms, aes(y = term)) +
-    geom_linerange(aes(xmin = q2.5, xmax = q97.5), linewidth = 0.6,
-                   alpha = 0.5, colour = "grey30") +
-    geom_linerange(aes(xmin = q25, xmax = q75), linewidth = 2, alpha = 0.5,
-                   colour = "grey30") +
-    geom_point(aes(x = q50), size = 2, colour = "grey30") +
-    expand_limits(x = 0) +
-    labs(x = "SD between models (log scale)", y = NULL,
-         title = "Variation in target mix between models") +
+  # every row is a box over the 47 models, each counted once; the two axes of
+  # A in white with a dark outline, the parts between in grey, separated by
+  # thin lines
+  parts <- model_decomposition(results, target_terms)
+  n_rows <- nlevels(parts$label)
+  p_parts <- ggplot(parts, aes(x = exp(value), y = label)) +
+    geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
+    geom_hline(yintercept = c(1.5, n_rows - 0.5), colour = "grey85",
+               linewidth = 0.3) +
+    geom_boxplot(aes(fill = role, colour = role, linewidth = role),
+                 width = 0.45, outlier.size = 0.8) +
+    scale_fill_manual(values = c(axis = "white", part = "grey90"),
+                      guide = "none") +
+    scale_colour_manual(values = c(axis = "black", part = "grey40"),
+                        guide = "none") +
+    scale_discrete_manual("linewidth", values = c(axis = 0.6, part = 0.35),
+                          guide = "none") +
+    scale_x_log10(breaks = ratio_breaks) +
+    labs(x = "Ratio to the average model", y = NULL,
+         title = "Each model's performance, and its parts") +
     theme_classic(base_size = 11) +
     panel_theme
 
-  (p_ratio | p_pcv | p_terms) +
+  (p_ratio | p_pcv | p_parts) +
     patchwork::plot_layout(widths = c(1.2, 0.8, 1), guides = "collect") +
     patchwork::plot_annotation(tag_levels = "A") &
     theme(legend.position = "bottom", legend.box = "horizontal")
+}
+
+# Target mix between models, per term (Supplement): each model's average
+# contribution of each shared target term over its own forecasts
+# (`target_terms$per_model`), centred on the mean of the 47 models, as a box
+# per term; grouped by DAG node; labelled with the SD between models (median
+# and 95% interval over draws of the coefficients, `target_terms$summary`).
+plot_target_mix <- function(target_terms) {
+  nodes <- c("Outcome" = "Forecast target", "Forecast week" = "Forecast target",
+             "Forecast horizon" = "Forecast target",
+             "Country" = "Forecast target",
+             "Variant phase" = "Observed epidemic conditions",
+             "Incidence" = "Observed epidemic conditions",
+             "Growth" = "Observed epidemic conditions")
+  summ <- target_terms$summary |>
+    filter(term %in% names(nodes)) |>
+    mutate(node = factor(nodes[term], levels = unique(nodes)),
+           lab = sprintf("SD %.2f (%.2f to %.2f)", q50, q2.5, q97.5))
+  levs <- summ$term[order(summ$q50)]
+  summ <- mutate(summ, term = factor(term, levels = levs))
+  per_model <- target_terms$per_model |>
+    select(Model, all_of(names(nodes))) |>
+    tidyr::pivot_longer(-Model, names_to = "term", values_to = "contrib") |>
+    mutate(log_ratio = contrib - mean(contrib), .by = term) |>
+    mutate(node = factor(nodes[term], levels = unique(nodes)),
+           term = factor(term, levels = levs))
+  stopifnot(n_distinct(per_model$Model) == 47)
+
+  ggplot(per_model, aes(x = exp(log_ratio), y = term)) +
+    geom_vline(xintercept = 1, lty = 2, colour = "grey50") +
+    geom_boxplot(width = 0.4, fill = "grey90", colour = "grey30",
+                 linewidth = 0.4, outlier.size = 0.8,
+                 outlier.colour = "grey40") +
+    geom_text(data = summ, aes(x = Inf, y = term, label = lab), hjust = 1,
+              vjust = -0.9, size = 2.6, colour = "grey30") +
+    facet_grid(rows = vars(node), scales = "free_y", space = "free_y") +
+    scale_x_log10(breaks = c(0.6, 0.75, 1, 1.25, 1.5)) +
+    labs(x = "Target difficulty relative to the average model (ratio)",
+         y = NULL) +
+    theme_classic(base_size = 11) +
+    theme(strip.background = element_blank(),
+          panel.spacing.y = unit(0.6, "lines"))
 }
 
 # Interactive version of plot_model_variation() for the web supplement, with

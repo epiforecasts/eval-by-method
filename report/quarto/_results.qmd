@@ -669,15 +669,26 @@ fmt_kendall <- function(x) {
 #|   Shape shows the outcomes each model forecast; the dashed line marks no change.
 #|   (B) Standard deviation of the 47 models' effects on log expected LWIS, each model counted once, before adjustment, after adjustment for the forecast target without model structure, and after adjustment for target and structure: median and 95% interval over 1000 draws of each fit's coefficients.
 #|   Labels give the proportional change in variance between steps (median and 95% interval).
-#|   (C) Variation in target mix between models: how much the difficulty of the targets each model chose differed between models, by feature of the forecast target. For each term of the adjusted model, the standard deviation between models of the term's average contribution to log expected LWIS over each model's forecasts, with 50% (thick) and 95% (thin) intervals over 1000 draws of the coefficients.
+#|   (C) Each model's ratio to the average model before adjustment (panel A, x-axis) and after (panel A, y-axis), with the parts in between, each centred on the average of the 47 models; one box per row.
+#|   Forecast target and observed epidemic conditions are each model's average contribution from the shared terms of the adjusted model over the forecasts it made; together they account for most of a model's distance from the diagonal in panel A.
+#|   Each model's own horizon curve sits in the individual model, which is relative to the model's structure; model structure is relative to the average structure.
+#|   The parts are correlated between models (models with easier targets had somewhat worse individual effects), so row widths do not add; panel B gives the share of variance explained.
 #| fig-height: 5
 #| fig-width: 12
 
-# Change in variance between models and target features that separated models
-# (R/analysis-variation.R)
+# Change in variance between models, and each model's performance and its
+# parts (R/analysis-variation.R)
 pcv <- readRDS(here("output", "log", "model-variance-pcv.rds"))
 target_terms <- readRDS(here("output", "log", "target-difficulty-terms.rds"))
 stopifnot(pcv$n_models == 47, unique(target_terms$summary$n_models) == 47)
+# The caption states: forecast target and epidemic conditions together account
+# for most of the distance from the diagonal in A; models with easier targets
+# had somewhat worse individual effects
+decomposition <- model_decomposition(results, target_terms) |>
+  tidyr::pivot_wider(id_cols = Model, names_from = part, values_from = value)
+with(decomposition, stopifnot(
+  cor(unadjusted - adjusted, target + conditions) > 0.9,
+  cor(own, target) < 0))
 plot_model_variation(results, pcv, target_terms)
 ```
 
@@ -769,6 +780,7 @@ Variation between individual models (`r spread_txt("Model")`) was greater than v
 Adjusting for the forecast target reduced the variance between individual models by `r pcv_pct("target")`, from an SD of `r pcv_sd("V0")` to `r pcv_sd("V1")` (@fig-model-variation B).
 Adding model structure reduced it by a further `r pcv_pct("structure")`, an interval spanning no change.
 The targets models chose differed most in their forecast horizons (SD `r term_sd("Forecast horizon")`) and forecast weeks (`r term_sd("Forecast week")`), then in outcome (`r term_sd("Outcome")`) and country (`r term_sd("Country")`), and little in variant phase, incidence or growth (each below 0.1) (@fig-model-variation C).
+<!-- Suggest: horizon's SD between models comes from the 8 models that did not forecast all four horizons (5 forecast one week ahead only); for the other models, target mix differed mostly by forecast week and country (Supplement, per-term target mix). Panel C of @fig-model-variation now shows each model's parts in the DAG frame (forecast target, observed epidemic conditions, structure, individual model), so this sentence could point to the Supplement figure for the per-term view, and to panel C for target against conditions. -->
 
 We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation A).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average between models).
