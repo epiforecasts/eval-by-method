@@ -165,7 +165,12 @@ average_steps <- function(data, by, cols) {
   )
 }
 
-component_levels <- c("Underprediction", "Overprediction", "Dispersion")
+# Dispersion in the middle of each bar, between the two penalties, on a
+# diverging scale: underprediction (forecast too low) red, overprediction
+# (too high) blue, dispersion neutral grey
+component_levels <- c("Underprediction", "Dispersion", "Overprediction")
+component_colours <- c(Underprediction = "#D6604D", Dispersion = "#BABABA",
+                       Overprediction = "#4393C3")
 wis_components <- structure_scores |>
   rename(Dispersion = dispersion, Overprediction = overprediction,
          Underprediction = underprediction) |>
@@ -202,8 +207,8 @@ coverage <- structure_scores |>
 
 component_bars <- function(data, y) {
   ggplot(data, aes(x = lwis, y = {{ y }}, fill = component)) +
-    geom_col(width = 0.7) +
-    scale_fill_grey(start = 0.2, end = 0.8) +
+    geom_col(width = 0.7, position = position_stack(reverse = TRUE)) +
+    scale_fill_manual(values = component_colours) +
     scale_x_continuous(expand = expansion(mult = c(0, 0.05))) +
     labs(x = "Mean LWIS", y = NULL, fill = NULL) +
     theme(strip.background = element_blank(),
