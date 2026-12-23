@@ -653,6 +653,8 @@ fmt_kendall <- function(x) {
 }
 ```
 
+<!-- Suggest, for the fig-model-variation caption (A): structure stays in the adjusted ratio because it is a property of the model, as it is in the unadjusted ratio, so the distance from the diagonal reflects target mix alone; each model's own effect is relative to its structure (@fig-model-structure C). -->
+
 ```{r}
 #| label: fig-model-variation
 #| fig-cap: >-
