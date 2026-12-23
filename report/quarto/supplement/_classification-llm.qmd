@@ -115,6 +115,10 @@ cat_fill <- set_names(
   names(cat_code))
 ```
 
+The language model independently agreed with the majority classification for `r sum(llm_compare$agree)` of `r nrow(llm_compare)` models.
+Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
+On review, we kept the majority classifications.
+
 ```{r}
 #| label: tbl-supp-llm-agreement
 #| tbl-cap: >-
