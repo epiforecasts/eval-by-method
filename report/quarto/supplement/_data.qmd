@@ -147,7 +147,7 @@ structure_scores <- results$data |>
 # Each score averaged in three steps, from forecast to model to structure: (A) over all
 # forecasts of a structure, (B) over each model's forecasts, and (C) the
 # unweighted mean of the model means in a structure, so each model counts once
-stage_labels <- c(A = "A. All forecasts", B = "B. Each model",
+stage_labels <- c(A = "A. Average of all forecasts", B = "B. Each model",
                   C = "C. Average of models")
 average_steps <- function(data, by, cols) {
   model_means <- data |>
