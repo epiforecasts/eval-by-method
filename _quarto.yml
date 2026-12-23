@@ -27,7 +27,7 @@ website:
             href: report/supplement/covariates.html
           - text: "Model specification and fitting"
             href: report/supplement/model.html
-          - text: "Estimates"
+          - text: "Estimated performance"
             href: report/supplement/estimates.html
           - text: "Sensitivity analyses"
             href: report/supplement/sensitivity.html

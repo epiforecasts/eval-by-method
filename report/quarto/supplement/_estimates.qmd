@@ -1,6 +1,3 @@
-Effects of model structure are fixed effects relative to the unweighted average of the five structures; effects of the other categorical covariates are random effects, relative to a forecast at the average level of that covariate, with all other terms held fixed.
-Negative raw effects, or ratios below 1, indicate better-than-average performance.
-
 ## Contribution of each term
 
 ```{r}
@@ -23,7 +20,7 @@ spread |>
             `SD (log scale)` = sprintf("%.2f", sd),
             `As a ratio` = sprintf("%.2f", ratio)) |>
   kable(align = c("l", "r", "r", "r")) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ```{r}
@@ -49,6 +46,9 @@ pcv_structure <- with(pcv$pcv[pcv$pcv$pcv == "structure", ],
 
 Counting each value once, the SD between individual models was `r spread_sd("Model")` on the log scale, against `r spread_sd("s(Location)")` between countries, `r spread_sd("s(Epi_target,ForecastWeek)", "Cases")` and `r spread_sd("s(Epi_target,ForecastWeek)", "Deaths")` between forecast weeks for cases and deaths, and `r spread_sd("Structure")` between model structures.
 Adding model structure to the fit adjusted for the forecast target reduced the variance between individual models by `r pcv_structure` (main text).
+We used the variance of the fitted effects of the 47 models in our sample, rather than the variance parameter of the random effect, so that all three fits compared the same models over the outcomes and horizons each forecast.
+We obtained 95% intervals from 1000 draws of each fit's coefficients, pairing draws by index; because the fits' draws are independent, these intervals are approximate.
+We specified these fits in advance, and did not add or remove terms from the adjusted model on the basis of them.
 
 ```{r}
 #| label: fig-supp-target-mix
@@ -118,22 +118,9 @@ Partial effects of country, forecast week and variant phase from the adjusted mo
 #| fig-cap: >-
 #|   Performance varied between countries. Partial effects (95% CI) for
 #|   country, as a ratio of the expected LWIS relative to the average level.
-# TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups. 
-plot_effects(results$effects, variables = "Location")
-```
-
-```{r}
-#| label: fig-supp-plot-temporal-effects
-#| fig-cap: >-
-#|   Variant phase shifted performance, with the Omicron BA.2 phase hardest to
-#|   predict. Partial effects
-#|   (95% CI) as a ratio of the expected LWIS relative to the average level.
-
-# The caption names the hardest phase
-variant_effects <- filter(results$effects, model == "Adjusted",
-                          group_var == "VariantPhase")
-stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
-plot_effects(results$effects, variables = "VariantPhase")
+# TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups.
+plot_effects(results$effects, variables = "Location", models = "Adjusted",
+             order = "value", y_label = "Adjusted ratio")
 ```
 
 ```{r}
@@ -149,12 +136,20 @@ forecast_week_rho <- results$forecast_week |>
 ```
 
 ```{r}
-#| label: fig-supp-forecast-week
-#| fig-cap: !expr paste0("Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the adjusted model. The estimated effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
+#| label: fig-supp-plot-temporal-effects
+#| fig-cap: !expr paste0("Variant phase and forecast week effects. (A) Variant phase shifted performance, with the Omicron BA.2 phase hardest to predict. Partial effects (95% CI) as a ratio of the expected LWIS relative to the average level. (B) Forecast week effects. Ratio of expected LWIS in each forecast week to the average week (95% CI), by epidemiological outcome, from the adjusted model. The estimated forecast week effects had standard deviations of ", sprintf("%.2f", forecast_week_sd[["Cases"]]), " (cases) and ", sprintf("%.2f", forecast_week_sd[["Deaths"]]), " (deaths) on the log scale and correlated at ", sprintf("%.2f", forecast_week_rho), " between outcomes.")
 #| fig-height: 5
-#| fig-width: 8
+#| fig-width: 10
 
-results$forecast_week |>
+# The caption names the hardest phase
+variant_effects <- filter(results$effects, model == "Adjusted",
+                          group_var == "VariantPhase")
+stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
+plot_variant <- plot_effects(results$effects, variables = "VariantPhase",
+                             models = "Adjusted",
+                             order = variant_phase_order(results$data),
+                             y_label = "Adjusted ratio")
+plot_forecast_week <- results$forecast_week |>
   ggplot(aes(x = ForecastWeek, y = exp(value),
              ymin = exp(lower_2.5), ymax = exp(upper_97.5))) +
   geom_hline(yintercept = 1, linetype = "dashed", colour = "grey50") +
@@ -163,35 +158,43 @@ results$forecast_week |>
   facet_wrap(~Epi_target, ncol = 1) +
   scale_y_log10() +
   labs(x = "Forecast week", y = "Ratio of expected LWIS to the average week")
+plot_variant + plot_forecast_week +
+  plot_layout(widths = c(1, 2)) +
+  plot_annotation(tag_levels = "A")
 ```
 
 ## Partial effects on the raw scale
 
 Raw partial effects from the adjusted model are below, including one effect for each combination of model structure and outcome.
+The estimates, with their exponentiated ratios, are in [`raw-partial-effects.csv`](https://github.com/epiforecasts/eval-by-method/blob/main/output/log/raw-partial-effects.csv) on GitHub.
 
 ```{r}
-#| label: tbl-supp-raw-coefficients
-#| tbl-cap: >-
-#|   Raw partial effects on the log scale of the linear predictor, from
-#|   the adjusted generalised additive mixed model. Negative values indicate
-#|   better-than-average performance. 95% CI = 95% confidence interval.
+#| label: supplement-raw-effects-data
+#| include: false
 
-results$effects |>
-  filter(model == "Adjusted") |>
-  transmute(
-    Variable = group_var,
-    Group = group,
-    `Partial effect (95% CI), log scale` = paste0(
-      round(value, 3),
-      " (", round(lower_2.5, 3), ", ", round(upper_97.5, 3), ")"
-    )
-  ) |>
-  arrange(Variable, match(Group, structure_levels), Group) |>
-  kable(
-    align = c("l", "l", "r")
-  ) |>
-  collapse_rows(columns = 1, valign = "top") |>
-  kable_styling(full_width = FALSE)
+# Models anonymised as in the ranking table below, which reuses `ranks`
+ranks <- rank_models(results, label_index = "letter")
+raw_effects <- raw_effects_table(
+  results$effects,
+  variant_order = variant_phase_order(results$data),
+  model_labels = setNames(ranks$label, ranks$group)
+)
+# Written on render, so the CSV stays in step with results.rds
+write_csv(raw_effects, here("output", "log", "raw-partial-effects.csv"))
+```
+
+```{r}
+#| label: fig-supp-raw-coefficients
+#| fig-cap: >-
+#|   Raw partial effects (95% CI) on the log scale of the linear predictor,
+#|   from the adjusted generalised additive mixed model.
+#|   Negative values indicate better-than-average performance.
+#|   Countries and models are ordered by their estimate, variant phases by time.
+#|   Models are anonymised and lettered within model structure, as in the ranking table.
+#| fig-height: 10
+#| fig-width: 8
+
+plot_raw_effects(raw_effects)
 ```
 
 ```{r}
@@ -225,8 +228,7 @@ results$structure_by_target |>
   kable(
     align = c("l", "l", "r")
   ) |>
-  collapse_rows(columns = 1, valign = "top") |>
-  kable_styling(full_width = FALSE)
+  style_kable(collapse = 1)
 ```
 
 ## Model ranking before and after adjustment
@@ -238,13 +240,13 @@ The table below gives the models that move furthest between the two.
 #| label: supplement-ranks-data
 #| include: false
 
-ranks <- rank_models(results)
+# `ranks` from supplement-raw-effects-data
 rank_summary <- summarise_ranks(ranks)
 rank_caption <- paste0(
   "The ten models whose rank changes most under adjustment, of ",
   rank_summary$n, " models, with their rank by pairwise relative skill on ",
   "LWIS. A positive change means a model ranks better once the difficulty ",
-  "of its targets is accounted for. Models are anonymised and numbered ",
+  "of its targets is accounted for. Models are anonymised and lettered ",
   "within model structure."
 )
 ```
@@ -295,13 +297,11 @@ ranks |>
   kable(
     align = c("l", "r", "r", "r", "r")
   ) |>
-  kable_styling(full_width = FALSE)
+  style_kable()
 ```
 
 ## Comparison with pairwise relative skill {#relative-wis}
 
-Forecast Hubs usually rank models by pairwise relative skill: for each pair of models, the ratio of their mean scores on the targets both forecast, with each model's geometric mean of those ratios divided by that of the Hub baseline model [@cramer2022; @sherratt2023].
-We computed pairwise relative skill for the models in the analysis on LWIS, for the same forecasts as the regression, and on the natural scale, for all their scored forecasts, as previously reported for this Hub [@sherratt2023].
 We compared models separately for each outcome, and averaged relative skill on LWIS over the outcomes each model forecast (geometric mean).
 We compared it with each model's effect before and after adjustment, including the effect of its model structure.
 
@@ -309,7 +309,8 @@ We compared it with each model's effect before and after adjustment, including t
 #| label: supplement-relative-wis-data
 #| include: false
 
-relative_wis_comparison <- compare_relative_wis(results)
+relative_wis_comparison <- compare_relative_wis(results) |>
+  filter(scores == "LWIS, both outcomes")
 ```
 
 ```{r}
@@ -317,53 +318,13 @@ relative_wis_comparison <- compare_relative_wis(results)
 #| fig-cap: >-
 #|   Pairwise relative skill, scaled to the Hub baseline model, against each
 #|   model's performance ratio before (left) and after (right) adjustment.
-#|   Rows: relative skill on LWIS, averaged over both outcomes, and on the natural
-#|   scale for cases and for deaths. Each point is a model, coloured by model
-#|   structure; the baseline is omitted. The performance ratio includes the
+#|   Rows: relative skill on LWIS, averaged over both outcomes. Each point is a model, coloured by model
+#|   structure. The performance ratio includes the
 #|   effect of the model's structure, averaged over the horizons and outcomes
 #|   it forecast. Each panel gives Kendall's rank correlation and the
 #|   number of models.
-#| fig-height: 9
+#| fig-height: 4.5
 #| fig-width: 8
 
 plot_relative_wis(relative_wis_comparison)
 ```
-
-## Individual model effects at one week ahead {#model-h1}
-
-```{r}
-#| label: fig-supp-model-h1
-#| fig-cap: >-
-#|   Individual model effects evaluated at one week ahead, the horizon every model
-#|   forecast, against the effect averaged over the horizons each model forecast
-#|   (main text). Each point is a model, as the exponentiated deviation from the
-#|   shared horizon curve plus its effect for each outcome and its participant's effect;
-#|   the dashed line marks equality.
-#| fig-height: 4
-#| fig-width: 5
-
-model_h1 <- results$effects |>
-  filter(model == "Adjusted", group_var == "Model") |>
-  select(group, average = value) |>
-  inner_join(select(results$model_h1, group, h1 = value), by = "group") |>
-  left_join(
-    scores |>
-      group_by(group = as.character(Model)) |>
-      summarise(horizons = factor(n_distinct(Horizon), levels = 1:4)),
-    by = "group"
-  )
-h1_spearman <- cor(model_h1$average, model_h1$h1, method = "spearman")
-
-ggplot(model_h1, aes(x = exp(average), y = exp(h1), colour = horizons)) +
-  geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
-  geom_point() +
-  scale_x_log10() +
-  scale_y_log10() +
-  scale_colour_viridis_d(end = 0.85, drop = FALSE) +
-  labs(x = "Ratio, averaged over forecast horizons",
-       y = "Ratio at one week ahead",
-       colour = "Horizons forecast") +
-  theme(legend.position = "bottom")
-```
-
-Spearman correlation between the two: `r round(h1_spearman, 2)`.

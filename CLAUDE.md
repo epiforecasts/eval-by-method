@@ -6,22 +6,24 @@ This is an R-based research project analysing COVID-19 forecast accuracy across 
 
 Source of truth: `report/quarto/_abstract.qmd`. Copy below, resync when that file changes.
 
-Forecast comparisons show variation in performance, with no clear link to forecasting methods.
-Forecast Hubs create an observational cohort of many independent forecasters; however, forecasters choose which targets to forecast, so evaluation is easily confounded by varying difficulty across targets.
+What makes one forecast more accurate than another?
+Forecast performance represents a mix of forecasters' skill, and predictive difficulty of the target.
+Many methods are used in infectious disease prediction, but it is not clear whether there are common themes influencing their accuracy.
+Forecast Hubs create an observational cohort of many independent forecasters using different methods with differing skill.
+Meanwhile, forecasters do not participate evenly across forecast targets of differing difficulty.
+This confounds evaluation, making it hard to trace the influence of different forecasting methods.
 We propose a multilevel regression approach to adjust for features of forecasters' methods and their targets together.
-We demonstrate this by comparing performance among five forecasting model structures, against remaining variation in performance.
 
 We evaluated 47 models' forecasts of weekly COVID-19 cases and deaths from over two years across 32 European countries.
-We scored against observed data with the weighted interval score of log-transformed values (LWIS).
-We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and estimated the effect of model structure in a generalised additive mixed model.
-We adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
+We classified each model by structure (agent-based, mechanistic, semi-mechanistic, statistical, or human judgement), and scores forecasts against observed data with the weighted interval score of log-transformed values (LWIS).
+We used a generalised additive mixed model to estimate the effect of model structure, adjusted for the epidemiological outcome, its level and recent growth, the dominant pathogen variant, the country, the forecast week and horizon, and differences between individual models.
+We assessed the change in variance and remaining variation between individual models.
 
 We found performance was associated more with features of the forecast target, such as its horizon and forecast week, than with model structure.
 In our sample, only semi-mechanistic models were notably different from the average of the five model structures, with poorer performance (ratio 1.23, 95% CI 1.03 to 1.45); the other four had ratios of 0.92 to 0.98, all intervals spanning 1.
 Adjusting for target difficulty narrowed the range of performance between individual models, but performance still varied widely, suggesting substantial room for undocumented differences in forecasting methods affecting accuracy.
 
-Improving forecasting methods depends on identifying which methodological choices change predictive accuracy.
-This demands a detailed record of underlying forecasting methods, as well as accounting for shared epidemic conditions.
+Identifying which methodological choices change predictive accuracy demands a detailed record of underlying forecasting methods, as well as accounting for shared epidemic conditions.
 In the absence of controlled study design, we recommend that analysts comparing forecasters observed across many targets make use of methods for high-dimensional observational data.
 This includes adjustment for confounding and models for clustered data.
 By better accounting for epidemic conditions, evaluation can give a clearer account of varying performance and more interpretable feedback across forecasting methods.
@@ -121,6 +123,7 @@ The manuscript prose lives in per-section Quarto files under `report/quarto/`, a
 - `report/supplement.qmd` — combined supplement, PDF only. Includes all seven `report/quarto/supplement/_*.qmd` fragments in order and renders to `_site/report/supplement.pdf`. Includes are relative (`quarto/supplement/_x.qmd`), not project-root-relative.
 - `report/supplement/` — supplement website pages, one per section (`index`, `data`, `covariates`, `model`, `estimates`, `sensitivity`), each a thin wrapper including the setup fragment and its own section fragment via a relative path (`../quarto/supplement/_x.qmd`). `report/supplement/_metadata.yml` sets the shared front matter (toc, code-fold). `index.qmd` carries an `aliases` entry so the pre-split `report/supplement.html` URL still resolves, landing on the overview page.
 - Site build (`quarto render` uses `_quarto.yml` → `_site/`): renders `index.qmd` (a thin wrapper including `report/manuscript.qmd`), `report/supplement.qmd`, and the pages under `report/supplement/`. The navbar's Supplement item is a dropdown linking each page plus the combined PDF. Bibliography `report/references.bib`, style `report/plos-computational-biology.csl`. CI (`render-report.yaml`) installs TinyTeX before rendering, needed for the supplement PDF build.
+- Word and PDF: `sh render-docs.sh [docx|pdf|all]` renders the manuscript (`index.qmd`) and the combined supplement (`report/supplement.qmd`) to `outputs/docs/{manuscript,supplement}_<date>_<commit>.<ext>` (gitignored; `-dirty` if `report/` had uncommitted edits, so a returned review copy can be integrated against the commit it came from). Several minutes per format, so run it detached (command in the script header). Tables that use kableExtra must go through `style_kable()` (or skip kableExtra outside HTML and LaTeX), or the docx render stops.
 - Pre-print: [medRxiv 10.1101/2025.04.10.25325611](https://doi.org/10.1101/2025.04.10.25325611)
 
 **Note**: manuscript prose and rendered analysis are separate. The section `.qmd` files are not auto-generated — changes to analysis code and changes to manuscript text must be coordinated manually.

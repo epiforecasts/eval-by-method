@@ -3,6 +3,29 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: supplement Word review integrated
+
+`report/quarto/supplement/_*.qmd`, `report/supplement.qmd`, `report/supplement/`, `_quarto.yml`, `report/quarto/_methods.qmd`, `R/process-data.R`, `render-docs.sh`
+
+- Kath's tracked changes and comments from the Word supplement (rendered at `f3ad8c4`) applied to the fragments. Prose and layout only; figure and code changes follow separately.
+- Dropped: participation map and target-count figure, rater-count table, epidemic growth window comparison (two weeks now justified a priori; comment in `process-data.R`), LLM agreement and disputed-model tables (now a link to `llm-classification.csv`), observed-against-fitted and target-week residual figures, one-week-ahead model effects, natural-scale relative skill rows, anomalies diagnostics, Section column of `tbl-supp-sensitivity`.
+- Moved: forecast week with the other target terms; clustering check after the residual checks; Gamma/Tweedie comparison to Error family only; low-count forecasts under data processing; sensitivity list to main Methods.
+- Cut where main Methods already says it: covariate selection, relative-skill method. LLM rater paragraph now names the model, prompt and schema.
+- "Estimates" section renamed "Estimated performance"; model specification table gains covariate timing and error family rows.
+- `render-docs.sh` stamps the source commit in output file names.
+- Figures and tables from the same review (`R/plot-model-flow.R`, `R/plot-model-results.R`): one model-inclusion flowchart for both outcomes (55 submitted, 47 included); metadata table gives N forecasts and % participation of the 26,149 targets any model forecast; per-country curves use the Hub baseline; score components and coverage shown over all forecasts, per model, and as the average of models; country and variant phase effects adjusted only, ordered by ratio and by time; forest plot of raw partial effects beside the table; ranking table letters models within structure; human majority first in the rater figure.
+- Follow-up decisions: raw partial effects as a forest plot only, numbers in `output/log/raw-partial-effects.csv` (written on render), models anonymised as in the ranking table; variant phase and forecast week effects side by side in one temporal figure after country; flowchart without the horizon box (excludes no model); panel A "Average of all forecasts"; WIS components on a diverging scale (underprediction red, dispersion grey, overprediction blue); suggest notes at the main-text gaps the review left.
+
+## Unreleased: prose review, slimming pass
+
+`report/quarto/_abstract.qmd`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/supplement/_classification-llm.qmd`, `report/quarto/supplement/_model.qmd`, `report/quarto/supplement/_estimates.qmd`, `report/quarto/supplement/_sensitivity.qmd`, `CLAUDE.md`
+
+- Abstract: Kath's edits to the opening, data and implications paragraphs; copy in `CLAUDE.md` resynced.
+- Methods: covariate paragraphs replaced by `tbl-covariates` (term, reason, specification); the four post-fit summaries grouped under "Variation between models" with `tbl-variation-methods`; DAG caption kept to the graph; repeats cut (covariate week, structures forecasting at different times, model-count intervals, natural scale, causal caveat). Moved to the Supplement: LLM rater procedure, outcome-ratio reading, smooth specification, PCV mechanics, sensitivity list (new `tbl-supp-sensitivity`). Unadjusted fits moved to Comparison with current practice; baseline description beside relative skill.
+- Results: LLM agreement moved to the Supplement; term-spread SDs beside `fig-term-spread`; relative-skill ranking beside the adjusted ranking; before/after ratio list, restated table values, repeated residual caveat and three sensitivity sentences cut; `tbl-structure` caption points to `tbl-covariates` for the adjustment set; `fig-term-spread` caption sentence split.
+- Tables render to Word: Supplement tables go through `style_kable()`, and `print_table1()` and the disputed-models table drop kableExtra styling outside HTML and LaTeX.
+- New `render-docs.sh`: manuscript and combined supplement to Word and/or PDF in `outputs/docs/`.
+
 ## Unreleased: structure figure in one row
 
 `R/plot-model-results.R`, `report/quarto/_results.qmd`

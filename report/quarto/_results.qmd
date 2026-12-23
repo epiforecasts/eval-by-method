@@ -140,9 +140,6 @@ We evaluated `r n_models` forecasting models from `r nrow(n_teams)` participants
 Five participants submitted `r min(teams_multi$n)` to `r max(teams_multi$n)` models each, and the other `r sum(n_teams$n == 1)` submitted one.
 We classified `r n_by_method[["Mechanistic"]]` models as mechanistic, `r n_by_method[["Statistical"]]` as statistical, `r n_by_method[["Semi-mechanistic"]]` as semi-mechanistic, `r n_by_method[["Agent-based"]]` as agent-based and `r n_by_method[["Judgement"]]` as human judgement (@tbl-models; Supplement).
 Raters disagreed on `r n_disagree` (`r p_disagree`%) classifications, most often for semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), `r n_semi_mech_split` of which drew one vote for a statistical structure.
-The language model independently agreed with the majority classification for `r n_llm_agree` of `r n_models` models.
-Where it differed, it labelled three semi-mechanistic models as mechanistic, and one statistical model as semi-mechanistic.
-On review, we kept the majority classifications.
 All models gave a short description of methods; `r meta_n$long_methods` also gave a longer description, `r meta_n$data_inputs` named their data inputs, `r meta_n$code_link` linked to code on GitHub or GitLab, and `r meta_n$doi` cited a DOI.
 
 #### Selection into the forecast set
@@ -166,8 +163,11 @@ print_table1(scores)
 Participants could forecast any of 26,624 available targets (104 weeks, 32 countries, 4 horizons, 2 epidemiological outcomes).
 Together, models covered `r p_cells`% of available targets, with a median of `r models_per_cell[["Median"]]` models forecasting each covered target (IQR `r models_per_cell[["1st Qu."]]`-`r models_per_cell[["3rd Qu."]]`, maximum `r models_per_cell[["Max."]]`).
 Coverage was uneven across countries, weeks and model structures (Supplement).
+<!-- Suggest (LLM): the Supplement participation map is dropped. Point to @fig-participation-time instead, or to the % participation column of the Supplement metadata table, or cut. Same sentence in Supplement _data.qmd. -->
 The median model forecast `r model_forecasts[["Median"]]`% of available targets (IQR `r model_forecasts[["1st Qu."]]`-`r model_forecasts[["3rd Qu."]]`%, range `r model_forecasts[["Min."]]` to `r model_forecasts[["Max."]]`).
+8 of 47 models did not forecast all four horizons.
 Of the `r n_models` models, `r n_single` forecast for a single country on every forecast date and `r n_multi` for multiple countries, of which `r n_multi_consistent` kept the same number of countries throughout (Supplement).
+<!-- Suggest (LLM): the Supplement no longer shows single/multi-country or whether models kept the same number of countries (target-count figure and Country Targets column dropped). Either keep the counts here without '(Supplement)', or cut the consistency clause. -->
 
 Statistical, semi-mechanistic and mechanistic models contributed `r p_by_method[["Statistical"]]`%, `r p_by_method[["Semi-mechanistic"]]`% and `r p_by_method[["Mechanistic"]]`% of forecasts, and agent-based and judgement models under 2% each.
 Agent-based models forecast only for Spain and Poland.
@@ -418,7 +418,9 @@ Performance varied more between forecast horizons and between forecast weeks tha
 #| label: fig-term-spread
 #| fig-cap: >-
 #|   Variation in expected LWIS across the values of each term of the adjusted model: the standard deviation of the term's contribution to log expected LWIS, with each distinct value counted once, as the median over 1000 draws of the model coefficients, with 50% (thick) and 95% (thin) intervals; upper axis as a ratio.
-#|   Terms are grouped by node of the causal diagram (@fig-dag): features of the forecast target, observed epidemic conditions, and the model, from model structure (averaged over the two outcomes) to individual models, including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome; other terms that vary by outcome are shown within each outcome.
+#|   Terms are grouped by node of the causal diagram (@fig-dag): features of the forecast target, observed epidemic conditions, and the model.
+#|   Model terms run from model structure (averaged over the two outcomes) to individual models, including their participant's effect, averaged over the outcomes and horizons each forecast, or by horizon within each outcome.
+#|   Other terms that vary by outcome are shown within each outcome.
 #|   With five structures, noise in their estimates inflates the standard deviation.
 #|   Individual forecast (open point): the scatter of single forecasts around their expected LWIS, the Tweedie variance converted to the log scale at the mean expected LWIS [@nakagawa2017]; approximate, with no interval.
 #| fig-height: 5
@@ -505,12 +507,14 @@ country_range <- filter(results$effects, model == "Adjusted",
 week_pct <- round(100 * (exp(sd(results$forecast_week$value)) - 1))
 ```
 
+Among features of the forecast target, performance varied most across the four forecast horizons (1–4 weeks ahead; SD `r spread_txt("s(Horizon)", label = "95% interval ")`).
+Variation between individual models (`r spread_txt("Model")`) was greater than variation between the 32 countries (`r spread_txt("s(Location)")`) (@fig-term-spread).
+
 Epidemic growth before the forecast date had a small association with performance (Supplement).
 Forecasts performed worse when incidence had been falling and better when it had been rising, for both cases (ratios `r growth_ratios["Cases_q25", "ratio_ci"]` and `r growth_ratios["Cases_q75", "ratio_ci"]` at the lower and upper quartiles of growth) and deaths (`r growth_ratios["Deaths_q25", "ratio_ci"]` and `r growth_ratios["Deaths_q75", "ratio_ci"]`).
 We measured incidence as the weekly count, which reflects population size as well as epidemic intensity.
 Death forecasts performed worse at the lower quartile of incidence than at the upper (`r incidence_ratios["Deaths_q25", "ratio_ci"]` and `r incidence_ratios["Deaths_q75", "ratio_ci"]`), but better than average at counts near zero (Supplement).
 Case forecasts performed worst at the lowest counts, and differed little between the lower and upper quartiles of incidence (`r incidence_ratios["Cases_q25", "ratio_ci"]` and `r incidence_ratios["Cases_q75", "ratio_ci"]`).
-These intervals are likely too narrow, because residuals were correlated among forecasts of the same target week (see Model diagnostics and sensitivity).
 
 Performance was worst in the Omicron BA.2 phase (ratio `r table_effects["Adjusted_Omicron-BA.2","ratio_ci"]`) and within 12% of average in every other phase.
 Death forecasts performed better than case forecasts on average (lower LWIS; ratio `r table_effects["Adjusted_Deaths","ratio_ci"]`; median LWIS `r median_by_target[["Deaths"]]` for deaths against `r median_by_target[["Cases"]]` for cases).
@@ -521,7 +525,7 @@ We report the total set of modelled effects in the Supplement.
 
 Before adjustment, judgement and agent-based models had lower LWIS than average and the other three structures higher (@tbl-structure).
 After adjustment, only semi-mechanistic models were clearly different from the average: their expected LWIS was `r semi_pct`% higher (ratio `r sub(",", ", 95% CI", ratio_txt(semi_adj))`; @fig-model-structure B).
-The other four structures moved closer to average, with intervals spanning 1: statistical models from a ratio of `r ratio_pt("Unadjusted", "Statistical")` to `r ratio_pt("Adjusted", "Statistical")`, mechanistic from `r ratio_pt("Unadjusted", "Mechanistic")` to `r ratio_pt("Adjusted", "Mechanistic")`, agent-based from `r ratio_pt("Unadjusted", "Agent-based")` to `r ratio_pt("Adjusted", "Agent-based")`, and judgement from `r ratio_pt("Unadjusted", "Judgement")` to `r ratio_pt("Adjusted", "Judgement")`.
+The other four structures moved closer to average, with intervals spanning 1.
 Intervals reflect the number of models in each structure, from `r n_models_in("Mechanistic")` mechanistic models to `r n_models_in("Judgement")` each for agent-based and judgement models.
 For each outcome separately, semi-mechanistic models were worse than average for deaths (ratio `r ratio_txt(semi_target("Deaths"))`) and, less clearly, for cases (`r ratio_txt(semi_target("Cases"))`), and no other structure was clearly different from average for either outcome (Supplement).
 
@@ -536,8 +540,7 @@ For each outcome separately, semi-mechanistic models were worse than average for
 #|   Target difficulty: the mean LWIS expected if an average model had made the same forecasts, estimated from the adjusted model and all 47 models (above 1, harder than average).
 #|   Adjusted: from the adjusted model (a multilevel generalised additive mixed model).
 #|   In the adjusted model, model structure was fit as a fixed effect for each combination of structure and epidemiological outcome, and the adjusted ratio averages each structure's effects on cases and deaths.
-#|   The adjustment set included epidemiological outcome; weekly incidence and growth over the previous two weeks, each by outcome; variant phase; country; forecast week by outcome; forecast horizon; a horizon curve for each individual model; each individual model by outcome; and participant.
-#|   Incidence, growth and variant phase were measured in the week ending eight days before the forecast date.
+#|   Adjusted for the mix of target difficulty (@tbl-covariates).
 #|   Unadjusted and target difficulty ratios weight each forecast equally, while pairwise relative skill and the adjusted ratio weight each model roughly equally.
 #|   Intervals are given only for the adjusted ratio: forecasts are clustered in models, participants, countries and weeks, so simple intervals for the other columns would be far too narrow.
 #|   95% CI = 95% confidence interval.
@@ -556,7 +559,6 @@ print_table_progression(progression)
 #|   Points show each individual model's mean LWIS, with area by its number of forecasts, and diamonds show the mean for each model structure.
 #|   Forecasts with an LWIS of 0 (0.3%) or beyond the axis (0.7%) are not shown in the densities but are included in the means.
 #|   (B) Adjusted effect of each model structure (95% CI), as in @tbl-structure: the ratio of expected LWIS to the average across model structures.
-#|   A ratio below 1 indicates better-than-average performance.
 #|   (C) Adjusted effect of each of 47 individual models (including its participant's effect), as the ratio of expected LWIS to that of its model structure, averaged over the horizons and outcomes it forecast.
 #|   Point area as in (A).
 #| fig-height: 4.5
@@ -599,8 +601,6 @@ stopifnot(
 
 Statistical models forecast the hardest targets: an average model making the same forecasts would be expected to score `r round(100 * (target_ratio[["Statistical"]] - 1))`% worse than the average of the five structures (target difficulty, @tbl-structure).
 Agent-based and judgement models forecast the easiest targets, so their low unadjusted ratios partly reflected their target mix.
-Pairwise relative skill, which compares models with each other as well as with the baseline, gave ratios within 0.07 of the adjusted ratio for every structure.
-Weighting also differs between the columns: two of the `r n_models_in("Statistical")` statistical models made `r p_stat_top_two`% of statistical forecasts.
 
 ```{r}
 #| label: results-relative-wis
@@ -613,8 +613,6 @@ relative_wis_tau <- with(relative_wis_tau, setNames(
   sprintf("%.2f (95%% CI %.2f-%.2f)", kendall, kendall_lo, kendall_hi),
   gamm))
 ```
-
-Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Kendall's rank correlation `r relative_wis_tau[["Adjusted"]]`, compared with `r relative_wis_tau[["Unadjusted"]]` before adjustment; Supplement).
 
 ```{r}
 #| label: structure-components
@@ -636,6 +634,7 @@ stopifnot(all(structure_cov90$cov90 < 0.9),
 ```
 
 Prediction intervals for cases were too narrow in every model structure, most so for mechanistic models (`r cov90_case[["Mechanistic"]]`% of observations inside the 90% interval, against `r cov90_case[["Statistical"]]`% for statistical models), and `r semi_under_pct`% of semi-mechanistic models' case LWIS came from underprediction (Supplement).
+<!-- Suggest (LLM): these numbers pool all forecasts (Supplement panel A), so prolific models dominate a structure. Recommend the average of models (panel C): each model is one realisation of a method, as in fig-model-structure and pairwise relative skill (geometric mean over models in a structure). Caveat: agent-based and judgement have 3 models each. Switching needs the inline values recomputed from model means. -->
 
 #### Remaining between-model variation
 
@@ -769,9 +768,6 @@ stopifnot(identical(sort(one_sided$model), c("Adjusted", "Unadjusted")),
           all(one_sided$Structure == "Judgement"))
 ```
 
-Among features of the forecast target, performance varied most across the four forecast horizons (1–4 weeks ahead; SD `r spread_txt("s(Horizon)", label = "95% interval ")`).
-Variation between individual models (`r spread_txt("Model")`) was greater than variation between the 32 countries (`r spread_txt("s(Location)")`) (@fig-term-spread).
-
 Adjusting for the forecast target reduced the variance between individual models by `r pcv_pct("target")`, from an SD of `r pcv_sd("V0")` to `r pcv_sd("V1")` (@fig-model-variation B).
 Adding model structure reduced it by a further `r pcv_pct("structure")`, an interval spanning no change.
 The targets models chose differed most in their forecast horizons (SD `r term_sd("Forecast horizon")`) and forecast weeks (`r term_sd("Forecast week")`), then in outcome (`r term_sd("Outcome")`) and country (`r term_sd("Country")`), and little in variant phase, incidence or growth (each below 0.1) (@fig-model-variation C).
@@ -779,7 +775,6 @@ The targets models chose differed most in their forecast horizons (SD `r term_sd
 
 We found greater variation between individual models than between model structures, with substantial variation in performance remaining after the process of adjustment (@fig-model-structure C; @fig-model-variation A).
 Nonetheless, adjustment reduced the range of variation in expected performance (from `r model_range("Unadjusted")` to `r model_range("Adjusted")` times the average between models).
-The wider range before adjustment partly reflected differences in target mix.
 <!-- poss replace wih example after adj for forecast date --> For example, forecasts of deaths generally had lower LWIS than cases.
 Before adjustment, `r deaths_only["Unadjusted", "n_better"]` of the `r deaths_only["Unadjusted", "n"]` models that forecast only deaths performed better than average (average ratio `r deaths_only["Unadjusted", "avg"]`), but after adjustment they averaged `r deaths_only["Adjusted", "avg"]` and only `r deaths_only["Adjusted", "n_better"]` of the `r deaths_only["Adjusted", "n"]` performed better than average (@fig-model-variation A).
 Semi-mechanistic models were mostly worse than average after adjustment (8 of 12): five had ratios above 1.5, up to `r semi_max`, and the other seven ranged from `r semi_rest`.
@@ -787,6 +782,7 @@ Every model structure included some models that performed better than average an
 The within-participant correlation between models was `r with(within_team, sprintf("%.2f (95%% CI %.2f-%.2f)", estimate, lower, upper))`, estimated from the five participants that submitted several models (Supplement).
 
 Ranking individual models by their performance before and after adjustment gave a Kendall's rank correlation of `r fmt_kendall(rank_summary)` (Supplement).
+Pairwise relative skill on LWIS, scaled to the Hub baseline model as usually reported by Forecast Hubs, ranked models similarly to their adjusted performance (Kendall's rank correlation `r relative_wis_tau[["Adjusted"]]`, compared with `r relative_wis_tau[["Unadjusted"]]` before adjustment; Supplement).
 <!-- Kath to write: pairwise relative skill against adjusted ranking (Supplement). Inline values: `r fmt_kendall(pairwise_summary)` (Kendall's tau); `r pairwise_summary$n_top_both` of the top `r pairwise_summary$top_n` shared. Unadjusted against adjusted shares `r rank_summary$n_top_both`. -->
 
 #### Model diagnostics and sensitivity
@@ -873,7 +869,4 @@ stopifnot(identical(natural_structure$group[excludes_1(natural_structure)],
 
 We repeated the analysis on the natural scale.
 Semi-mechanistic models were again the only structure whose interval excluded 1 (ratio `r sprintf("%.2f, %.2f–%.2f", exp(semi_natural$value), exp(semi_natural$lower_2.5), exp(semi_natural$upper_97.5))`; Supplement).
-Excluding forecasts around Hub-flagged data anomalies or with low counts, and measuring covariates in the target week, each left the effects of model structure essentially unchanged (semi-mechanistic `r semi_refit_range`).
-Fitting one effect per model structure, in place of one per structure and outcome, produced little change (<`r ceiling(one_effect_shift * 100)`% change in any adjusted ratio, individual model effects correlated at `r sprintf("%.2f", one_effect_rho)` with the primary specification reported above).
-Fitting model structure as a random effect, as in an earlier version, pulled every structure towards the average (semi-mechanistic `r ratio_txt(semi_random)`), because the variance between five structures is poorly estimated (Methods).
 All sensitivity analyses are reported in the Supplement.
