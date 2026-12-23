@@ -1,6 +1,3 @@
-Effects of model structure are fixed effects relative to the unweighted average of the five structures; effects of the other categorical covariates are random effects, relative to a forecast at the average level of that covariate, with all other terms held fixed.
-Negative raw effects, or ratios below 1, indicate better-than-average performance.
-
 ## Contribution of each term
 
 ```{r}
@@ -301,8 +298,6 @@ ranks |>
 
 ## Comparison with pairwise relative skill {#relative-wis}
 
-Forecast Hubs usually rank models by pairwise relative skill: for each pair of models, the ratio of their mean scores on the targets both forecast, with each model's geometric mean of those ratios divided by that of the Hub baseline model [@cramer2022; @sherratt2023].
-We computed pairwise relative skill for the models in the analysis on LWIS, for the same forecasts as the regression, and on the natural scale, for all their scored forecasts, as previously reported for this Hub [@sherratt2023].
 We compared models separately for each outcome, and averaged relative skill on LWIS over the outcomes each model forecast (geometric mean).
 We compared it with each model's effect before and after adjustment, including the effect of its model structure.
 
@@ -310,7 +305,8 @@ We compared it with each model's effect before and after adjustment, including t
 #| label: supplement-relative-wis-data
 #| include: false
 
-relative_wis_comparison <- compare_relative_wis(results)
+relative_wis_comparison <- compare_relative_wis(results) |>
+  filter(scores == "LWIS, both outcomes")
 ```
 
 ```{r}
@@ -318,53 +314,13 @@ relative_wis_comparison <- compare_relative_wis(results)
 #| fig-cap: >-
 #|   Pairwise relative skill, scaled to the Hub baseline model, against each
 #|   model's performance ratio before (left) and after (right) adjustment.
-#|   Rows: relative skill on LWIS, averaged over both outcomes, and on the natural
-#|   scale for cases and for deaths. Each point is a model, coloured by model
-#|   structure; the baseline is omitted. The performance ratio includes the
+#|   Rows: relative skill on LWIS, averaged over both outcomes. Each point is a model, coloured by model
+#|   structure. The performance ratio includes the
 #|   effect of the model's structure, averaged over the horizons and outcomes
 #|   it forecast. Each panel gives Kendall's rank correlation and the
 #|   number of models.
-#| fig-height: 9
+#| fig-height: 4.5
 #| fig-width: 8
 
 plot_relative_wis(relative_wis_comparison)
 ```
-
-## Individual model effects at one week ahead {#model-h1}
-
-```{r}
-#| label: fig-supp-model-h1
-#| fig-cap: >-
-#|   Individual model effects evaluated at one week ahead, the horizon every model
-#|   forecast, against the effect averaged over the horizons each model forecast
-#|   (main text). Each point is a model, as the exponentiated deviation from the
-#|   shared horizon curve plus its effect for each outcome and its participant's effect;
-#|   the dashed line marks equality.
-#| fig-height: 4
-#| fig-width: 5
-
-model_h1 <- results$effects |>
-  filter(model == "Adjusted", group_var == "Model") |>
-  select(group, average = value) |>
-  inner_join(select(results$model_h1, group, h1 = value), by = "group") |>
-  left_join(
-    scores |>
-      group_by(group = as.character(Model)) |>
-      summarise(horizons = factor(n_distinct(Horizon), levels = 1:4)),
-    by = "group"
-  )
-h1_spearman <- cor(model_h1$average, model_h1$h1, method = "spearman")
-
-ggplot(model_h1, aes(x = exp(average), y = exp(h1), colour = horizons)) +
-  geom_abline(slope = 1, intercept = 0, lty = 2, colour = "grey50") +
-  geom_point() +
-  scale_x_log10() +
-  scale_y_log10() +
-  scale_colour_viridis_d(end = 0.85, drop = FALSE) +
-  labs(x = "Ratio, averaged over forecast horizons",
-       y = "Ratio at one week ahead",
-       colour = "Horizons forecast") +
-  theme(legend.position = "bottom")
-```
-
-Spearman correlation between the two: `r round(h1_spearman, 2)`.
