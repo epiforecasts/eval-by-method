@@ -3,7 +3,7 @@
 # for editing with tracked changes or sharing outside the website.
 #
 # Usage:  sh render-docs.sh [docx|pdf|all]     (default: all)
-# Output: outputs/docs/manuscript_<date>.<ext>, outputs/docs/supplement_<date>.<ext>
+# Output: outputs/docs/{manuscript,supplement}_<date>_<commit>.<ext>
 #
 # Reads the saved model outputs (output/log/), as the website render does;
 # refit first if the model changed. Takes several minutes per format, so run
@@ -22,7 +22,12 @@ case "${1:-all}" in
 esac
 
 out=outputs/docs
-stamp=$(date +%F)
+# Date and source commit, so a returned review copy can be integrated
+# against the exact text it was rendered from; "-dirty" if uncommitted edits
+stamp=$(date +%F)_$(git rev-parse --short HEAD)
+if [ -n "$(git status --porcelain -- report index.qmd _quarto.yml)" ]; then
+  stamp="${stamp}-dirty"
+fi
 mkdir -p "$out"
 
 for fmt in $formats; do
