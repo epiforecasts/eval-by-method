@@ -129,9 +129,36 @@ smooth_ratio_quantiles <- function(smooths, data, covariate = "Growth",
     list_rbind()
 }
 
-# All effects (used in supplement)
+# Variant phases in temporal order, by the median forecast date of the
+# forecasts in each phase (`data` is results$data)
+variant_phase_order <- function(data) {
+  start <- tapply(as.Date(data$forecast_date), as.character(data$VariantPhase),
+                  median)
+  names(sort(start))
+}
+
+# Group levels listed top to bottom of a forest plot. `order`: NULL keeps the
+# order the groups appear in; "value" sorts by the adjusted estimate, best
+# (lowest) at the top; a character vector gives the levels directly.
+effect_order <- function(effects, order = NULL) {
+  if (is.null(order)) {
+    return(unique(as.character(effects$group)))
+  }
+  if (identical(order, "value")) {
+    adjusted <- filter(effects, model == "Adjusted")
+    return(as.character(adjusted$group[order(adjusted$value)]))
+  }
+  stopifnot(setequal(order, unique(as.character(effects$group))))
+  order
+}
+
+# All effects (used in supplement). `models` picks the fits shown ("Adjusted",
+# "Unadjusted"); `order` as in effect_order()
 plot_effects <- function(random_effects,
-                         variables = NULL) {
+                         variables = NULL,
+                         models = c("Adjusted", "Unadjusted"),
+                         order = NULL,
+                         y_label = "Performance ratio vs average") {
   if(is.null(variables)){variables <- unique(random_effects$group_var)}
 
   # Colour separates the variables when several are shown together
@@ -141,9 +168,13 @@ plot_effects <- function(random_effects,
     scale_colour_manual(values = "grey30", guide = "none")
   }
 
-  random_effects |>
-    filter(group_var %in% variables) |>
-    mutate(group = factor(group, levels = unique(as.character(rev(group)))),
+  effects <- random_effects |>
+    filter(group_var %in% variables, model %in% models)
+  # reversed: coord_flip() puts the first level at the bottom
+  levels_top <- effect_order(effects, order)
+
+  effects |>
+    mutate(group = factor(group, levels = rev(levels_top)),
            Model = factor(model, levels = c("Adjusted", "Unadjusted"))) |>
     ggplot(aes(x = group, shape = Model, col = group_var)) +
     geom_point(aes(y = exp(value)),
@@ -151,13 +182,55 @@ plot_effects <- function(random_effects,
     geom_linerange(aes(ymin = exp(lower_2.5), ymax = exp(upper_97.5),),
                    position = position_dodge(width=1), lwd = 2, alpha = 0.7) +
     geom_hline(yintercept = 1, lty = 2, alpha = 0.25) +
-    scale_y_log10() +
-    scale_shape_manual(values = c("Adjusted" = 16, "Unadjusted" = 1)) +
-    labs(y = "Performance ratio vs average", x = NULL,
+    scale_y_log10(breaks = c(0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2)) +
+    scale_shape_manual(values = c("Adjusted" = 16, "Unadjusted" = 1),
+                       guide = if (length(models) > 1) "legend" else "none") +
+    labs(y = y_label, x = NULL,
          colour = NULL, shape = NULL) +
     colour_scale +
     theme(legend.position = "bottom", strip.background = element_blank()) +
     coord_flip()
+}
+
+# Forest plot of the adjusted model's raw partial effects (log scale of the
+# linear predictor, 95% CI), one facet per term: target terms on the left,
+# forecaster terms on the right. Countries and models run from lowest
+# (best) estimate at the top; structures in the set order; variant phases in
+# `variant_order` (variant_phase_order()). The supplement table of the same
+# estimates is tbl-supp-raw-coefficients.
+plot_raw_effects <- function(random_effects, variant_order) {
+  effects <- filter(random_effects, model == "Adjusted")
+  terms <- c(Epi_target = "Outcome", VariantPhase = "Variant phase",
+             Location = "Country", Structure = "Model structure",
+             Model = "Model")
+  stopifnot(setequal(unique(effects$group_var), names(terms)))
+  orders <- list(Epi_target = NULL, VariantPhase = variant_order,
+                 Location = "value", Structure = plot_config$structure_levels,
+                 Model = "value")
+  panel <- function(vars) {
+    effects <- filter(effects, group_var %in% vars)
+    levels_top <- unlist(map(vars, \(v) {
+      effect_order(filter(effects, group_var == v), orders[[v]])
+    }))
+    stopifnot(!anyDuplicated(levels_top))
+    effects |>
+      mutate(group = factor(group, levels = rev(levels_top)),
+             term = factor(terms[group_var], levels = terms[vars])) |>
+      ggplot(aes(x = value, y = group)) +
+      geom_vline(xintercept = 0, lty = 2, alpha = 0.4) +
+      geom_linerange(aes(xmin = lower_2.5, xmax = upper_97.5),
+                     linewidth = 2, alpha = 0.4, colour = "grey30") +
+      geom_point(colour = "grey30", size = 1.2) +
+      facet_grid(term ~ ., scales = "free_y", space = "free_y",
+                 switch = "y") +
+      labs(x = "Partial effect, log scale", y = NULL) +
+      theme(strip.background = element_blank(),
+            strip.placement = "outside",
+            strip.text.y.left = element_text(angle = 0, hjust = 1),
+            axis.text.y = element_text(size = 7))
+  }
+  panel(c("Epi_target", "VariantPhase", "Location")) |
+    panel(c("Structure", "Model"))
 }
 
 # Individual models before and after adjustment ---------------------------
@@ -212,8 +285,14 @@ plot_models <- function(random_effects, ranks, x_labels = TRUE) {
 # the model's own effect plus its team's and its structure's. Adjustment then
 # changes only what is attributed to the targets. The pairwise rank uses
 # pairwise relative skill on LWIS (`relative`, from model_relative_lwis()).
+# Anonymised labels are the structure and an index within it, in order of
+# unadjusted rank: a number by default ("Statistical 3"), or with
+# `label_index = "letter"` a letter ("Statistical C"), so that tables of ranks
+# carry no number in the label that could be read as a rank.
 rank_models <- function(results, relative = model_relative_lwis(results),
-                        anonymise = TRUE) {
+                        anonymise = TRUE,
+                        label_index = c("number", "letter")) {
+  label_index <- match.arg(label_index)
   classification <- classify_models() |>
     select(group = model, classification)
   ranks <- model_total_effects(results) |>
@@ -234,8 +313,14 @@ rank_models <- function(results, relative = model_relative_lwis(results),
     ranks <- ranks |>
       arrange(classification, rank_unadjusted) |>
       group_by(classification) |>
-      mutate(label = paste(classification, row_number())) |>
+      mutate(index = row_number()) |>
       ungroup()
+    stopifnot(label_index == "number" || max(ranks$index) <= 26)
+    ranks <- ranks |>
+      mutate(label = paste(classification,
+                           if (label_index == "letter") LETTERS[index]
+                           else index)) |>
+      select(-index)
   } else {
     ranks <- mutate(ranks, label = group)
   }

@@ -118,8 +118,9 @@ Partial effects of country, forecast week and variant phase from the adjusted mo
 #| fig-cap: >-
 #|   Performance varied between countries. Partial effects (95% CI) for
 #|   country, as a ratio of the expected LWIS relative to the average level.
-# TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups. 
-plot_effects(results$effects, variables = "Location")
+# TODO. in supplement, panel target features into a single figure (A: epi outcome, B: epidemic trend, C: variant phase, D: country), next to it panel forecaster features (A: single/multi country, B: model structure); show adjusted effect only; use a sensible colour scale to differentiate groups.
+plot_effects(results$effects, variables = "Location", models = "Adjusted",
+             order = "value", y_label = "Adjusted ratio")
 ```
 
 ```{r}
@@ -133,7 +134,9 @@ plot_effects(results$effects, variables = "Location")
 variant_effects <- filter(results$effects, model == "Adjusted",
                           group_var == "VariantPhase")
 stopifnot(variant_effects$group[which.max(variant_effects$value)] == "Omicron-BA.2")
-plot_effects(results$effects, variables = "VariantPhase")
+plot_effects(results$effects, variables = "VariantPhase", models = "Adjusted",
+             order = variant_phase_order(results$data),
+             y_label = "Adjusted ratio")
 ```
 
 ```{r}
@@ -194,6 +197,20 @@ results$effects |>
 ```
 
 ```{r}
+#| label: fig-supp-raw-coefficients
+#| fig-cap: >-
+#|   Raw partial effects (95% CI) on the log scale of the linear predictor,
+#|   from the adjusted generalised additive mixed model, as in the table above.
+#|   Negative values indicate better-than-average performance.
+#|   Countries and models are ordered by their estimate, variant phases by time.
+#| fig-height: 10
+#| fig-width: 8
+
+plot_raw_effects(results$effects,
+                 variant_order = variant_phase_order(results$data))
+```
+
+```{r}
 #| label: tbl-supp-table-method-target
 #| tbl-cap: >-
 #|   Exponentiated partial effects of model structure by epidemiological
@@ -236,13 +253,13 @@ The table below gives the models that move furthest between the two.
 #| label: supplement-ranks-data
 #| include: false
 
-ranks <- rank_models(results)
+ranks <- rank_models(results, label_index = "letter")
 rank_summary <- summarise_ranks(ranks)
 rank_caption <- paste0(
   "The ten models whose rank changes most under adjustment, of ",
   rank_summary$n, " models, with their rank by pairwise relative skill on ",
   "LWIS. A positive change means a model ranks better once the difficulty ",
-  "of its targets is accounted for. Models are anonymised and numbered ",
+  "of its targets is accounted for. Models are anonymised and lettered ",
   "within model structure."
 )
 ```
