@@ -11,6 +11,7 @@ Newest first.
 - Methods: covariate paragraphs replaced by `tbl-covariates` (term, reason, specification); the four post-fit summaries grouped under "Variation between models" with `tbl-variation-methods`; DAG caption kept to the graph; repeats cut (covariate week, structures forecasting at different times, model-count intervals, natural scale, causal caveat). Moved to the Supplement: LLM rater procedure, outcome-ratio reading, smooth specification, PCV mechanics, sensitivity list (new `tbl-supp-sensitivity`). Unadjusted fits moved to Comparison with current practice; baseline description beside relative skill.
 - Results: LLM agreement moved to the Supplement; term-spread SDs beside `fig-term-spread`; relative-skill ranking beside the adjusted ranking; before/after ratio list, restated table values, repeated residual caveat and three sensitivity sentences cut; `tbl-structure` caption points to `tbl-covariates` for the adjustment set; `fig-term-spread` caption sentence split.
 - Tables render to Word: Supplement tables go through `style_kable()`, and `print_table1()` and the disputed-models table drop kableExtra styling outside HTML and LaTeX.
+- New `render-docs.sh`: manuscript and combined supplement to Word and/or PDF in `outputs/docs/`.
 
 ## Unreleased: structure figure in one row
 
