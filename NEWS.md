@@ -3,6 +3,15 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: differences between pairs of models
+
+`R/analysis-variation.R`, `R/analysis-supplement.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_estimates.qmd`, `CLAUDE.md`
+
+- Pairs of models compared on the targets both forecast, by whether they share a participant or structure (`model_pairs()`, `pair_differences()`): median difference in mean LWIS, no adjustment or intervals. Computed on render from `results.rds`; no refit.
+- Results: same-structure models from one participant differ about as much as those from different participants (31% and 34%); over all pairs, models from one participant differ less (23% and 35%).
+- Discussion: one sentence on the same-structure result. Methods: paragraph and row in `tbl-variation-methods`. Supplement: new section with `tbl-supp-pair-differences` and `tbl-supp-participant-pairs` (models named).
+- New text is marked with suggest notes.
+
 ## Unreleased: Hub purpose against this evaluation
 
 `report/quarto/_background.qmd`, `report/quarto/_discussion.qmd`, `report/references.bib`

@@ -67,6 +67,8 @@ Models with diverse structures share systematic errors during epidemic growth an
 
 Most variation lay between individual models rather than between model structures.
 Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
+Even two models with the same structure, from the same participant and compared on the same targets, differed in LWIS by a median of `r pair_median[["Same-Same"]]`, consistent with choices more specific than structure affecting performance.
+<!-- Suggest (LLM): sentence above drafted from your outline; rests on nine comparisons from three participants (Results). The placeholder below says models from one participant "performed alike": true over all pairs, not for pairs sharing a structure. -->
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
 Models that raters disagreed on had as much description of methods as those they agreed on (median `r meta_words[["disagree"]]` and `r meta_words[["agree"]]` words), suggesting disagreement arose at the boundaries between categories rather than from missing information.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.

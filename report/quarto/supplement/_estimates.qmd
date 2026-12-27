@@ -92,6 +92,78 @@ $\sigma^2_{\text{model}}$ is the variance of a model's own effect, averaged over
 The estimate was `r fmt_within_team` (standard deviations `r sprintf("%.2f", within_team$sd_team)` between participants and `r sprintf("%.2f", within_team$sd_model)` between models within a participant).
 It rests on the `r within_team$n_models` models from the five participants that submitted several.
 
+## Differences between pairs of models
+
+```{r}
+#| label: supplement-model-pairs
+#| include: false
+
+# R/analysis-variation.R
+pairs <- model_pairs(results$data)
+pair_diff <- pair_differences(pairs)
+# Medians for same-structure pairs under other minimum numbers of shared
+# targets, from any overlap to 700
+pair_thresholds <- c(1, 50, 200, 400, 700) |>
+  map(\(k) pair_differences(pairs, min_targets = k) |>
+        filter(structure == "Same") |>
+        summarise_differences(participant)) |>
+  list_rbind()
+threshold_range <- function(group) {
+  x <- pair_thresholds$median[pair_thresholds$participant == group]
+  sprintf("%.0f%% to %.0f%%", min(x), max(x))
+}
+same_targets <- same_target_differences(pairs, pair_diff)
+```
+
+We compared every pair of models on the targets both forecast, separately for cases and deaths (@tbl-supp-pair-differences).
+The size of a difference is the ratio of the higher to the lower mean LWIS, as a percentage above 1.
+We included pairs with at least 100 shared targets, which left `r n_distinct(c(pair_diff$Model_a, pair_diff$Model_b))` of the 47 models.
+We left out pairs of one participant's combined model with the two models it was made from.
+
+```{r}
+#| label: tbl-supp-pair-differences
+#| tbl-cap: >-
+#|   Differences in mean LWIS between pairs of models on the targets both forecast, by whether the two models came from the same participant and shared a model structure.
+#|   A comparison is one pair of models for one outcome.
+#|   Models and participants appear in several comparisons, so comparisons are not independent.
+#|   IQR = interquartile range.
+
+summarise_differences(pair_diff, participant, structure) |>
+  arrange(desc(participant), desc(structure)) |>
+  transmute(Participant = participant,
+            Structure = structure,
+            Comparisons = comparisons,
+            Pairs = pairs,
+            Models = models,
+            Participants = participants,
+            `Median difference (IQR)` = sprintf("%.0f%% (%.0f to %.0f)",
+                                                median, q25, q75)) |>
+  kable(align = c("l", "l", rep("r", 5))) |>
+  style_kable()
+```
+
+Among pairs sharing a structure, the median difference ranged from `r threshold_range("Same")` within participants and `r threshold_range("Different")` between participants when we changed the minimum number of shared targets (between 1 and 700).
+Some same-participant pairs covered an unusual set of targets (one participant's three models forecast only deaths, one week ahead), so we also compared the two groups on the same targets.
+Over the targets of each same-participant, same-structure pair, models of the same structure from different participants differed by a median of `r sprintf("%.0f%%", median(same_targets$others))`, against `r sprintf("%.0f%%", median(same_targets$difference))` within participants.
+
+Pairs from the same participant are listed in @tbl-supp-participant-pairs.
+Pairs sharing a structure covered only statistical, semi-mechanistic and judgement models, each from one participant.
+Most comparisons between different structures paired one participant's judgement models with its semi-mechanistic model, so their smaller difference says little about structures in general.
+<!-- Suggest (LLM): section drafted for the pairs analysis; edit freely. -->
+
+```{r}
+#| label: tbl-supp-participant-pairs
+#| tbl-cap: >-
+#|   Pairs of models from the same participant, compared on the targets both forecast.
+#|   LWIS ratio: mean LWIS of model B relative to model A (above 1, B worse).
+#|   B worse: percentage of shared targets on which B had the higher LWIS.
+#|   Pairs with at least 100 shared targets.
+
+table_participant_pairs(pair_diff) |>
+  kable(align = c(rep("l", 5), rep("r", 3))) |>
+  style_kable()
+```
+
 ## Partial effects across covariates
 
 ```{r}
