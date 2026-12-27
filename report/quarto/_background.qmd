@@ -4,6 +4,8 @@ Across a field of forecasting methods, this evaluation requires a sufficient sam
 
 Recent investment in infectious disease modelling has focused on collaborative forecast Hubs, which collate real-time forecasts from many forecasters in a standardised format [@rivers2019; @reich2022].
 This creates a source of data for comparing diverse forecasting methods among independent forecasters [@pollett2020; @bracher2021; @kim2026].
+For the European COVID-19 Forecast Hub, comparing methods extends its primary aim, which was to provide reliable information about near-term epidemiology to researchers, policy makers and the public [@sherratt2023].
+<!-- Suggest (LLM): Hub aim paraphrased from the eLife paper; edit freely. Worded as 'primary aim' because the Hub's second stated aim includes infrastructure for 'analysing' forecasts from diverse teams and methods, so 'not an aim' would overstate it. -->
 However, participating forecasters may choose which targets to forecast.
 For example, in a collaborative forecast setting, a forecaster may skip weeks with poor data, while another submits regardless.
 This produces an opportunistic observational cohort, rather than a designed sample of representative forecasters.

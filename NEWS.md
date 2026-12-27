@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: Hub purpose against this evaluation
+
+`report/quarto/_background.qmd`, `report/quarto/_discussion.qmd`, `report/references.bib`
+
+- Background: comparing methods extends the European Hub's primary aim of reliable near-term information (Sherratt et al. 2023).
+- Discussion, closing paragraph: evaluation should depend on intended use (Beven 2025, added to `report/references.bib`); Hubs should communicate whether they serve public health use or model comparison.
+- Both drafted from Kath's wording and marked with suggest notes.
+
 ## Unreleased: supplement Word review integrated
 
 `report/quarto/supplement/_*.qmd`, `report/supplement.qmd`, `report/supplement/`, `_quarto.yml`, `report/quarto/_methods.qmd`, `R/process-data.R`, `render-docs.sh`

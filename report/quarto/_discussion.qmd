@@ -85,6 +85,11 @@ They could go further by committing each participant to predicting the full set 
 
 <!-- Response #133 (reviewer 3.6) promises specific metadata recommendations: structure descriptions, model updates, target-specific customisation, computational resources, hierarchy across locations. List them here or in the Supplement? -->
 
+How models are chosen and evaluated should depend on their intended use, as argued for hydrological models [@beven2025].
+A Hub might collate the most likely forecasts for public health use, or compare models so that developers can improve them.
+The primary aim of the European COVID-19 Forecast Hub was the first [@sherratt2023], and our evaluation extends its data to the second.
+Hubs should communicate which purpose they serve, as each calls for a different design.
+<!-- Suggest (LLM): four sentences above drafted from your wording on Hub purpose (public health use, or model comparison and improvement for developers); edit freely. Beven 2025 section 17 is the source for evaluation depending on use. 'Each calls for a different design' leads into the next sentence and is my link, not yours. -->
 Where a Hub is not designed for comparison, comparing its models is an observational study.
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.
 Separating the difficulty of forecast targets from the performance of individual models could inform users' expectations of accuracy, given epidemic conditions at the time of forecasting.
