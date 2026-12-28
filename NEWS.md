@@ -3,6 +3,14 @@
 Notable changes to the analysis, manuscript, and repository.
 Newest first.
 
+## Unreleased: edits to Background
+
+`report/quarto/_background.qmd`
+
+- Text edits by the first author: Hub aim moved ahead of comparing methods; evaluation approaches split into averages, shared targets, and relative skill; dependence on the choice of baseline (Stapper and Funk 2025); variation between and within models as a source of insight (Cramer et al. 2022).
+- Dropped the sentence that one score per model cannot separate a shared feature from the individual models; the Discussion still makes this point.
+- One citation still to add, marked in the source.
+
 ## Unreleased: differences between pairs of models
 
 `R/analysis-variation.R`, `R/analysis-supplement.R`, `report/quarto/_methods.qmd`, `report/quarto/_results.qmd`, `report/quarto/_discussion.qmd`, `report/quarto/supplement/_estimates.qmd`, `CLAUDE.md`
