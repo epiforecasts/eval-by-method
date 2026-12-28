@@ -67,10 +67,11 @@ Models with diverse structures share systematic errors during epidemic growth an
 
 Most variation lay between individual models rather than between model structures.
 Even if some compositional confounding remains, the variation between models after adjustment suggests that each model's methods affected its performance over and above the targets it chose [@merlo2005].
+Even two models with the same structure, from the same participant and compared on the same targets, differed in LWIS by a median of `r pair_median[["Same-Same"]]`, consistent with choices more specific than structure affecting performance.
+<!-- Suggest (LLM): sentence above drafted from your outline; rests on nine comparisons from three participants (Results). -->
 This may partly reflect our coarse categories, each covering a range of modelling assumptions and implementations.
 Models that raters disagreed on had as much description of methods as those they agreed on (median `r meta_words[["disagree"]]` and `r meta_words[["agree"]]` words), suggesting disagreement arose at the boundaries between categories rather than from missing information.
 Raters disagreed on the classification of most semi-mechanistic models (`r n_semi_mech_disagree` of `r n_by_method[["Semi-mechanistic"]]`), the structure that differed from average, and that difference was uneven: five of the 12 had ratios above 1.5, and the other seven ranged from `r semi_rest`.
-<!-- Kath to write: every structure held both better- and worse-than-average models. Models from the same participant performed alike, pointing to shared choices beyond structure, such as data pipelines or team experience, that Hub metadata does not record. -->
 Hub metadata was limited to a brief voluntary description of methods, and we did not track changes to each model's methods over time.
 Explaining why even estimates of a single quantity differ requires close analysis of each method's assumptions, data, and implementation [@brockhaus2023].
 Unpicking the variation between models is only possible if their methods are better documented, so that evaluations can address confounding by how models were built and validated.
@@ -85,6 +86,11 @@ They could go further by committing each participant to predicting the full set 
 
 <!-- Response #133 (reviewer 3.6) promises specific metadata recommendations: structure descriptions, model updates, target-specific customisation, computational resources, hierarchy across locations. List them here or in the Supplement? -->
 
+How models are chosen and evaluated should depend on their intended use, as argued for hydrological models [@beven2025].
+A Hub might collate the most likely forecasts for public health use, or compare models so that developers can improve them.
+The primary aim of the European COVID-19 Forecast Hub was the first [@sherratt2023], and our evaluation extends its data to the second.
+Hubs should communicate which purpose they serve, as each calls for a different design.
+<!-- Suggest (LLM): four sentences above drafted from your wording on Hub purpose (public health use, or model comparison and improvement for developers); edit freely. Beven 2025 section 17 is the source for evaluation depending on use. 'Each calls for a different design' leads into the next sentence and is my link, not yours. -->
 Where a Hub is not designed for comparison, comparing its models is an observational study.
 We encourage similar evaluations to state the exposure and outcome explicitly, and identify the confounding factors to adjust for in their particular forecasting context.
 Separating the difficulty of forecast targets from the performance of individual models could inform users' expectations of accuracy, given epidemic conditions at the time of forecasting.

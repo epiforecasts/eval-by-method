@@ -25,7 +25,7 @@ format:
 
 {{< include quarto/supplement/_model.qmd >}}
 
-# Estimates
+# Estimated performance
 
 {{< include quarto/supplement/_estimates.qmd >}}
 

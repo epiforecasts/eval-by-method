@@ -10,6 +10,9 @@
 #      structure (proportional change in variance, PCV).
 #   4. Expected difficulty by forecast week: how hard each week was for an
 #      average model forecasting every country and horizon.
+#   5. Differences between pairs of models: how much two models differ on the
+#      targets both forecast, by whether they share a participant or structure.
+#      From observed scores, with no fit; computed on render, no driver.
 #
 # Sourcing only DEFINES functions; call a driver to write an output (all under
 # output/log/, committed):
@@ -435,6 +438,82 @@ summarise_draws <- function(x, value) {
               median = median({{ value }}[draw > 0]),
               lower = quantile({{ value }}[draw > 0], 0.025),
               upper = quantile({{ value }}[draw > 0], 0.975))
+}
+
+# Differences between pairs of models ------------------------------------------
+# Every pair of models on every target both forecast. One row per pair and
+# target. Both models in a pair faced the same targets, so differences between
+# them are not confounded by target mix.
+model_pairs <- function(data) {
+  scores <- data |>
+    mutate(across(c(Model, Team, Structure, Epi_target, Location),
+                  as.character),
+           target = paste(Epi_target, Location, forecast_date, Horizon)) |>
+    select(target, Model, Team, Structure, Epi_target, wis)
+  scores |>
+    inner_join(select(scores, -Epi_target), by = "target",
+               suffix = c("_a", "_b"), relationship = "many-to-many") |>
+    filter(Model_a < Model_b)
+}
+
+# Size of the difference in each pair and outcome:
+#   ratio       mean LWIS of model b over that of model a
+#   difference  size of the difference in %, whichever model was better
+#   b_worse     % of shared targets on which b scored worse than a
+# Drops pairs with fewer than `min_targets` shared targets, and pairs of a
+# combined model with the models it is made from.
+pair_differences <- function(pairs, min_targets = 100,
+                             combined = "epiforecasts-EpiExpert",
+                             parts = c("epiforecasts-EpiExpert_Rt",
+                                       "epiforecasts-EpiExpert_direct")) {
+  pairs |>
+    filter(!(Model_a == combined & Model_b %in% parts)) |>
+    group_by(Epi_target, Model_a, Model_b, Team_a, Team_b,
+             Structure_a, Structure_b) |>
+    summarise(n_targets = n(),
+              ratio = mean(wis_b) / mean(wis_a),
+              b_worse = 100 * mean(wis_b > wis_a),
+              .groups = "drop") |>
+    filter(n_targets >= min_targets) |>
+    mutate(difference = 100 * (exp(abs(log(ratio))) - 1),
+           participant = if_else(Team_a == Team_b, "Same", "Different"),
+           structure = if_else(Structure_a == Structure_b,
+                               "Same", "Different"))
+}
+
+# Median and interquartile range of the differences, by the given grouping
+summarise_differences <- function(differences, ...) {
+  differences |>
+    group_by(...) |>
+    summarise(comparisons = n(),
+              pairs = n_distinct(paste(Model_a, Model_b)),
+              models = n_distinct(c(Model_a, Model_b)),
+              participants = n_distinct(c(Team_a, Team_b)),
+              median = median(difference),
+              q25 = quantile(difference, 0.25),
+              q75 = quantile(difference, 0.75),
+              .groups = "drop")
+}
+
+# Same-structure models from one participant against same-structure models from
+# different participants, on the same targets: for each comparison of the first
+# kind, the median difference of the second kind over that pair's own targets
+same_target_differences <- function(pairs, differences) {
+  differences |>
+    filter(participant == "Same", structure == "Same") |>
+    select(Epi_target, Model_a, Model_b, difference) |>
+    pmap(\(Epi_target, Model_a, Model_b, difference) {
+      shared <- pairs$target[pairs$Epi_target == Epi_target &
+                               pairs$Model_a == Model_a &
+                               pairs$Model_b == Model_b]
+      others <- pairs |>
+        filter(target %in% shared, Team_a != Team_b,
+               Structure_a == Structure_b) |>
+        pair_differences()
+      tibble(Epi_target, Model_a, Model_b, difference,
+             others = median(others$difference), n_others = nrow(others))
+    }) |>
+    list_rbind()
 }
 
 # --- Drivers ---

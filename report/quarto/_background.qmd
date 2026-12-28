@@ -3,7 +3,9 @@ Identifying this effect ought to improve forecasting methods.
 Across a field of forecasting methods, this evaluation requires a sufficient sample of methods producing forecasts targeting varying conditions, scored consistently against observed data [@gneiting2007; @hyndman2020].
 
 Recent investment in infectious disease modelling has focused on collaborative forecast Hubs, which collate real-time forecasts from many forecasters in a standardised format [@rivers2019; @reich2022].
-This creates a source of data for comparing diverse forecasting methods among independent forecasters [@pollett2020; @bracher2021; @kim2026].
+For the European COVID-19 Forecast Hub, its primary aim was to provide reliable information about near-term epidemiology [@sherratt2023].
+This also creates a source of data for comparing diverse forecasting methods among independent forecasters [@pollett2020; @bracher2021; @kim2026].
+
 However, participating forecasters may choose which targets to forecast.
 For example, in a collaborative forecast setting, a forecaster may skip weeks with poor data, while another submits regardless.
 This produces an opportunistic observational cohort, rather than a designed sample of representative forecasters.
@@ -13,21 +15,26 @@ Forecast evaluation has suggested better accuracy at shorter horizons [@cramer20
 
 A single forecast score reflects both the forecaster's skill and the difficulty of the targets the forecaster selected to predict.
 Comparing aggregate scores is then at risk of compositional confounding [@merlo2005].
-We see this "target mix" as analogous to a "case mix", when health outcomes are aggregated among patients of differing severity [@nicholl2007].
-Hubs have not been designed to avoid this problem, leaving evaluation to face a problem of confounding in high-dimensional observational data.
+We see this as "target mix", analogous to a "case mix" when health outcomes are aggregated among patients of differing risk factors for severity [@nicholl2007].
+Hubs have not been designed to avoid this problem, leaving evaluation to face confounding in high-dimensional observational data.
 
 Current evaluations typically report averages of absolute or relative scores across all available forecast targets, comparing and perhaps ranking one summary score per forecasting model.
-However, forecast error scales with the magnitude of the outcome, with averages dominated by large-magnitude events.
+Across targets, forecast error scales with the magnitude of the outcome, so averages are dominated by large-magnitude events.
 This is increasingly addressed with a log-transform of both forecast and target values [@bosse2023].
 This makes scores comparable across targets, but only if the growth rate is equally predictable in all epidemic conditions.
-Alternatively, average performance might be compared only between models which predict the same targets.
-This however requires a similar volume of forecasts for each target, or otherwise faces sparse data in each stratum [@greenland2016].
-To maintain a more comparable average, this analysis might be restricted to models that forecast a minimum share of targets [@bosse2022; @johnson2026].
-To avoid both problems of confounding by target, and data sparsity, a model's performance can be scaled to the performance of a common baseline model [@cramer2022].
-This is also typically summarised into a single average score per model.
-A single score per model cannot separate a feature shared by several models, such as their structure, from differences between the individual models.
 
-Regardless of the choice of score, an evaluation that compares between averages alone misses underlying variation in forecast performance.
+Alternatively, average performance might be compared only between models which predict the same targets.
+This requires a similar volume of forecasts for each target, or otherwise faces sparse data in each stratum [@greenland2016].
+Such analysis might be restricted to models that forecast a minimum share of targets, to ensure a more stable average [@bosse2022; @johnson2026].
+
+To avoid both problems of confounding by target, and data sparsity, a model's performance for each target can be scaled relatively to that of an unskilled baseline model [@cramer2022].
+This ensures consistency in measuring forecast skill, although performance is then dependent on the choice of baseline (which is not obvious in epidemiological forecasting [@stapper]).
+This relative score is also typically averaged into a single skill score per model.
+
+Regardless of the choice of score, any evaluation that compares between averages misses underlying variation in forecast performance.
+There is rich variation both between and within forecasting models' performance [@cramer2022], and this may be a useful source of insight into specific model or target features that influence predictive accuracy.
+<!-- Kath to add: your doc text cites "eg Cramer,Ben-nun"; Cramer 2022 is in, Ben-Nun is not in references.bib yet. -->
+
 Regression approaches can directly model this variation among forecast scores, but are under-used in forecast evaluation.
 Some previous work has accounted for variation among forecast targets due to location and week [@mcgowan2019; @johansson2019], but this ignores that such data are hierarchical, with repeated forecasts by each forecasting model [@heffner1996pseudoreplication].
 One study fitted a separate regression to each forecasting model, with standard errors clustered by location [@lopez2024].

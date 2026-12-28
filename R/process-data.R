@@ -68,10 +68,10 @@ classify_models <- function(file = here("data", "model-classification.csv"),
 #   - Incidence: weekly count; NA where download_obs() removed a negative count
 #   - Trend: classify_trend() of those counts
 #   - Growth: average weekly change in log(count + 1) over the past
-#     `growth_weeks` weeks, set per outcome. Two weeks for both: of windows of
-#     1 to 4 weeks, it best predicted the growth that followed over the
-#     forecast horizons across both outcomes (one week did better for cases
-#     alone), see report/quarto/supplement/_covariates.qmd
+#     `growth_weeks` weeks, set per outcome. Two weeks for both, chosen a
+#     priori as a balance between cases and deaths (choosing by correlation
+#     with growth over the forecast horizon would condition on the future:
+#     the forecaster's dilemma)
 #   - VariantPhase: dominant variant phase
 # Missing weeks stay missing: Trend and Growth are NA wherever the weeks they
 # read include one. Joined to each forecast by process_data().

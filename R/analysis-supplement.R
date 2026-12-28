@@ -23,6 +23,22 @@ stat_of <- function(label, scale, col, digits = 1) {
                                       fit_stats$scale == scale]), digits)
 }
 
+# Pairs of models from one participant ----
+# One row per pair and outcome, from pair_differences(); models named
+table_participant_pairs <- function(differences) {
+  differences |>
+    filter(participant == "Same") |>
+    arrange(desc(structure), Team_a, Model_a, Model_b, Epi_target) |>
+    transmute(`Model A` = Model_a,
+              `Model B` = Model_b,
+              `Structure A` = Structure_a,
+              `Structure B` = Structure_b,
+              Outcome = Epi_target,
+              `Shared targets` = format(n_targets, big.mark = ","),
+              `LWIS ratio (B / A)` = sprintf("%.2f", ratio),
+              `B worse (% of targets)` = sprintf("%.0f", b_worse))
+}
+
 # Detailed participation table ----
 table_confint <- function(scores, group_var = NULL) {
   total_forecasts <- nrow(scores)
@@ -155,9 +171,20 @@ print_table1 <- function(scores, caption = NULL) {
     1L
   ), "All models" = 1, " " = 1)
 
-  table1 |>
+  table1 <- table1 |>
     select(-group) |>
-    rename(" " = Variable) |>
+    rename(" " = Variable)
+  # Word gets a plain table, with the outcome in each column name, since
+  # kableExtra's spanning headers stop a docx render (see style_kable())
+  if (!(knitr::is_html_output() || knitr::is_latex_output())) {
+    return(kable(
+      table1,
+      col.names = c(" ", paste("Models (%),", c(epi_targets, "all models")),
+                    "Targets forecast (%)"),
+      align = c("l", rep("r", length(epi_targets) + 1), "r")
+    ))
+  }
+  table1 |>
     kable(
       col.names = c(" ", rep("Models (%)", length(epi_targets) + 1), "Targets forecast (%)"),
       align = c("l", rep("r", length(epi_targets) + 1), "r")
